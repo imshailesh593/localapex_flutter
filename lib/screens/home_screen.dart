@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
+import '../providers/auth_provider.dart';
+import '../providers/app_provider.dart';
 import 'insights_screen.dart';
 import 'reviews_screen.dart';
 import 'rankings_screen.dart';
@@ -15,18 +18,25 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
 
-  final _screens = const [
-    _DashboardTab(),
-    ReviewsScreen(),
-    RankingsScreen(),
-    ProfileScreen(),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<AppProvider>().loadDashboard();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
+    final screens = [
+      const _DashboardTab(),
+      const ReviewsScreen(),
+      const RankingsScreen(),
+      const ProfileScreen(),
+    ];
     return NeuScaffold(
       scrollable: false,
-      body: IndexedStack(index: _tab, children: _screens),
+      body: IndexedStack(index: _tab, children: screens),
       bottomNav: NeuBottomNav(currentIndex: _tab, onTap: (i) => setState(() => _tab = i)),
     );
   }
@@ -37,190 +47,177 @@ class _DashboardTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header
-          Row(
-            children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
-                  Text('Good morning', style: TextStyle(fontSize: 11, color: AppColors.textFaint, fontWeight: FontWeight.w600)),
-                  Text('Shailesh', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textDark)),
-                ]),
-              ),
-              NeuCard(
-                padding: EdgeInsets.zero,
-                borderRadius: 100,
-                blurRadius: 11,
-                offset: 5,
-                child: Container(
-                  width: 44, height: 44,
-                  decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.base),
-                  child: const Center(child: Text('S', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.accent, fontSize: 16))),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 13),
+    final auth = context.watch<AuthProvider>();
+    final app = context.watch<AppProvider>();
+    final stats = app.reviewStats;
 
-          // Location chip
-          NeuCard(
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
-            borderRadius: 16,
-            blurRadius: 11,
-            offset: 5,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: const [
-                SizedBox(width: 8, height: 8, child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.accent))),
-                SizedBox(width: 8),
-                Text('Maveric InfoTech · Pune  ∨', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSub)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 15),
+    final totalReviews = stats?['total'] ?? 0;
+    final avgRating = (stats?['avg_rating'] ?? 0.0).toStringAsFixed(1);
+    final unread = stats?['unread'] ?? 0;
+    final routed = stats?['routed'] ?? 0;
 
-          // Map pack rank card
-          NeuCard(
-            padding: const EdgeInsets.all(20),
-            borderRadius: 26,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('MAP PACK RANK', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textFaint, letterSpacing: 0.04)),
-                const SizedBox(height: 2),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    const Text('#3', style: TextStyle(fontSize: 50, fontWeight: FontWeight.w800, height: 1, color: AppColors.textDark)),
-                    const SizedBox(width: 10),
-                    NeuInset(
-                      borderRadius: 12,
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                      child: const Text('▲ 2', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.green)),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 11),
-                const Text('Local visibility · 78%', style: TextStyle(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 9),
-                NeuInset(
-                  borderRadius: 11,
-                  padding: const EdgeInsets.all(2),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(9),
-                    child: Stack(
-                      children: [
-                        Container(height: 11, color: AppColors.base),
-                        FractionallySizedBox(
-                          widthFactor: 0.78,
-                          child: Container(
-                            height: 11,
-                            decoration: const BoxDecoration(
-                              borderRadius: BorderRadius.all(Radius.circular(9)),
-                              gradient: LinearGradient(colors: [Color(0xFF7D84E0), Color(0xFF6E76D6)]),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+    final report = app.report;
+    final locations = app.locations;
+
+    return RefreshIndicator(
+      color: AppColors.accent,
+      backgroundColor: AppColors.base,
+      onRefresh: app.refresh,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Header
+            Row(children: [
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('Good morning', style: TextStyle(fontSize: 11, color: AppColors.textFaint, fontWeight: FontWeight.w600)),
+                Text(auth.userName, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+              ])),
+              GestureDetector(
+                onTap: () => _showLogout(context, auth),
+                child: NeuCard(
+                  padding: EdgeInsets.zero, borderRadius: 100, blurRadius: 11, offset: 5,
+                  child: Container(width: 44, height: 44,
+                    decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.base),
+                    child: Center(child: Text(auth.userInitial, style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.accent, fontSize: 16))),
                   ),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 15),
+              ),
+            ]),
+            const SizedBox(height: 13),
 
-          // Stats row
-          Row(
-            children: const [
-              NeuStatChip(label: 'VIEWS', value: '12.4k', change: '▲18%'),
-              SizedBox(width: 11),
-              NeuStatChip(label: 'SEARCH', value: '8.2k', change: '▲9%'),
-              SizedBox(width: 11),
-              NeuStatChip(label: 'ACTIONS', value: '1.9k', change: '▲24%'),
+            // Business chip
+            NeuCard(
+              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+              borderRadius: 16, blurRadius: 11, offset: 5,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Container(width: 8, height: 8, decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.accent)),
+                const SizedBox(width: 8),
+                Text(
+                  '${auth.tenantName}${locations.isNotEmpty ? ' · ${locations.first['city'] ?? ''}' : ''}  ∨',
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSub),
+                ),
+              ]),
+            ),
+            const SizedBox(height: 15),
+
+            // Review Funnel card
+            NeuCard(
+              padding: const EdgeInsets.all(20), borderRadius: 26,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('REVIEW FUNNEL', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textFaint, letterSpacing: 0.04)),
+                const SizedBox(height: 2),
+                Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                  Text(avgRating, style: const TextStyle(fontSize: 50, fontWeight: FontWeight.w800, height: 1, color: AppColors.textDark)),
+                  const SizedBox(width: 10),
+                  NeuInset(
+                    borderRadius: 12, padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    child: Text('★ $totalReviews reviews', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textMid)),
+                  ),
+                ]),
+                if (routed > 0) ...[
+                  const SizedBox(height: 11),
+                  Text('$routed routed to Google', style: const TextStyle(fontSize: 12, color: AppColors.green, fontWeight: FontWeight.w700)),
+                ],
+                if (unread > 0) ...[
+                  const SizedBox(height: 4),
+                  Text('$unread new reviews awaiting response', style: const TextStyle(fontSize: 11, color: AppColors.accent, fontWeight: FontWeight.w600)),
+                ],
+              ]),
+            ),
+            const SizedBox(height: 15),
+
+            // Stats from report
+            if (report != null) ...[
+              Row(children: [
+                NeuStatChip(label: 'REVIEWS', value: '${report['total_reviews'] ?? 0}'),
+                const SizedBox(width: 11),
+                NeuStatChip(label: 'LOCATIONS', value: '${locations.length}'),
+                const SizedBox(width: 11),
+                NeuStatChip(label: 'AVG RATING', value: avgRating),
+              ]),
+              const SizedBox(height: 15),
+            ] else if (app.loadingDashboard) ...[
+              const Center(child: Padding(
+                padding: EdgeInsets.all(20),
+                child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2),
+              )),
             ],
-          ),
-          const SizedBox(height: 15),
 
-          // Review funnel card
-          NeuCard(
-            padding: const EdgeInsets.all(15),
-            borderRadius: 22,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Expanded(child: Text('Review Funnel', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.textDark))),
-                    const Text('8 routed ↗', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.accent)),
-                  ],
+            // Locations overview
+            if (locations.isNotEmpty) ...[
+              Row(children: [
+                const Expanded(child: Text('Locations', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textDark))),
+                Text('${locations.length} total', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textFaint)),
+              ]),
+              const SizedBox(height: 10),
+              ...locations.take(3).map((loc) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: NeuCard(
+                  padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+                  borderRadius: 16, blurRadius: 11, offset: 5,
+                  child: Row(children: [
+                    Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: loc['gbp_location_id'] != null ? AppColors.green : AppColors.textHint)),
+                    const SizedBox(width: 10),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(loc['store_name'] ?? '', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textMid)),
+                      if (loc['city'] != null) Text(loc['city'], style: const TextStyle(fontSize: 11, color: AppColors.textFaint, fontWeight: FontWeight.w500)),
+                    ])),
+                    if (loc['gbp_location_id'] != null)
+                      const Text('GBP ✓', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.green)),
+                  ]),
                 ),
-                const SizedBox(height: 6),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: const [
-                    Text('4.6', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.textDark)),
-                    SizedBox(width: 8),
-                    Text('★★★★★', style: TextStyle(color: AppColors.amber, fontSize: 14, letterSpacing: 1)),
-                    Spacer(),
-                    Text('312 reviews', style: TextStyle(fontSize: 11, color: AppColors.textFaint, fontWeight: FontWeight.w600)),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
+              )),
+            ],
 
-          // Quick links
-          NeuCard(
-            padding: const EdgeInsets.all(15),
-            borderRadius: 20,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+            // Quick actions
+            const SizedBox(height: 5),
+            NeuCard(
+              padding: const EdgeInsets.all(15), borderRadius: 20,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Text('Quick actions', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.textDark)),
                 const SizedBox(height: 12),
-                Row(
-                  children: [
-                    _quickLink(context, '⭐', 'Reviews', () {}),
-                    _quickLink(context, '📊', 'Insights', () {}),
-                    _quickLink(context, '🏆', 'Rankings', () {}),
-                    _quickLink(context, '🖼️', 'Photos', () {}),
-                  ],
-                ),
-              ],
+                Row(children: [
+                  _quickLink('⭐', 'Reviews'),
+                  _quickLink('📊', 'Insights'),
+                  _quickLink('🏆', 'Rankings'),
+                  _quickLink('✏️', 'Profile'),
+                ]),
+              ]),
             ),
-          ),
-          const SizedBox(height: 20),
-        ],
+            const SizedBox(height: 20),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _quickLink(BuildContext context, String icon, String label, VoidCallback onTap) {
+  Widget _quickLink(String icon, String label) {
     return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: Column(
-          children: [
-            NeuCard(
-              padding: const EdgeInsets.all(12),
-              borderRadius: 14,
-              blurRadius: 8,
-              offset: 4,
-              child: Text(icon, style: const TextStyle(fontSize: 20)),
-            ),
-            const SizedBox(height: 6),
-            Text(label, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.textMuted)),
-          ],
-        ),
+      child: Column(children: [
+        NeuCard(padding: const EdgeInsets.all(12), borderRadius: 14, blurRadius: 8, offset: 4,
+            child: Text(icon, style: const TextStyle(fontSize: 20))),
+        const SizedBox(height: 6),
+        Text(label, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.textMuted)),
+      ]),
+    );
+  }
+
+  void _showLogout(BuildContext context, AuthProvider auth) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.base,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (_) => Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(auth.userName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+          Text(auth.tenantName, style: const TextStyle(fontSize: 13, color: AppColors.textMuted)),
+          const SizedBox(height: 20),
+          NeuButton(label: 'Sign out', onTap: () { Navigator.pop(context); auth.logout(); }),
+        ]),
       ),
     );
   }

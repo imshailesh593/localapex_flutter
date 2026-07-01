@@ -373,3 +373,36 @@ class NeuScaffold extends StatelessWidget {
     );
   }
 }
+
+/// GBP-pending banner — shown on features awaiting Google API approval
+class GbpPendingBanner extends StatelessWidget {
+  final String feature;
+  const GbpPendingBanner({super.key, required this.feature});
+
+  @override
+  Widget build(BuildContext context) {
+    return NeuCard(
+      padding: const EdgeInsets.all(20),
+      borderRadius: 20,
+      child: Column(children: [
+        const Text('🔗', style: TextStyle(fontSize: 36)),
+        const SizedBox(height: 12),
+        Text('$feature requires Google Business Profile', textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+        const SizedBox(height: 8),
+        const Text('Google API access has been requested and is pending approval (3-5 business days). Once approved, real data will appear here automatically.',
+            textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.5)),
+        const SizedBox(height: 16),
+        NeuInset(
+          borderRadius: 12,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: const Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.schedule_rounded, size: 14, color: AppColors.accent),
+            SizedBox(width: 8),
+            Text('Approval pending', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.accent)),
+          ]),
+        ),
+      ]),
+    );
+  }
+}

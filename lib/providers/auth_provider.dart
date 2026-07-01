@@ -1,0 +1,69 @@
+import 'package:flutter/material.dart';
+import '../services/api_service.dart';
+
+class AuthProvider extends ChangeNotifier {
+  Map<String, dynamic>? _user;
+  Map<String, dynamic>? _tenant;
+  bool _loading = true;
+
+  Map<String, dynamic>? get user => _user;
+  Map<String, dynamic>? get tenant => _tenant;
+  bool get loading => _loading;
+  bool get isLoggedIn => _user != null;
+  String get userName => _user?['name'] ?? 'User';
+  String get userInitial => (userName.isNotEmpty ? userName[0] : 'U').toUpperCase();
+  String get tenantName => _tenant?['business_name'] ?? 'Your Business';
+  String get planType => _tenant?['plan_type'] ?? 'free';
+
+  Future<void> init() async {
+    final token = await ApiService.loadToken();
+    if (token != null) {
+      _user = await ApiService.loadUser();
+      try {
+        _tenant = await ApiService.getTenant();
+      } catch (_) {}
+    }
+    _loading = false;
+    notifyListeners();
+  }
+
+  Future<String?> login(String email, String password) async {
+    try {
+      final r = await ApiService.login(email, password);
+      await ApiService.saveToken(r['access_token']);
+      _user = r['user'] as Map<String, dynamic>;
+      await ApiService.saveUser(_user!);
+      _tenant = await ApiService.getTenant();
+      notifyListeners();
+      return null; // success
+    } on ApiException catch (e) {
+      return e.message;
+    }
+  }
+
+  Future<String?> register(String name, String email, String password) async {
+    try {
+      final r = await ApiService.register(name, email, password);
+      await ApiService.saveToken(r['access_token']);
+      _user = r['user'] as Map<String, dynamic>;
+      await ApiService.saveUser(_user!);
+      _tenant = await ApiService.getTenant();
+      notifyListeners();
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    }
+  }
+
+  Future<void> logout() async {
+    await ApiService.clearToken();
+    _user = null;
+    _tenant = null;
+    notifyListeners();
+  }
+
+  void setTenant(Map<String, dynamic> t) {
+    _tenant = t;
+    notifyListeners();
+  }
+}
