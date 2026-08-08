@@ -13,6 +13,31 @@ import 'api_service.dart';
 class AuthService {
   static final _auth = FirebaseAuth.instance;
 
+  /// Turns off Firebase's app verification so a fictional test number can sign
+  /// in without a silent push.
+  ///
+  /// On iOS the SDK tries to verify the app before the server ever sees which
+  /// number was entered, so a test number still fails when APNs is unavailable.
+  /// This is the documented escape hatch for that.
+  ///
+  /// Off unless the build explicitly asks for it:
+  ///   flutter run --dart-define=AUTH_TEST_MODE=true
+  ///
+  /// It must never be set on a build that reaches customers: it removes the
+  /// check that proves the request came from this app, which is what stops
+  /// someone else driving your SMS quota.
+  static const _testMode = bool.fromEnvironment('AUTH_TEST_MODE');
+
+  static bool _settingsApplied = false;
+
+  static Future<void> _applySettings() async {
+    if (_settingsApplied) return;
+    _settingsApplied = true;
+    if (_testMode) {
+      await _auth.setSettings(appVerificationDisabledForTesting: true);
+    }
+  }
+
   /// Held between sending the code and verifying it.
   static String? _verificationId;
   static int? _resendToken;
@@ -28,6 +53,8 @@ class AuthService {
     required void Function() onAutoVerified,
     bool resend = false,
   }) async {
+    await _applySettings();
+
     // verifyPhoneNumber reports through callbacks rather than returning, so
     // whichever of codeSent or verificationFailed fires first resolves this.
     final completer = Completer<String?>();
@@ -146,8 +173,11 @@ class AuthService {
         // build. Both need fixing outside the app, so say that plainly rather
         // than blaming the device.
         if (raw.contains('swizzling') || raw.contains('canHandleNotification') || raw.contains('APNS')) {
-          return 'Phone sign-in needs push notifications, which are not set up for this build. '
-              'Add the APNs key in Firebase, or sign in with Google or email.';
+          return _testMode
+              ? 'Verification failed even in test mode. Check the number is registered under '
+                  'Phone numbers for testing in the Firebase console.'
+              : 'Phone sign-in needs push notifications, which are not set up for this build. '
+                  'Add the APNs key in Firebase, or build with AUTH_TEST_MODE=true to use a test number.';
         }
         return raw.isNotEmpty ? raw : 'Sign-in failed. Please try again.';
     }
