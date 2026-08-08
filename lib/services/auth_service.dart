@@ -30,6 +30,10 @@ class AuthService {
 
   static bool _settingsApplied = false;
 
+  /// Whether setSettings actually took, so a silent failure there is visible
+  /// rather than being blamed on the phone number.
+  static String _settingsStatus = 'not applied';
+
   static Future<void> _applySettings() async {
     if (_settingsApplied) return;
     _settingsApplied = true;
@@ -42,10 +46,17 @@ class AuthService {
     // server sees the number. forceRecaptchaFlow skips APNs entirely and
     // verifies through the web challenge instead, which works without push
     // because the redirect scheme is registered in Info.plist.
-    await _auth.setSettings(
-      appVerificationDisabledForTesting: true,
-      forceRecaptchaFlow: true,
-    );
+    try {
+      await _auth.setSettings(
+        appVerificationDisabledForTesting: true,
+        forceRecaptchaFlow: true,
+      );
+      _settingsStatus = 'applied';
+    } catch (e) {
+      // Not fatal on its own, but it explains why verification still asks for
+      // a push token, so keep it rather than letting it disappear.
+      _settingsStatus = 'failed: $e';
+    }
   }
 
   /// Held between sending the code and verifying it.
@@ -160,6 +171,10 @@ class AuthService {
 
   /// Firebase codes are not written for business owners, so translate them.
   static String _describe(FirebaseAuthException e) {
+    if (_testMode) {
+      // Diagnostics beat politeness while the flow is being brought up.
+      return 'code=${e.code} settings=$_settingsStatus msg=${e.message ?? ''}';
+    }
     switch (e.code) {
       case 'invalid-phone-number':
         return 'That phone number does not look right.';
@@ -184,8 +199,7 @@ class AuthService {
         // than blaming the device.
         if (raw.contains('swizzling') || raw.contains('canHandleNotification') || raw.contains('APNS')) {
           return _testMode
-              ? 'Verification failed even in test mode. Check the number is registered under '
-                  'Phone numbers for testing in the Firebase console.'
+              ? 'Push still required. code=${e.code} settings=$_settingsStatus'
               : 'Phone sign-in needs push notifications, which are not set up for this build. '
                   'Add the APNs key in Firebase, or build with AUTH_TEST_MODE=true to use a test number.';
         }

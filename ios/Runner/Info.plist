@@ -28,6 +28,16 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
+			<string>google-signin</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.1074506745592-3go5mt3anae9bhl5u8l71mo1pprrt0b0</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
 			<string>firebase-auth-recaptcha</string>
 			<key>CFBundleURLSchemes</key>
 			<array>

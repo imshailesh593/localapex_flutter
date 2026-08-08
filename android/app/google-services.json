@@ -12,7 +12,12 @@
           "package_name": "in.mavericinfotech.localapex"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "1074506745592-jg4b7oaedu84hkjdcdfef418caivvse7.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyC1W07dqQlwKWSDGPTeKW9X5s8sP9G4sy8"
@@ -20,7 +25,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1074506745592-jg4b7oaedu84hkjdcdfef418caivvse7.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1074506745592-3go5mt3anae9bhl5u8l71mo1pprrt0b0.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "in.mavericinfotech.localapex"
+              }
+            }
+          ]
         }
       }
     }
