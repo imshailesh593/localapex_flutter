@@ -1,0 +1,26 @@
+<!--
+  App icon: the LocalApex pin reversed out of the brand gradient.
+
+  Geometry matches icon-gradient.svg (circle centre 20,20 r14, tip at 20,48;
+  chevron 12,23 to 20,12 to 28,23) so the mark stays identical to the one used
+  on the web. Colours sampled from the approved 512px artwork.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8f97e9"/>
+      <stop offset="100%" stop-color="#3f48a9"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+
+  <!-- 148px wide pin at 512 => 296 at 1024; 28 source units => scale 10.571 -->
+  <g transform="translate(511, 288) scale(10.571)">
+    <g transform="translate(-20, -6)">
+      <path d="M20 48 L13.5 30.4 A14 14 0 1 1 26.5 30.4 Z" fill="#ffffff"/>
+      <path d="M12 23 L20 12 L28 23" fill="none" stroke="#3e47a8"
+            stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
+</svg>

@@ -60,6 +60,7 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -104,3 +105,13 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# App icon generation: flutter pub run flutter_launcher_icons
+flutter_launcher_icons:
+  image_path: "assets/brand/app_icon_1024.png"
+  android: "ic_launcher"
+  ios: true
+  # The App Store rejects icons with an alpha channel.
+  remove_alpha_ios: true
+  adaptive_icon_background: "#4f57b5"
+  adaptive_icon_foreground: "assets/brand/adaptive_foreground.png"

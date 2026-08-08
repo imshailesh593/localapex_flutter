@@ -138,7 +138,17 @@ class AuthService {
       case 'network-request-failed':
         return 'No connection. Check your internet and try again.';
       default:
-        return e.message ?? 'Sign-in failed. Please try again.';
+        final raw = e.message ?? '';
+        // Firebase reports the simulator's missing APNs support as advice about
+        // app delegate swizzling, which tells the user nothing. Phone auth needs
+        // a silent push to prove the app is genuine, and a simulator cannot
+        // receive one, so a test number from the Firebase console is the only
+        // way to exercise this without a physical device.
+        if (raw.contains('swizzling') || raw.contains('canHandleNotification') || raw.contains('APNS')) {
+          return 'Phone sign-in cannot run on a simulator, which has no push support. '
+              'Use a registered test number, or try on a real device.';
+        }
+        return raw.isNotEmpty ? raw : 'Sign-in failed. Please try again.';
     }
   }
 }

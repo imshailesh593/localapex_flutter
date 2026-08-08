@@ -1,0 +1,14 @@
+<!--
+  Android adaptive icon foreground. The launcher masks and can zoom this, and
+  only the centre 66% is guaranteed visible, so the pin is drawn smaller than on
+  the iOS icon to keep it clear of any mask.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g transform="translate(511, 300) scale(7.2)">
+    <g transform="translate(-20, -6)">
+      <path d="M20 48 L13.5 30.4 A14 14 0 1 1 26.5 30.4 Z" fill="#ffffff"/>
+      <path d="M12 23 L20 12 L28 23" fill="none" stroke="#3e47a8"
+            stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
+</svg>
