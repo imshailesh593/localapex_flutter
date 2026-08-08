@@ -1,0 +1,377 @@
+import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
+import '../widgets/neu_widgets.dart';
+import '../services/api_service.dart';
+
+/// What the service actually did, and the switches that control it.
+///
+/// This is the screen that earns the subscription. The owner is paying not to
+/// think about Google, so the one thing they need to see is evidence that work
+/// happened without them: replies posted, profile updates published, gaps found.
+class AutopilotScreen extends StatefulWidget {
+  const AutopilotScreen({super.key});
+
+  @override
+  State<AutopilotScreen> createState() => _AutopilotScreenState();
+}
+
+class _AutopilotScreenState extends State<AutopilotScreen> {
+  List<dynamic> _locations = [];
+  String? _locationId;
+
+  Map<String, dynamic>? _config;
+  List<dynamic> _logs = [];
+
+  bool _loading = true;
+  bool _running = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLocations();
+  }
+
+  Future<void> _loadLocations() async {
+    try {
+      final locs = await ApiService.getLocations();
+      // Only GBP-linked locations have anything to automate.
+      final connected = locs.where((l) => l['gbp_location_id'] != null).toList();
+      setState(() {
+        _locations = connected.isNotEmpty ? connected : locs;
+        if (_locations.length == 1) _locationId = _locations.first['id'] as String?;
+      });
+      if (_locationId != null) {
+        await _load();
+      } else {
+        setState(() => _loading = false);
+      }
+    } catch (_) {
+      setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _load() async {
+    if (_locationId == null) return;
+    setState(() => _loading = true);
+    try {
+      final results = await Future.wait([
+        ApiService.getAutopilot(_locationId!),
+        ApiService.getAutopilotLogs(_locationId!),
+      ]);
+      setState(() {
+        _config = results[0] as Map<String, dynamic>;
+        _logs = results[1] as List;
+        _loading = false;
+      });
+    } catch (e) {
+      setState(() => _loading = false);
+      _toast(e.toString());
+    }
+  }
+
+  Future<void> _toggle(String key, bool value) async {
+    if (_locationId == null) return;
+    // Optimistic, so the switch does not lag behind the finger.
+    setState(() => _config = {...?_config, key: value});
+    try {
+      final r = await ApiService.updateAutopilot(_locationId!, {key: value});
+      setState(() => _config = r);
+    } catch (e) {
+      setState(() => _config = {...?_config, key: !value});
+      _toast(e.toString());
+    }
+  }
+
+  Future<void> _runNow() async {
+    if (_locationId == null) return;
+    setState(() => _running = true);
+    try {
+      final r = await ApiService.runAutopilotNow(_locationId!);
+      final s = (r['stats'] as Map?) ?? {};
+      _toast('Replies ${s['replies'] ?? 0} · Posts ${s['posts'] ?? 0} · Answers ${s['answers'] ?? 0}');
+      await _load();
+    } catch (e) {
+      _toast(e.toString());
+    } finally {
+      if (mounted) setState(() => _running = false);
+    }
+  }
+
+  void _toast(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return NeuScaffold(
+      body: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Autopilot',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.textDark)),
+            const SizedBox(height: 4),
+            const Text('We run your Google presence. Here is what has been done.',
+                style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
+            const SizedBox(height: 20),
+            if (_locations.length > 1) _locationPicker(),
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 60),
+                child: Center(child: CircularProgressIndicator(color: AppColors.accent)),
+              )
+            else if (_locationId == null)
+              const GbpPendingBanner(feature: 'Autopilot')
+            else ...[
+              _statusCard(),
+              const SizedBox(height: 18),
+              _controls(),
+              const SizedBox(height: 18),
+              _activity(),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _locationPicker() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: NeuInset(
+        borderRadius: 14,
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<String>(
+            value: _locationId,
+            isExpanded: true,
+            hint: const Text('Choose a location',
+                style: TextStyle(fontSize: 14, color: AppColors.textHint, fontWeight: FontWeight.w600)),
+            style: const TextStyle(fontSize: 14, color: AppColors.textDark, fontWeight: FontWeight.w600),
+            items: _locations
+                .map((l) => DropdownMenuItem(
+                      value: l['id'] as String,
+                      child: Text('${l['store_name']}', overflow: TextOverflow.ellipsis),
+                    ))
+                .toList(),
+            onChanged: (v) {
+              setState(() => _locationId = v);
+              _load();
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _statusCard() {
+    final on = (_config?['enabled'] as bool?) ?? false;
+    final lastRun = _config?['last_run_at'] as String?;
+    final done = _logs.where((l) => l['status'] == 'success').length;
+
+    return NeuCard(
+      padding: const EdgeInsets.all(18),
+      borderRadius: 20,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: on ? AppColors.green : AppColors.textFaint,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(on ? 'Running' : 'Paused',
+                  style: const TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.w900, color: AppColors.textDark)),
+              const Spacer(),
+              Switch(
+                value: on,
+                activeThumbColor: AppColors.accent,
+                onChanged: (v) => _toggle('enabled', v),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            lastRun != null ? 'Last checked ${_ago(lastRun)}' : 'Not run yet',
+            style: const TextStyle(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              NeuStatChip(label: 'Actions taken', value: '$done'),
+              const SizedBox(width: 10),
+              NeuStatChip(label: 'Logged events', value: '${_logs.length}'),
+            ],
+          ),
+          const SizedBox(height: 14),
+          NeuButtonSecondary(
+            label: _running ? 'Checking…' : 'Check now',
+            onTap: _running ? null : _runNow,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _controls() {
+    return NeuCard(
+      padding: const EdgeInsets.all(18),
+      borderRadius: 20,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('What we handle',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+          const SizedBox(height: 10),
+          _switchRow('Reply to good reviews', 'auto_reply_positive',
+              'Answered automatically, using the reviewer’s name.'),
+          _switchRow('Reply to poor reviews', 'auto_reply_negative',
+              'Off by default. A clumsy reply to an unhappy customer does more harm than silence.'),
+          _switchRow('Publish profile updates', 'auto_post',
+              'A short post to your listing on a schedule.'),
+          _switchRow('Answer questions', 'auto_answer_qa',
+              'Replies to questions asked on your Google listing.'),
+          _switchRow('Watch for profile gaps', 'profile_monitor',
+              'Flags missing hours, phone, website or category.'),
+        ],
+      ),
+    );
+  }
+
+  Widget _switchRow(String title, String key, String help) {
+    final value = (_config?[key] as bool?) ?? false;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    style: const TextStyle(
+                        fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textDark)),
+                const SizedBox(height: 2),
+                Text(help,
+                    style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.textMuted,
+                        fontWeight: FontWeight.w500,
+                        height: 1.4)),
+              ],
+            ),
+          ),
+          Switch(
+            value: value,
+            activeThumbColor: AppColors.accent,
+            onChanged: (v) => _toggle(key, v),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _activity() {
+    if (_logs.isEmpty) {
+      return NeuCard(
+        padding: const EdgeInsets.all(24),
+        borderRadius: 20,
+        child: Column(
+          children: const [
+            Text('\u{1F916}', style: TextStyle(fontSize: 34)),
+            SizedBox(height: 10),
+            Text('Nothing yet',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+            SizedBox(height: 6),
+            Text('Activity appears here after the next check.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.5)),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Recent activity',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+        const SizedBox(height: 10),
+        ..._logs.take(30).map((raw) {
+          final l = raw as Map<String, dynamic>;
+          final status = (l['status'] ?? '') as String;
+          final colour = status == 'success'
+              ? AppColors.green
+              : status == 'failed'
+                  ? AppColors.red
+                  : AppColors.amber;
+
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: NeuCard(
+              padding: const EdgeInsets.all(14),
+              borderRadius: 14,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    margin: const EdgeInsets.only(top: 4),
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(color: colour, shape: BoxShape.circle),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${l['summary'] ?? l['action']}',
+                            style: const TextStyle(
+                                fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textDark)),
+                        if ((l['detail'] as String?)?.isNotEmpty == true) ...[
+                          const SizedBox(height: 3),
+                          Text('${l['detail']}',
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontSize: 11,
+                                  color: AppColors.textMuted,
+                                  fontWeight: FontWeight.w500,
+                                  height: 1.4)),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(_ago(l['created_at'] as String?),
+                      style: const TextStyle(
+                          fontSize: 10, color: AppColors.textFaint, fontWeight: FontWeight.w600)),
+                ],
+              ),
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  String _ago(String? iso) {
+    if (iso == null) return '';
+    final t = DateTime.tryParse(iso);
+    if (t == null) return '';
+    final d = DateTime.now().difference(t);
+    if (d.inMinutes < 60) return '${d.inMinutes}m ago';
+    if (d.inHours < 24) return '${d.inHours}h ago';
+    return '${d.inDays}d ago';
+  }
+}

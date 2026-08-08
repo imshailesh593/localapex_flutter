@@ -5,6 +5,10 @@ import '../widgets/neu_widgets.dart';
 import '../providers/auth_provider.dart';
 import '../providers/app_provider.dart';
 import 'insights_screen.dart';
+import 'autopilot_screen.dart';
+import 'review_requests_screen.dart';
+import 'citations_screen.dart';
+import 'qa_screen.dart';
 import 'reviews_screen.dart';
 import 'rankings_screen.dart';
 import 'profile_screen.dart';
@@ -183,9 +187,16 @@ class _DashboardTab extends StatelessWidget {
                 const Text('Quick actions', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.textDark)),
                 const SizedBox(height: 12),
                 Row(children: [
+                  _quickLink(context, '🤖', 'Autopilot', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AutopilotScreen()))),
+                  _quickLink(context, '💬', 'Ask reviews', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReviewRequestsScreen()))),
                   _quickLink(context, '⭐', 'Reviews', () => onTabSwitch(1)),
                   _quickLink(context, '📊', 'Insights', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InsightsScreen()))),
+                ]),
+                const SizedBox(height: 14),
+                Row(children: [
                   _quickLink(context, '🏆', 'Rankings', () => onTabSwitch(2)),
+                  _quickLink(context, '📋', 'Citations', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CitationsScreen()))),
+                  _quickLink(context, '❓', 'Q&A', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QaScreen()))),
                   _quickLink(context, '✏️', 'Profile', () => onTabSwitch(3)),
                 ]),
               ]),

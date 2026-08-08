@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Production: all traffic must be HTTPS (default Android behaviour) -->
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <!-- Development: allow HTTP to local / LAN hosts -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">localhost</domain>
+        <!-- Android emulator host alias -->
+        <domain includeSubdomains="false">10.0.2.2</domain>
+        <!-- Replace with your dev machine's actual LAN IP if it changes -->
+        <domain includeSubdomains="false">192.168.0.103</domain>
+    </domain-config>
+</network-security-config>

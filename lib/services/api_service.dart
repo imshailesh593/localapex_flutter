@@ -97,6 +97,17 @@ class ApiService {
     return _decode(r);
   }
 
+  /// Swaps a Firebase ID token for a LocalApex JWT. The backend creates the
+  /// tenant and user on first sight, so this covers signup as well as sign-in.
+  static Future<Map<String, dynamic>> firebaseLogin(String idToken) async {
+    final r = await http.post(
+      Uri.parse('$_baseUrl/auth/firebase-login'),
+      headers: _headers(auth: false),
+      body: jsonEncode({'id_token': idToken}),
+    );
+    return _decode(r);
+  }
+
   // ── Tenant / Profile ───────────────────────────────────────────────────────
 
   static Future<Map<String, dynamic>> getTenant() => get('/tenant/me');
@@ -236,6 +247,83 @@ class ApiService {
 
   static Future<Map<String, dynamic>> closeTicket(String id) =>
       post('/support/tickets/$id/close');
+
+  // ── Review requests (WhatsApp) ─────────────────────────────────────────────
+
+  /// Queue for one location: the contacts, the rendered message and the wa.me
+  /// link for each. WhatsApp has no send API, so the owner taps send.
+  static Future<Map<String, dynamic>> getReviewRequests(String locationId) =>
+      get('/review-requests?location_id=$locationId');
+
+  static Future<Map<String, dynamic>> addReviewRequests(
+    String locationId,
+    List<Map<String, String>> contacts,
+  ) =>
+      post('/review-requests', {'location_id': locationId, 'contacts': contacts});
+
+  static Future<Map<String, dynamic>> markRequestSent(String id, String message) =>
+      post('/review-requests/$id/sent', {'message': message});
+
+  static Future<Map<String, dynamic>> skipRequest(String id) =>
+      post('/review-requests/$id/skip');
+
+  static Future<void> deleteRequest(String id) => delete('/review-requests/$id');
+
+  static Future<Map<String, dynamic>> saveRequestTemplate(String template) =>
+      post('/review-requests/template', {'template': template});
+
+  // ── Autopilot ──────────────────────────────────────────────────────────────
+
+  static Future<Map<String, dynamic>> getAutopilot(String locationId) =>
+      get('/gbp/locations/$locationId/autopilot');
+
+  static Future<Map<String, dynamic>> updateAutopilot(
+    String locationId,
+    Map<String, dynamic> settings,
+  ) =>
+      patch('/gbp/locations/$locationId/autopilot', settings);
+
+  /// What the engine actually did, which is the proof the service is working.
+  static Future<List<dynamic>> getAutopilotLogs(String locationId) async {
+    final r = await get('/gbp/locations/$locationId/autopilot/logs');
+    return r['data'] as List? ?? [];
+  }
+
+  static Future<Map<String, dynamic>> runAutopilotNow(String locationId) =>
+      post('/gbp/locations/$locationId/autopilot/run');
+
+  // ── Citations ──────────────────────────────────────────────────────────────
+
+  static Future<List<dynamic>> getCitations({String? locationId}) async {
+    final r = await get(locationId != null ? '/citations?location_id=$locationId' : '/citations');
+    return r['data'] as List? ?? [];
+  }
+
+  /// One citation per platform, each with the link to that specific listing.
+  static Future<Map<String, dynamic>> createCitation(Map<String, dynamic> data) =>
+      post('/citations', data);
+
+  static Future<Map<String, dynamic>> checkCitationNap(String id) =>
+      post('/citations/$id/check');
+
+  static Future<void> deleteCitation(String id) => delete('/citations/$id');
+
+  // ── Q&A ────────────────────────────────────────────────────────────────────
+
+  static Future<List<dynamic>> getQa({String? locationId}) async {
+    final r = await get(locationId != null ? '/qa?location_id=$locationId' : '/qa');
+    return r['data'] as List? ?? [];
+  }
+
+  static Future<Map<String, dynamic>> suggestQaAnswer(String id) =>
+      post('/qa/$id/suggest-answer');
+
+  static Future<Map<String, dynamic>> updateQa(String id, Map<String, dynamic> data) =>
+      patch('/qa/$id', data);
+
+  // ── Reports ────────────────────────────────────────────────────────────────
+
+  static Future<Map<String, dynamic>> getReportsOverview() => get('/reports/overview');
 }
 
 class ApiException implements Exception {

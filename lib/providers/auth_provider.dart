@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import '../services/auth_service.dart';
 
 class AuthProvider extends ChangeNotifier {
   Map<String, dynamic>? _user;
@@ -56,7 +57,23 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Takes a session issued by Firebase sign-in, which arrives already
+  /// exchanged for a LocalApex token rather than through email and password.
+  Future<void> adoptSession(String token, Map<String, dynamic> user) async {
+    await ApiService.saveToken(token);
+    _user = user;
+    await ApiService.saveUser(user);
+    try {
+      _tenant = await ApiService.getTenant();
+    } catch (_) {
+      // A brand new account may have no tenant details yet; the dashboard
+      // loads them again on open.
+    }
+    notifyListeners();
+  }
+
   Future<void> logout() async {
+    await AuthService.signOut();
     await ApiService.clearToken();
     _user = null;
     _tenant = null;

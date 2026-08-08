@@ -1,67 +1,371 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
+import '../providers/auth_provider.dart';
+import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
-import '../providers/auth_provider.dart';
 
+/// Sign in by phone or Google.
+///
+/// A shop owner arriving from an ad will abandon an email-and-password form,
+/// and most do not remember which email their Google listing sits under. Email
+/// stays available for existing accounts, but it is deliberately the third
+/// option rather than the default.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
+
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
-  final _email = TextEditingController();
-  final _password = TextEditingController();
-  bool _obscure = true;
-  bool _loading = false;
-  String? _error;
+enum _Step { options, phone, otp, email }
 
-  Future<void> _login() async {
-    setState(() { _loading = true; _error = null; });
-    final auth = context.read<AuthProvider>();
-    final err = await auth.login(_email.text.trim(), _password.text);
+class _LoginScreenState extends State<LoginScreen> {
+  _Step _step = _Step.options;
+
+  final _phoneCtrl = TextEditingController();
+  final _otpCtrl = TextEditingController();
+  final _emailCtrl = TextEditingController();
+  final _passwordCtrl = TextEditingController();
+
+  String _countryCode = '+91';
+  String? _error;
+  bool _busy = false;
+  int _resendIn = 0;
+  Timer? _resendTimer;
+
+  @override
+  void dispose() {
+    _resendTimer?.cancel();
+    _phoneCtrl.dispose();
+    _otpCtrl.dispose();
+    _emailCtrl.dispose();
+    _passwordCtrl.dispose();
+    super.dispose();
+  }
+
+  String get _e164 => '$_countryCode${_phoneCtrl.text.replaceAll(RegExp(r'\D'), '')}';
+
+  void _startResendCountdown() {
+    _resendTimer?.cancel();
+    setState(() => _resendIn = 30);
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return t.cancel();
+      setState(() => _resendIn--);
+      if (_resendIn <= 0) t.cancel();
+    });
+  }
+
+  Future<void> _finish(AuthResult r) async {
+    if (r.wasCancelled) return;
+    if (!r.ok) {
+      setState(() => _error = r.error);
+      return;
+    }
+    await context.read<AuthProvider>().adoptSession(r.token!, r.user!);
+  }
+
+  Future<void> _google() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final r = await AuthService.signInWithGoogle();
     if (!mounted) return;
-    if (err != null) setState(() { _error = err; _loading = false; });
+    setState(() => _busy = false);
+    await _finish(r);
+  }
+
+  Future<void> _sendOtp({bool resend = false}) async {
+    final digits = _phoneCtrl.text.replaceAll(RegExp(r'\D'), '');
+    if (digits.length < 7) {
+      setState(() => _error = 'Enter a valid mobile number.');
+      return;
+    }
+
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+
+    final err = await AuthService.sendOtp(
+      _e164,
+      resend: resend,
+      onAutoVerified: () async {
+        final r = await AuthService.verifyOtp('');
+        if (mounted) await _finish(r);
+      },
+    );
+
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _error = err;
+      if (err == null) _step = _Step.otp;
+    });
+    if (err == null) _startResendCountdown();
+  }
+
+  Future<void> _verifyOtp() async {
+    if (_otpCtrl.text.trim().length < 6) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final r = await AuthService.verifyOtp(_otpCtrl.text.trim());
+    if (!mounted) return;
+    setState(() => _busy = false);
+    await _finish(r);
+  }
+
+  Future<void> _emailLogin() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final err = await context
+        .read<AuthProvider>()
+        .login(_emailCtrl.text.trim(), _passwordCtrl.text);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _error = err;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    // scrollable: false because this lays out with an Expanded, and NeuScaffold
+    // otherwise wraps the body in a SingleChildScrollView, where a Column has
+    // unbounded height and the Expanded cannot resolve. The screen then renders
+    // nothing at all rather than failing loudly.
     return NeuScaffold(
+      scrollable: false,
       body: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 6, 24, 30),
+        padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            GestureDetector(
-              onTap: () => Navigator.pop(context),
-              child: NeuCard(padding: const EdgeInsets.all(10), borderRadius: 13,
-                  child: const Icon(Icons.arrow_back_ios_rounded, size: 18, color: AppColors.textMuted)),
-            ),
-            const SizedBox(height: 20),
-            const Text('Welcome back', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: AppColors.textDark)),
-            const SizedBox(height: 6),
-            const Text('Sign in to your LocalApex account.', style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
-            const SizedBox(height: 24),
-            const FieldLabel('EMAIL'),
-            NeuTextField(hint: 'you@business.com', controller: _email, keyboardType: TextInputType.emailAddress),
-            const SizedBox(height: 14),
-            const FieldLabel('PASSWORD'),
-            NeuTextField(hint: '••••••••••', controller: _password, obscure: _obscure,
-              suffix: GestureDetector(
-                onTap: () => setState(() => _obscure = !_obscure),
-                child: Text(_obscure ? 'Show' : 'Hide', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.accent)),
+            if (_step != _Step.options)
+              GestureDetector(
+                onTap: () => setState(() {
+                  _step = _step == _Step.otp ? _Step.phone : _Step.options;
+                  _error = null;
+                }),
+                child: const Padding(
+                  padding: EdgeInsets.only(bottom: 12),
+                  child: Icon(Icons.arrow_back_ios_new_rounded,
+                      size: 18, color: AppColors.textSub),
+                ),
               ),
-            ),
+            const SizedBox(height: 8),
+            Text(_title,
+                style: const TextStyle(
+                    fontSize: 28, fontWeight: FontWeight.w900, color: AppColors.textDark)),
+            const SizedBox(height: 6),
+            Text(_subtitle,
+                style: const TextStyle(
+                    fontSize: 14, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.5)),
+            const SizedBox(height: 28),
             if (_error != null) ...[
-              const SizedBox(height: 10),
-              Text(_error!, style: const TextStyle(fontSize: 12, color: AppColors.red, fontWeight: FontWeight.w600)),
+              NeuInset(
+                borderRadius: 12,
+                child: Text(_error!,
+                    style: const TextStyle(
+                        fontSize: 12, color: AppColors.red, fontWeight: FontWeight.w600)),
+              ),
+              const SizedBox(height: 16),
             ],
-            const SizedBox(height: 22),
-            NeuButton(label: 'Sign in', loading: _loading, onTap: _login),
+            Expanded(child: SingleChildScrollView(child: _body())),
           ],
         ),
       ),
+    );
+  }
+
+  String get _title => switch (_step) {
+        _Step.options => 'Sign in',
+        _Step.phone => 'Your mobile number',
+        _Step.otp => 'Check your phone',
+        _Step.email => 'Sign in with email',
+      };
+
+  String get _subtitle => switch (_step) {
+        _Step.options => 'No password needed. Use whichever is easier.',
+        _Step.phone => 'We will text you a 6-digit code.',
+        _Step.otp => 'Enter the code sent to $_countryCode ${_phoneCtrl.text}',
+        _Step.email => 'For accounts created with a password.',
+      };
+
+  Widget _body() => switch (_step) {
+        _Step.options => _options(),
+        _Step.phone => _phone(),
+        _Step.otp => _otp(),
+        _Step.email => _email(),
+      };
+
+  Widget _options() {
+    return Column(
+      children: [
+        _bigOption(
+          icon: Icons.phone_iphone_rounded,
+          label: 'Continue with mobile number',
+          onTap: () => setState(() {
+            _step = _Step.phone;
+            _error = null;
+          }),
+        ),
+        const SizedBox(height: 12),
+        _bigOption(
+          icon: Icons.g_mobiledata_rounded,
+          label: _busy ? 'Opening Google…' : 'Continue with Google',
+          onTap: _busy ? null : _google,
+        ),
+        const SizedBox(height: 12),
+        _bigOption(
+          icon: Icons.alternate_email_rounded,
+          label: 'Continue with email',
+          onTap: () => setState(() {
+            _step = _Step.email;
+            _error = null;
+          }),
+        ),
+        const SizedBox(height: 24),
+        const Text(
+          'By continuing you agree to our Terms and Privacy Policy.',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 11, color: AppColors.textFaint, fontWeight: FontWeight.w500),
+        ),
+      ],
+    );
+  }
+
+  Widget _bigOption({required IconData icon, required String label, VoidCallback? onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: NeuCard(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 17),
+        borderRadius: 18,
+        child: Row(
+          children: [
+            Icon(icon, size: 22, color: AppColors.accent),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(label,
+                  style: const TextStyle(
+                      fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textDark)),
+            ),
+            const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textFaint),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _phone() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const FieldLabel('MOBILE NUMBER'),
+        Row(
+          children: [
+            SizedBox(
+              width: 96,
+              child: NeuInset(
+                borderRadius: 14,
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    value: _countryCode,
+                    isExpanded: true,
+                    style: const TextStyle(
+                        fontSize: 14, color: AppColors.textDark, fontWeight: FontWeight.w700),
+                    items: const [
+                      DropdownMenuItem(value: '+91', child: Text('🇮🇳 +91')),
+                      DropdownMenuItem(value: '+1', child: Text('🇺🇸 +1')),
+                      DropdownMenuItem(value: '+44', child: Text('🇬🇧 +44')),
+                      DropdownMenuItem(value: '+971', child: Text('🇦🇪 +971')),
+                    ],
+                    onChanged: (v) => setState(() => _countryCode = v ?? _countryCode),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: NeuTextField(
+                hint: '98765 43210',
+                controller: _phoneCtrl,
+                keyboardType: TextInputType.phone,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        NeuButton(
+          label: _busy ? 'Sending…' : 'Send code',
+          loading: _busy,
+          onTap: _busy ? null : () => _sendOtp(),
+        ),
+      ],
+    );
+  }
+
+  Widget _otp() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const FieldLabel('6-DIGIT CODE'),
+        NeuTextField(
+          hint: '••••••',
+          controller: _otpCtrl,
+          keyboardType: TextInputType.number,
+        ),
+        const SizedBox(height: 20),
+        NeuButton(
+          label: _busy ? 'Verifying…' : 'Verify and continue',
+          loading: _busy,
+          onTap: _busy ? null : _verifyOtp,
+        ),
+        const SizedBox(height: 16),
+        Center(
+          child: _resendIn > 0
+              ? Text('Resend in ${_resendIn}s',
+                  style: const TextStyle(
+                      fontSize: 12, color: AppColors.textFaint, fontWeight: FontWeight.w600))
+              : GestureDetector(
+                  onTap: () => _sendOtp(resend: true),
+                  child: const Text('Resend code',
+                      style: TextStyle(
+                          fontSize: 12, color: AppColors.accent, fontWeight: FontWeight.w700)),
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _email() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const FieldLabel('EMAIL'),
+        NeuTextField(
+          hint: 'you@business.com',
+          controller: _emailCtrl,
+          keyboardType: TextInputType.emailAddress,
+        ),
+        const SizedBox(height: 14),
+        const FieldLabel('PASSWORD'),
+        NeuTextField(hint: '••••••••', controller: _passwordCtrl, obscure: true),
+        const SizedBox(height: 20),
+        NeuButton(
+          label: _busy ? 'Signing in…' : 'Sign in',
+          loading: _busy,
+          onTap: _busy ? null : _emailLogin,
+        ),
+      ],
     );
   }
 }

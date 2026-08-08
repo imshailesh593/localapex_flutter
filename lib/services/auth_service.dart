@@ -1,0 +1,164 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
+
+import 'api_service.dart';
+
+/// Passwordless sign-in over Firebase, mirroring the web app.
+///
+/// Both paths finish the same way: swap the Firebase ID token for a LocalApex
+/// JWT at /auth/firebase-login. The backend creates the tenant and user on first
+/// sight, so there is no separate registration step, and a phone-only customer
+/// never needs an email address.
+class AuthService {
+  static final _auth = FirebaseAuth.instance;
+
+  /// Held between sending the code and verifying it.
+  static String? _verificationId;
+  static int? _resendToken;
+
+  // ── Phone OTP ──────────────────────────────────────────────────────────────
+
+  /// Sends the code. Returns null on success, otherwise a message to show.
+  ///
+  /// [onAutoVerified] fires on Android when the SMS is read automatically and
+  /// sign-in completes without the user typing anything.
+  static Future<String?> sendOtp(
+    String e164Phone, {
+    required void Function() onAutoVerified,
+    bool resend = false,
+  }) async {
+    // verifyPhoneNumber reports through callbacks rather than returning, so
+    // whichever of codeSent or verificationFailed fires first resolves this.
+    final completer = Completer<String?>();
+
+    await _auth.verifyPhoneNumber(
+      phoneNumber: e164Phone,
+      forceResendingToken: resend ? _resendToken : null,
+      timeout: const Duration(seconds: 60),
+      verificationCompleted: (PhoneAuthCredential credential) async {
+        // Android can retrieve the code by itself; take the free win.
+        try {
+          await _auth.signInWithCredential(credential);
+          onAutoVerified();
+        } catch (_) {
+          // The user can still type the code manually.
+        }
+      },
+      verificationFailed: (FirebaseAuthException e) {
+        if (!completer.isCompleted) completer.complete(_describe(e));
+      },
+      codeSent: (String verificationId, int? resendToken) {
+        _verificationId = verificationId;
+        _resendToken = resendToken;
+        if (!completer.isCompleted) completer.complete(null);
+      },
+      codeAutoRetrievalTimeout: (String verificationId) {
+        _verificationId = verificationId;
+      },
+    );
+
+    return completer.future;
+  }
+
+  /// Verifies the typed code and exchanges it for a LocalApex session.
+  static Future<AuthResult> verifyOtp(String smsCode) async {
+    final id = _verificationId;
+    if (id == null) {
+      return AuthResult.failure('That code has expired. Request a new one.');
+    }
+
+    try {
+      final credential = PhoneAuthProvider.credential(verificationId: id, smsCode: smsCode);
+      await _auth.signInWithCredential(credential);
+      return _exchange();
+    } on FirebaseAuthException catch (e) {
+      return AuthResult.failure(_describe(e));
+    }
+  }
+
+  // ── Google ─────────────────────────────────────────────────────────────────
+
+  /// Uses Firebase's own provider flow rather than the google_sign_in package,
+  /// which keeps the native setup to a single redirect scheme.
+  static Future<AuthResult> signInWithGoogle() async {
+    try {
+      await _auth.signInWithProvider(GoogleAuthProvider());
+      return _exchange();
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'canceled' || e.code == 'web-context-canceled') {
+        return AuthResult.cancelled();
+      }
+      return AuthResult.failure(_describe(e));
+    }
+  }
+
+  // ── Shared ─────────────────────────────────────────────────────────────────
+
+  /// Trades the Firebase credential for our own token.
+  static Future<AuthResult> _exchange() async {
+    final idToken = await _auth.currentUser?.getIdToken();
+    if (idToken == null) {
+      return AuthResult.failure('Sign-in did not complete. Please try again.');
+    }
+
+    try {
+      final r = await ApiService.firebaseLogin(idToken);
+      return AuthResult.success(
+        token: r['access_token'] as String,
+        user: r['user'] as Map<String, dynamic>,
+      );
+    } on ApiException catch (e) {
+      return AuthResult.failure(e.message);
+    }
+  }
+
+  static Future<void> signOut() async {
+    try {
+      await _auth.signOut();
+    } catch (_) {
+      // Clearing our own token is what actually ends the session.
+    }
+  }
+
+  /// Firebase codes are not written for business owners, so translate them.
+  static String _describe(FirebaseAuthException e) {
+    switch (e.code) {
+      case 'invalid-phone-number':
+        return 'That phone number does not look right.';
+      case 'invalid-verification-code':
+        return 'That code was incorrect. Please try again.';
+      case 'session-expired':
+        return 'That code has expired. Request a new one.';
+      case 'too-many-requests':
+        return 'Too many attempts. Please try again later.';
+      case 'operation-not-allowed':
+        // The most likely failure until the providers are switched on.
+        return 'This sign-in method is not enabled yet. Please use email for now.';
+      case 'network-request-failed':
+        return 'No connection. Check your internet and try again.';
+      default:
+        return e.message ?? 'Sign-in failed. Please try again.';
+    }
+  }
+}
+
+/// Outcome of a sign-in attempt, distinguishing a cancel from a real failure so
+/// backing out of the Google sheet does not show an error.
+class AuthResult {
+  final String? token;
+  final Map<String, dynamic>? user;
+  final String? error;
+  final bool wasCancelled;
+
+  const AuthResult._({this.token, this.user, this.error, this.wasCancelled = false});
+
+  factory AuthResult.success({required String token, required Map<String, dynamic> user}) =>
+      AuthResult._(token: token, user: user);
+
+  factory AuthResult.failure(String message) => AuthResult._(error: message);
+
+  factory AuthResult.cancelled() => const AuthResult._(wasCancelled: true);
+
+  bool get ok => token != null;
+}
