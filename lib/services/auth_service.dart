@@ -139,14 +139,15 @@ class AuthService {
         return 'No connection. Check your internet and try again.';
       default:
         final raw = e.message ?? '';
-        // Firebase reports the simulator's missing APNs support as advice about
-        // app delegate swizzling, which tells the user nothing. Phone auth needs
-        // a silent push to prove the app is genuine, and a simulator cannot
-        // receive one, so a test number from the Firebase console is the only
-        // way to exercise this without a physical device.
+        // Phone auth proves the app is genuine with a silent push. Firebase
+        // reports the absence of one as advice about app delegate swizzling,
+        // which is misleading: it means no APNs token was available, whether
+        // because this is a simulator or because push is not set up for the
+        // build. Both need fixing outside the app, so say that plainly rather
+        // than blaming the device.
         if (raw.contains('swizzling') || raw.contains('canHandleNotification') || raw.contains('APNS')) {
-          return 'Phone sign-in cannot run on a simulator, which has no push support. '
-              'Use a registered test number, or try on a real device.';
+          return 'Phone sign-in needs push notifications, which are not set up for this build. '
+              'Add the APNs key in Firebase, or sign in with Google or email.';
         }
         return raw.isNotEmpty ? raw : 'Sign-in failed. Please try again.';
     }
