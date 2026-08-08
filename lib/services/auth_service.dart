@@ -33,9 +33,19 @@ class AuthService {
   static Future<void> _applySettings() async {
     if (_settingsApplied) return;
     _settingsApplied = true;
-    if (_testMode) {
-      await _auth.setSettings(appVerificationDisabledForTesting: true);
-    }
+    if (!_testMode) return;
+
+    // Two settings, because the first is not enough on iOS.
+    //
+    // appVerificationDisabledForTesting should let a fictional number through,
+    // but the SDK still reaches for an APNs token first and fails before the
+    // server sees the number. forceRecaptchaFlow skips APNs entirely and
+    // verifies through the web challenge instead, which works without push
+    // because the redirect scheme is registered in Info.plist.
+    await _auth.setSettings(
+      appVerificationDisabledForTesting: true,
+      forceRecaptchaFlow: true,
+    );
   }
 
   /// Held between sending the code and verifying it.
