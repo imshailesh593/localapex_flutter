@@ -122,6 +122,8 @@ class AuthService {
       return _exchange();
     } on FirebaseAuthException catch (e) {
       return AuthResult.failure(_describe(e));
+    } catch (e) {
+      return AuthResult.failure('Sign-in failed: $e');
     }
   }
 
@@ -138,6 +140,10 @@ class AuthService {
         return AuthResult.cancelled();
       }
       return AuthResult.failure(_describe(e));
+    } catch (e) {
+      // Anything else, a timeout or a malformed response, must still come back
+      // as a result. Throwing here left the caller's spinner running forever.
+      return AuthResult.failure('Sign-in failed: $e');
     }
   }
 
@@ -152,12 +158,16 @@ class AuthService {
 
     try {
       final r = await ApiService.firebaseLogin(idToken);
-      return AuthResult.success(
-        token: r['access_token'] as String,
-        user: r['user'] as Map<String, dynamic>,
-      );
+      final token = r['access_token'];
+      final user = r['user'];
+      if (token is! String || user is! Map<String, dynamic>) {
+        return AuthResult.failure('Unexpected response from the server.');
+      }
+      return AuthResult.success(token: token, user: user);
     } on ApiException catch (e) {
       return AuthResult.failure(e.message);
+    } catch (e) {
+      return AuthResult.failure('Could not reach the server: $e');
     }
   }
 

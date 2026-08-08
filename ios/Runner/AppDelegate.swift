@@ -17,6 +17,12 @@ import FirebaseMessaging
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
   }
 
+  // Swizzling is switched off in Info.plist, so every callback Firebase would
+  // normally intercept has to be handed over by hand. With it on, Messaging
+  // replaced this delegate method and Auth's prober notification never reached
+  // the override below, which is what kept phone sign-in failing with
+  // notification-not-forwarded.
+
   // Hand the APNs token to Firebase Auth, which uses a silent push to verify
   // phone sign-in. Harmless when push is unavailable, since this never fires.
   override func application(

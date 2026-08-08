@@ -65,7 +65,11 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() => _error = r.error);
       return;
     }
-    await context.read<AuthProvider>().adoptSession(r.token!, r.user!);
+    try {
+      await context.read<AuthProvider>().adoptSession(r.token!, r.user!);
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Signed in, but loading your account failed: $e');
+    }
   }
 
   Future<void> _google() async {
@@ -73,10 +77,15 @@ class _LoginScreenState extends State<LoginScreen> {
       _busy = true;
       _error = null;
     });
-    final r = await AuthService.signInWithGoogle();
-    if (!mounted) return;
-    setState(() => _busy = false);
-    await _finish(r);
+    try {
+      final r = await AuthService.signInWithGoogle();
+      if (!mounted) return;
+      await _finish(r);
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Sign-in failed: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _sendOtp({bool resend = false}) async {
@@ -115,10 +124,15 @@ class _LoginScreenState extends State<LoginScreen> {
       _busy = true;
       _error = null;
     });
-    final r = await AuthService.verifyOtp(_otpCtrl.text.trim());
-    if (!mounted) return;
-    setState(() => _busy = false);
-    await _finish(r);
+    try {
+      final r = await AuthService.verifyOtp(_otpCtrl.text.trim());
+      if (!mounted) return;
+      await _finish(r);
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Verification failed: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _emailLogin() async {

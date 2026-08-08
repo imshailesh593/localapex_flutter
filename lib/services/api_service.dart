@@ -7,6 +7,11 @@ const _baseUrl = String.fromEnvironment('BASE_URL', defaultValue: 'https://local
 
 class ApiService {
   static final _storage = const FlutterSecureStorage();
+
+  /// No request may hang forever. Without this a stalled connection leaves the
+  /// caller awaiting a future that never completes, which shows up as a button
+  /// stuck on its loading state with nothing in the logs.
+  static const _timeout = Duration(seconds: 25);
   static String? _token;
 
   // ── Auth ───────────────────────────────────────────────────────────────────
@@ -56,25 +61,25 @@ class ApiService {
 
   static Future<Map<String, dynamic>> get(String path) async {
     await loadToken();
-    final r = await http.get(Uri.parse('$_baseUrl$path'), headers: _headers());
+    final r = await http.get(Uri.parse('$_baseUrl$path'), headers: _headers()).timeout(_timeout);
     return _decode(r);
   }
 
   static Future<Map<String, dynamic>> post(String path, [Map<String, dynamic>? body]) async {
     await loadToken();
-    final r = await http.post(Uri.parse('$_baseUrl$path'), headers: _headers(), body: body != null ? jsonEncode(body) : null);
+    final r = await http.post(Uri.parse('$_baseUrl$path'), headers: _headers(), body: body != null ? jsonEncode(body) : null).timeout(_timeout);
     return _decode(r);
   }
 
   static Future<Map<String, dynamic>> patch(String path, Map<String, dynamic> body) async {
     await loadToken();
-    final r = await http.patch(Uri.parse('$_baseUrl$path'), headers: _headers(), body: jsonEncode(body));
+    final r = await http.patch(Uri.parse('$_baseUrl$path'), headers: _headers(), body: jsonEncode(body)).timeout(_timeout);
     return _decode(r);
   }
 
   static Future<void> delete(String path) async {
     await loadToken();
-    await http.delete(Uri.parse('$_baseUrl$path'), headers: _headers());
+    await http.delete(Uri.parse('$_baseUrl$path'), headers: _headers()).timeout(_timeout);
   }
 
   // ── Auth endpoints ─────────────────────────────────────────────────────────
@@ -84,7 +89,7 @@ class ApiService {
       Uri.parse('$_baseUrl/auth/login'),
       headers: _headers(auth: false),
       body: jsonEncode({'email': email, 'password': password}),
-    );
+    ).timeout(_timeout);
     return _decode(r);
   }
 
@@ -93,7 +98,7 @@ class ApiService {
       Uri.parse('$_baseUrl/auth/register'),
       headers: _headers(auth: false),
       body: jsonEncode({'name': name, 'email': email, 'password': password}),
-    );
+    ).timeout(_timeout);
     return _decode(r);
   }
 
@@ -104,7 +109,7 @@ class ApiService {
       Uri.parse('$_baseUrl/auth/firebase-login'),
       headers: _headers(auth: false),
       body: jsonEncode({'id_token': idToken}),
-    );
+    ).timeout(_timeout);
     return _decode(r);
   }
 
