@@ -4,6 +4,8 @@ import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
+import 'connect_gbp_screen.dart';
+import 'purchases_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -13,7 +15,6 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   List<dynamic> _locations = [];
-  Map<String, dynamic>? _tenant;
   int _locTab = 0;
   bool _loading = true;
   bool _saving = false;
@@ -31,9 +32,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _load() async {
     setState(() => _loading = true);
     try {
-      final results = await Future.wait([ApiService.getLocations(), ApiService.getTenant()]);
-      _locations = results[0] as List;
-      _tenant = results[1] as Map<String, dynamic>;
+      _locations = await ApiService.getLocations();
       if (_locations.isNotEmpty) {
         final loc = _locations[_locTab];
         _nameCtrl.text = loc['store_name'] ?? '';
@@ -123,24 +122,48 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ],
 
         // GBP status
-        NeuCard(
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
-          borderRadius: 16, blurRadius: 11, offset: 5,
-          child: Row(children: [
-            NeuCard(padding: const EdgeInsets.all(10), borderRadius: 11, blurRadius: 6, offset: 3,
-                child: const Icon(Icons.link_rounded, size: 14, color: AppColors.accent)),
-            const SizedBox(width: 11),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Google Business Profile', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.textMid)),
-              Text(
-                _locations.isNotEmpty && _locations[_locTab]['gbp_location_id'] != null
-                    ? 'Connected · synced' : 'Not connected · tap to import',
-                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600,
-                  color: _locations.isNotEmpty && _locations[_locTab]['gbp_location_id'] != null ? AppColors.green : AppColors.textFaint),
-              ),
-            ])),
-            const Icon(Icons.chevron_right_rounded, color: AppColors.textHint),
-          ]),
+        GestureDetector(
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ConnectGBPScreen())),
+          child: NeuCard(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+            borderRadius: 16, blurRadius: 11, offset: 5,
+            child: Row(children: [
+              NeuCard(padding: const EdgeInsets.all(10), borderRadius: 11, blurRadius: 6, offset: 3,
+                  child: const Icon(Icons.link_rounded, size: 14, color: AppColors.accent)),
+              const SizedBox(width: 11),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('Google Business Profile', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.textMid)),
+                Text(
+                  _locations.isNotEmpty && _locations[_locTab]['gbp_location_id'] != null
+                      ? 'Connected · synced' : 'Not connected · tap to connect',
+                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600,
+                    color: _locations.isNotEmpty && _locations[_locTab]['gbp_location_id'] != null ? AppColors.green : AppColors.textFaint),
+                ),
+              ])),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.textHint),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // Purchases & invoices
+        GestureDetector(
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PurchasesScreen())),
+          child: NeuCard(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+            borderRadius: 16, blurRadius: 11, offset: 5,
+            child: Row(children: [
+              NeuCard(padding: const EdgeInsets.all(10), borderRadius: 11, blurRadius: 6, offset: 3,
+                  child: const Icon(Icons.receipt_long_rounded, size: 14, color: AppColors.accent)),
+              const SizedBox(width: 11),
+              const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Purchases & Invoices', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.textMid)),
+                Text('Billing history · raise a dispute',
+                    style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppColors.textFaint)),
+              ])),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.textHint),
+            ]),
+          ),
         ),
         const SizedBox(height: 20),
 

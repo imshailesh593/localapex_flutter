@@ -2,9 +2,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-// Change this to your machine's LAN IP when running on a physical device
-// e.g. 'http://192.168.1.10:8000/api/v1'
-const _baseUrl = 'http://localhost:8000/api/v1';
+// Override for local dev: flutter run --dart-define=BASE_URL=http://10.0.2.2:8000/api/v1
+const _baseUrl = String.fromEnvironment('BASE_URL', defaultValue: 'https://localapex.mavericinfotech.in/api/v1');
 
 class ApiService {
   static final _storage = const FlutterSecureStorage();
@@ -48,7 +47,7 @@ class ApiService {
   static Future<Map<String, dynamic>> _decode(http.Response r) async {
     final body = jsonDecode(r.body);
     if (r.statusCode >= 400) {
-      final msg = (body is Map) ? (body['detail'] ?? 'Error ${r.statusCode}') : 'Error ${r.statusCode}';
+      final msg = (body is Map) ? (body['message'] ?? body['error'] ?? 'Error ${r.statusCode}') : 'Error ${r.statusCode}';
       throw ApiException(msg.toString(), r.statusCode);
     }
     if (body is List) return {'data': body};
@@ -100,8 +99,8 @@ class ApiService {
 
   // ── Tenant / Profile ───────────────────────────────────────────────────────
 
-  static Future<Map<String, dynamic>> getTenant() => get('/tenants/me');
-  static Future<Map<String, dynamic>> updateTenant(Map<String, dynamic> data) => patch('/tenants/me', data);
+  static Future<Map<String, dynamic>> getTenant() => get('/tenant/me');
+  static Future<Map<String, dynamic>> updateTenant(Map<String, dynamic> data) => patch('/tenant/me', data);
 
   // ── Locations ──────────────────────────────────────────────────────────────
 
@@ -126,7 +125,7 @@ class ApiService {
 
   static Future<Map<String, dynamic>> getReviewTrend({int days = 30}) => get('/reviews/trend?days=$days');
   static Future<Map<String, dynamic>> getSentimentSummary() => get('/reviews/sentiment-summary');
-  static Future<Map<String, dynamic>> generateReply(String reviewId) => post('/reviews/$reviewId/generate-response');
+  static Future<Map<String, dynamic>> generateReply(String reviewId) => post('/reviews/$reviewId/ai-reply');
   static Future<Map<String, dynamic>> sendReply(String reviewId, String body) =>
       post('/reviews/$reviewId/reply', {'body': body});
 
@@ -153,7 +152,7 @@ class ApiService {
       get('/gbp/locations/$locationId/insights?days=$days');
 
   static Future<Map<String, dynamic>> getSeoAudit(String locationId) =>
-      get('/gbp/locations/$locationId/seo-audit');
+      get('/gbp/locations/$locationId/profile');
 
   // ── Competitors ────────────────────────────────────────────────────────────
 
@@ -168,7 +167,7 @@ class ApiService {
 
   // ── Reports ────────────────────────────────────────────────────────────────
 
-  static Future<Map<String, dynamic>> getOverviewReport() => get('/reports/overview');
+  static Future<Map<String, dynamic>> getOverviewReport() => get('/insights/summary');
 
   // ── Campaigns ─────────────────────────────────────────────────────────────
 
@@ -192,6 +191,51 @@ class ApiService {
     final r = await get('/billing/plans');
     return r['data'] as List? ?? [];
   }
+
+  // ── Invoices / purchases ───────────────────────────────────────────────────
+
+  static Future<List<dynamic>> getInvoices() async {
+    final r = await get('/invoices');
+    return r['data'] as List? ?? [];
+  }
+
+  static Future<Map<String, dynamic>> getInvoice(String id) => get('/invoices/$id');
+
+  static Future<Map<String, dynamic>> resendInvoice(String id) =>
+      post('/invoices/$id/resend');
+
+  /// Absolute URL of the rendered invoice, for in-app WebView or share sheet.
+  static String invoiceViewUrl(String id) => '$_baseUrl/invoices/$id/view';
+
+  // ── Support tickets / disputes ─────────────────────────────────────────────
+
+  static Future<List<dynamic>> getTickets() async {
+    final r = await get('/support/tickets');
+    return r['data'] as List? ?? [];
+  }
+
+  static Future<Map<String, dynamic>> getTicket(String id) => get('/support/tickets/$id');
+
+  static Future<Map<String, dynamic>> createTicket({
+    required String subject,
+    required String message,
+    String? type,
+    String? invoiceId,
+    String? priority,
+  }) =>
+      post('/support/tickets', {
+        'subject': subject,
+        'message': message,
+        if (type != null) 'type': type,
+        if (invoiceId != null) 'invoice_id': invoiceId,
+        if (priority != null) 'priority': priority,
+      });
+
+  static Future<Map<String, dynamic>> replyToTicket(String id, String message) =>
+      post('/support/tickets/$id/reply', {'message': message});
+
+  static Future<Map<String, dynamic>> closeTicket(String id) =>
+      post('/support/tickets/$id/close');
 }
 
 class ApiException implements Exception {

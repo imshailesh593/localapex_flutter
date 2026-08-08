@@ -249,6 +249,7 @@ class NeuTextField extends StatelessWidget {
   final TextEditingController? controller;
   final TextInputType? keyboardType;
   final Widget? suffix;
+  final int maxLines;
 
   const NeuTextField({
     super.key,
@@ -257,6 +258,7 @@ class NeuTextField extends StatelessWidget {
     this.controller,
     this.keyboardType,
     this.suffix,
+    this.maxLines = 1,
   });
 
   @override
@@ -268,7 +270,8 @@ class NeuTextField extends StatelessWidget {
             child: TextField(
               controller: controller,
               obscureText: obscure,
-              keyboardType: keyboardType,
+              keyboardType: maxLines > 1 ? TextInputType.multiline : keyboardType,
+              maxLines: obscure ? 1 : maxLines,
               style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.textMid),
               decoration: InputDecoration(
                 border: InputBorder.none,

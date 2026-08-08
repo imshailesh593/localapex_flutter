@@ -14,6 +14,7 @@ class AuthProvider extends ChangeNotifier {
   String get userInitial => (userName.isNotEmpty ? userName[0] : 'U').toUpperCase();
   String get tenantName => _tenant?['business_name'] ?? 'Your Business';
   String get planType => _tenant?['plan_type'] ?? 'free';
+  String get userEmail => _user?['email'] ?? '';
 
   Future<void> init() async {
     final token = await ApiService.loadToken();

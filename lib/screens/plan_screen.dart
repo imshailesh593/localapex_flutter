@@ -3,13 +3,6 @@ import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
 import 'payment_screen.dart';
 
-class _Plan {
-  final String name, price, period, desc;
-  final List<String> chips;
-  final bool popular;
-  const _Plan({required this.name, required this.price, required this.period, required this.desc, this.chips = const [], this.popular = false});
-}
-
 class PlanScreen extends StatefulWidget {
   const PlanScreen({super.key});
   @override
@@ -17,13 +10,31 @@ class PlanScreen extends StatefulWidget {
 }
 
 class _PlanScreenState extends State<PlanScreen> {
-  bool _annual = true;
-  int _selected = 1;
+  bool _annual = false;
+  int _selected = 1; // 0 = Starter, 1 = Pro
 
-  final _plans = const [
-    _Plan(name: 'Starter', price: '₹799', period: '/mo', desc: '1 location · core tracking'),
-    _Plan(name: 'Growth', price: '₹1,999', period: '/mo', desc: '3 locations · AI responder · funnel', chips: ['Competitor tracking', 'Citation audit'], popular: true),
-    _Plan(name: 'Pro', price: '₹4,999', period: '/mo', desc: 'Unlimited · API · priority'),
+  // Plan keys match backend PLANS dict in razorpay_service.py
+  static const _plans = [
+    _PlanData(
+      name: 'Starter',
+      planKeyMonthly: 'starter_monthly',
+      planKeyAnnual: 'starter_annual',
+      monthlyPrice: '₹799',
+      annualPrice: '₹599',
+      desc: '3 locations · unlimited reviews',
+      chips: ['Citation tracking', 'Competitor tracking'],
+      popular: false,
+    ),
+    _PlanData(
+      name: 'Pro',
+      planKeyMonthly: 'pro_monthly',
+      planKeyAnnual: 'pro_annual',
+      monthlyPrice: '₹1,999',
+      annualPrice: '₹1,499',
+      desc: '10 locations · AI responses · GBP sync',
+      chips: ['AI review responder', 'GBP integration', 'Priority support'],
+      popular: true,
+    ),
   ];
 
   @override
@@ -37,19 +48,22 @@ class _PlanScreenState extends State<PlanScreen> {
               children: [
                 GestureDetector(
                   onTap: () => Navigator.pop(context),
-                  child: NeuCard(padding: const EdgeInsets.all(10), borderRadius: 13,
-                      child: const Icon(Icons.arrow_back_ios_rounded, size: 18, color: AppColors.textMuted)),
+                  child: NeuCard(
+                    padding: const EdgeInsets.all(10),
+                    borderRadius: 13,
+                    child: const Icon(Icons.arrow_back_ios_rounded, size: 18, color: AppColors.textMuted),
+                  ),
                 ),
                 const Spacer(),
-                // Annual / Monthly toggle
                 NeuInset(
                   borderRadius: 13,
                   padding: const EdgeInsets.all(4),
                   child: Row(
-                    children: ['Annual', 'Monthly'].asMap().entries.map((e) {
-                      final active = _annual == (e.key == 0);
+                    children: ['Monthly', 'Annual'].asMap().entries.map((e) {
+                      final isAnnual = e.key == 1;
+                      final active = _annual == isAnnual;
                       return GestureDetector(
-                        onTap: () => setState(() => _annual = e.key == 0),
+                        onTap: () => setState(() => _annual = isAnnual),
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 200),
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -58,7 +72,19 @@ class _PlanScreenState extends State<PlanScreen> {
                             gradient: active ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF7D84E0), Color(0xFF6A72D8)]) : null,
                             boxShadow: active ? [BoxShadow(color: AppColors.accent.withOpacity(0.4), blurRadius: 5, offset: const Offset(0, 2))] : null,
                           ),
-                          child: Text(e.value, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: active ? Colors.white : AppColors.textFaint)),
+                          child: Row(
+                            children: [
+                              Text(e.value, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: active ? Colors.white : AppColors.textFaint)),
+                              if (isAnnual && !active) ...[
+                                const SizedBox(width: 5),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                  decoration: BoxDecoration(color: AppColors.green.withOpacity(0.15), borderRadius: BorderRadius.circular(4)),
+                                  child: const Text('−25%', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w800, color: AppColors.green)),
+                                ),
+                              ],
+                            ],
+                          ),
                         ),
                       );
                     }).toList(),
@@ -75,18 +101,22 @@ class _PlanScreenState extends State<PlanScreen> {
               child: Text('Choose your plan', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: AppColors.textDark)),
             ),
           ),
-          const SizedBox(height: 5),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 22),
+          const SizedBox(height: 4),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 22),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: Text('Save 20% billed annually. Cancel anytime.', style: TextStyle(fontSize: 12.5, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
+              child: Text(
+                _annual ? 'Billed annually. 25% off vs monthly.' : 'Switch to annual billing to save 25%.',
+                style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted, fontWeight: FontWeight.w500),
+              ),
             ),
           ),
           const SizedBox(height: 18),
           ...List.generate(_plans.length, (i) {
             final p = _plans[i];
             final sel = _selected == i;
+            final price = _annual ? p.annualPrice : p.monthlyPrice;
             return Padding(
               padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 6),
               child: GestureDetector(
@@ -100,8 +130,8 @@ class _PlanScreenState extends State<PlanScreen> {
                       decoration: BoxDecoration(
                         color: AppColors.base,
                         borderRadius: BorderRadius.circular(18),
-                        border: sel && p.popular ? Border.all(color: AppColors.accent.withOpacity(0.35), width: 1.5) : null,
-                        boxShadow: sel && p.popular
+                        border: sel ? Border.all(color: AppColors.accent.withOpacity(0.35), width: 1.5) : null,
+                        boxShadow: sel
                             ? [BoxShadow(color: AppColors.shadowDark, blurRadius: 11, offset: const Offset(5, 5), spreadRadius: -2), BoxShadow(color: AppColors.shadowLight, blurRadius: 11, offset: const Offset(-5, -5), spreadRadius: -2)]
                             : AppShadows.raised(blur: 12, offset: 5),
                       ),
@@ -112,15 +142,15 @@ class _PlanScreenState extends State<PlanScreen> {
                             children: [
                               Expanded(
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                  Text(p.name, style: TextStyle(fontSize: p.popular ? 15 : 14, fontWeight: FontWeight.w800, color: p.popular && sel ? AppColors.textDark : AppColors.textMid)),
+                                  Text(p.name, style: TextStyle(fontSize: p.popular ? 15 : 14, fontWeight: FontWeight.w800, color: sel ? AppColors.textDark : AppColors.textMid)),
                                   const SizedBox(height: 2),
                                   Text(p.desc, style: const TextStyle(fontSize: 11, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
                                 ]),
                               ),
                               RichText(text: TextSpan(
-                                text: p.price,
-                                style: TextStyle(fontSize: p.popular ? 22 : 18, fontWeight: FontWeight.w800, color: p.popular && sel ? AppColors.accent : AppColors.textMid),
-                                children: [TextSpan(text: p.period, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textFaint))],
+                                text: price,
+                                style: TextStyle(fontSize: p.popular ? 22 : 18, fontWeight: FontWeight.w800, color: sel ? AppColors.accent : AppColors.textMid),
+                                children: [TextSpan(text: '/mo', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textFaint))],
                               )),
                             ],
                           ),
@@ -128,6 +158,7 @@ class _PlanScreenState extends State<PlanScreen> {
                             const SizedBox(height: 11),
                             Wrap(
                               spacing: 6,
+                              runSpacing: 6,
                               children: p.chips.map((c) => NeuCard(
                                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                                 borderRadius: 8,
@@ -165,9 +196,32 @@ class _PlanScreenState extends State<PlanScreen> {
         padding: const EdgeInsets.fromLTRB(22, 0, 22, 26),
         child: NeuButton(
           label: 'Continue with ${_plans[_selected].name}',
-          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PaymentScreen(plan: _plans[_selected].name, price: _plans[_selected].price))),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => PaymentScreen(
+              plan: _plans[_selected].name,
+              price: _annual ? _plans[_selected].annualPrice : _plans[_selected].monthlyPrice,
+              planKey: _annual ? _plans[_selected].planKeyAnnual : _plans[_selected].planKeyMonthly,
+              isAnnual: _annual,
+            ),
+          )),
         ),
       ),
     );
   }
+}
+
+class _PlanData {
+  final String name, planKeyMonthly, planKeyAnnual, monthlyPrice, annualPrice, desc;
+  final List<String> chips;
+  final bool popular;
+  const _PlanData({
+    required this.name,
+    required this.planKeyMonthly,
+    required this.planKeyAnnual,
+    required this.monthlyPrice,
+    required this.annualPrice,
+    required this.desc,
+    this.chips = const [],
+    this.popular = false,
+  });
 }

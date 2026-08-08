@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
-import 'plan_screen.dart';
+import '../providers/auth_provider.dart';
+import '../services/api_service.dart';
 
 class ConnectGBPScreen extends StatefulWidget {
   const ConnectGBPScreen({super.key});
@@ -10,10 +13,29 @@ class ConnectGBPScreen extends StatefulWidget {
 }
 
 class _ConnectGBPScreenState extends State<ConnectGBPScreen> {
-  bool _found = true;
+  bool _launching = false;
+  String? _error;
+
+  Future<void> _openGBPConnect() async {
+    setState(() { _launching = true; _error = null; });
+    try {
+      final url = await ApiService.getGmbConnectUrl();
+      if (url == null) throw Exception('Could not retrieve connect URL');
+      final uri = Uri.parse(url);
+      if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        throw Exception('Could not open browser');
+      }
+    } catch (e) {
+      setState(() { _error = e.toString().replaceAll('Exception: ', ''); });
+    } finally {
+      setState(() => _launching = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+
     return NeuScaffold(
       body: Padding(
         padding: const EdgeInsets.fromLTRB(24, 6, 24, 30),
@@ -22,82 +44,98 @@ class _ConnectGBPScreenState extends State<ConnectGBPScreen> {
           children: [
             GestureDetector(
               onTap: () => Navigator.pop(context),
-              child: NeuCard(padding: const EdgeInsets.all(10), borderRadius: 13,
-                  child: const Icon(Icons.arrow_back_ios_rounded, size: 18, color: AppColors.textMuted)),
+              child: NeuCard(
+                padding: const EdgeInsets.all(10),
+                borderRadius: 13,
+                child: const Icon(Icons.arrow_back_ios_rounded, size: 18, color: AppColors.textMuted),
+              ),
             ),
             const SizedBox(height: 20),
-            const Text('Connect your business', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+            const Text('Connect Google Business', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.textDark)),
             const SizedBox(height: 6),
-            const Text("We'll pull rankings, reviews & insights straight from your Google Business Profile.", style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.5)),
+            const Text(
+              "Link your Google Business Profile to pull reviews, insights, and rankings directly into LocalApex.",
+              style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.5),
+            ),
+            const SizedBox(height: 24),
+
+            // Steps
+            _step('1', 'Sign in with Google', "Tap the button below — your browser will open Google's sign-in."),
+            const SizedBox(height: 12),
+            _step('2', 'Grant access', 'Allow LocalApex to read your Business Profile. We never post without your approval.'),
+            const SizedBox(height: 12),
+            _step('3', 'Come back here', 'Once connected on the web, refresh the app to see your live data.'),
             const SizedBox(height: 20),
 
-            // Search field
+            // Permissions note
             NeuInset(
               borderRadius: 14,
-              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+              padding: const EdgeInsets.all(13),
               child: Row(
                 children: const [
-                  Icon(Icons.search_rounded, size: 15, color: AppColors.textHint),
+                  Text('🔒', style: TextStyle(fontSize: 14)),
                   SizedBox(width: 10),
-                  Text('Search your business name…', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textHint)),
+                  Expanded(child: Text(
+                    'Read-only access. LocalApex never posts or modifies anything without your explicit approval.',
+                    style: TextStyle(fontSize: 11.5, color: AppColors.textSub, fontWeight: FontWeight.w500, height: 1.5),
+                  )),
                 ],
               ),
             ),
-            const SizedBox(height: 8),
 
-            if (_found) ...[
-              const Text('1 PROFILE FOUND', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textMuted, letterSpacing: 0.04)),
-              const SizedBox(height: 10),
+            if (_error != null) ...[
+              const SizedBox(height: 16),
               NeuCard(
-                padding: const EdgeInsets.all(16),
-                borderRadius: 18,
-                child: Row(
-                  children: [
-                    Container(
-                      width: 46, height: 46,
-                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), color: AppColors.base,
-                          boxShadow: [BoxShadow(color: AppColors.shadowDark, blurRadius: 7, offset: const Offset(3, 3), spreadRadius: -1), BoxShadow(color: AppColors.shadowLight, blurRadius: 7, offset: const Offset(-3, -3), spreadRadius: -1)]),
-                      child: const Center(child: Text('M', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.accent, fontSize: 16))),
-                    ),
-                    const SizedBox(width: 13),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
-                        Text('Maveric InfoTech', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textDark)),
-                        SizedBox(height: 2),
-                        Text('Pune, Maharashtra · IT Services', style: TextStyle(fontSize: 11.5, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
-                      ]),
-                    ),
-                    Container(
-                      width: 26, height: 26,
-                      decoration: BoxDecoration(shape: BoxShape.circle, gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF7D84E0), Color(0xFF6A72D8)]),
-                          boxShadow: [BoxShadow(color: AppColors.accent.withOpacity(0.5), blurRadius: 7, offset: const Offset(0, 3))]),
-                      child: const Center(child: Text('✓', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800))),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-              NeuInset(
-                borderRadius: 14,
-                padding: const EdgeInsets.all(13),
-                child: Row(
-                  children: const [
-                    Text('✓', style: TextStyle(color: AppColors.accent, fontSize: 14, fontWeight: FontWeight.w800)),
-                    SizedBox(width: 10),
-                    Expanded(child: Text('Read-only access. We never post or change anything without your approval.', style: TextStyle(fontSize: 11.5, color: AppColors.textSub, fontWeight: FontWeight.w500, height: 1.5))),
-                  ],
-                ),
+                padding: const EdgeInsets.all(14),
+                borderRadius: 12,
+                child: Row(children: [
+                  const Text('⚠️', style: TextStyle(fontSize: 14)),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(_error!, style: const TextStyle(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w600))),
+                ]),
               ),
             ],
 
-            const SizedBox(height: 20),
+            const Spacer(),
+            Text(
+              'Signed in as ${auth.userEmail}',
+              style: const TextStyle(fontSize: 11, color: AppColors.textHint, fontWeight: FontWeight.w500),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 14),
             NeuButton(
-              label: 'Connect location',
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlanScreen())),
+              label: _launching ? 'Opening…' : 'Connect with Google',
+              loading: _launching,
+              onTap: _launching ? null : _openGBPConnect,
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _step(String num, String title, String sub) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 26, height: 26,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF7D84E0), Color(0xFF6A72D8)]),
+            boxShadow: [BoxShadow(color: AppColors.accent.withOpacity(0.35), blurRadius: 6, offset: const Offset(0, 2))],
+          ),
+          child: Center(child: Text(num, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white))),
+        ),
+        const SizedBox(width: 13),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textMid)),
+            const SizedBox(height: 2),
+            Text(sub, style: const TextStyle(fontSize: 11.5, color: AppColors.textFaint, fontWeight: FontWeight.w500, height: 1.45)),
+          ]),
+        ),
+      ],
     );
   }
 }

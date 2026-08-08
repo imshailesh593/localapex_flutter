@@ -1,17 +1,87 @@
 import 'package:flutter/material.dart';
+import 'package:razorpay_flutter/razorpay_flutter.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
+import '../services/api_service.dart';
 import 'home_screen.dart';
 
 class PaymentScreen extends StatefulWidget {
-  final String plan, price;
-  const PaymentScreen({super.key, required this.plan, required this.price});
+  final String plan, price, planKey;
+  final bool isAnnual;
+  const PaymentScreen({
+    super.key,
+    required this.plan,
+    required this.price,
+    required this.planKey,
+    required this.isAnnual,
+  });
   @override
   State<PaymentScreen> createState() => _PaymentScreenState();
 }
 
 class _PaymentScreenState extends State<PaymentScreen> {
   bool _loading = false;
+  String? _error;
+  late final Razorpay _razorpay;
+
+  @override
+  void initState() {
+    super.initState();
+    _razorpay = Razorpay();
+    _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _onSuccess);
+    _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _onError);
+    _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, _onWallet);
+  }
+
+  @override
+  void dispose() {
+    _razorpay.clear();
+    super.dispose();
+  }
+
+  Future<void> _startPayment() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final sub = await ApiService.post('/billing/create-subscription', {'plan_key': widget.planKey});
+      final options = {
+        'key': sub['razorpay_key'],
+        'subscription_id': sub['subscription_id'],
+        'name': 'LocalApex',
+        'description': '${widget.plan} Plan · ${widget.isAnnual ? 'Annual' : 'Monthly'}',
+        'prefill': {'contact': '', 'email': ''},
+        'theme': {'color': '#7D84E0'},
+      };
+      _razorpay.open(options);
+    } catch (e) {
+      setState(() { _error = e.toString().replaceAll('Exception: ', ''); _loading = false; });
+    }
+  }
+
+  Future<void> _onSuccess(PaymentSuccessResponse response) async {
+    try {
+      await ApiService.post('/billing/verify-payment', {
+        'razorpay_payment_id': response.paymentId ?? '',
+        'razorpay_subscription_id': response.orderId ?? '',
+        'razorpay_signature': response.signature ?? '',
+        'plan_key': widget.planKey,
+      });
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const HomeScreen()),
+        (_) => false,
+      );
+    } catch (e) {
+      setState(() { _error = 'Payment recorded but verification failed. Contact support.'; _loading = false; });
+    }
+  }
+
+  void _onError(PaymentFailureResponse response) {
+    setState(() { _error = response.message ?? 'Payment failed. Please try again.'; _loading = false; });
+  }
+
+  void _onWallet(ExternalWalletResponse response) {
+    setState(() { _loading = false; });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -23,11 +93,14 @@ class _PaymentScreenState extends State<PaymentScreen> {
           children: [
             GestureDetector(
               onTap: () => Navigator.pop(context),
-              child: NeuCard(padding: const EdgeInsets.all(10), borderRadius: 13,
-                  child: const Icon(Icons.arrow_back_ios_rounded, size: 18, color: AppColors.textMuted)),
+              child: NeuCard(
+                padding: const EdgeInsets.all(10),
+                borderRadius: 13,
+                child: const Icon(Icons.arrow_back_ios_rounded, size: 18, color: AppColors.textMuted),
+              ),
             ),
             const SizedBox(height: 18),
-            const Text('Payment', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+            const Text('Review & Pay', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: AppColors.textDark)),
             const SizedBox(height: 14),
 
             // Order summary
@@ -38,7 +111,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 children: [
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('${widget.plan} · Annual', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textMid)),
+                      Text(
+                        '${widget.plan} · ${widget.isAnnual ? 'Annual' : 'Monthly'}',
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textMid),
+                      ),
                       const SizedBox(height: 2),
                       const Text('14-day free trial included', style: TextStyle(fontSize: 11, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
                     ]),
@@ -52,20 +128,37 @@ class _PaymentScreenState extends State<PaymentScreen> {
             ),
             const SizedBox(height: 18),
 
-            const FieldLabel('CARD NUMBER'),
-            const NeuTextField(hint: '4242 4242 4242 4242', keyboardType: TextInputType.number),
-            const SizedBox(height: 13),
-            Row(
-              children: const [
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [FieldLabel('EXPIRY'), NeuTextField(hint: 'MM / YY')])),
-                SizedBox(width: 12),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [FieldLabel('CVC'), NeuTextField(hint: '•••', obscure: true)])),
-              ],
-            ),
-            const SizedBox(height: 13),
-            const FieldLabel('NAME ON CARD'),
-            const NeuTextField(hint: 'Full name'),
-            const SizedBox(height: 24),
+            // What's included
+            const Text('WHAT\'S INCLUDED', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.textMuted, letterSpacing: 0.06)),
+            const SizedBox(height: 10),
+            ..._features().map((f) => Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(children: [
+                Container(
+                  width: 18, height: 18,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.green.withOpacity(0.12),
+                  ),
+                  child: const Center(child: Text('✓', style: TextStyle(fontSize: 10, color: AppColors.green, fontWeight: FontWeight.w800))),
+                ),
+                const SizedBox(width: 10),
+                Text(f, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSub)),
+              ]),
+            )),
+
+            if (_error != null) ...[
+              const SizedBox(height: 16),
+              NeuCard(
+                padding: const EdgeInsets.all(14),
+                borderRadius: 12,
+                child: Row(children: [
+                  const Text('⚠️', style: TextStyle(fontSize: 14)),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(_error!, style: const TextStyle(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w600))),
+                ]),
+              ),
+            ],
           ],
         ),
       ),
@@ -77,26 +170,34 @@ class _PaymentScreenState extends State<PaymentScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Container(width: 9, height: 9, decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.green, boxShadow: [BoxShadow(color: AppColors.green.withOpacity(0.3), blurRadius: 0, spreadRadius: 3)])),
+                Container(
+                  width: 9, height: 9,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.green,
+                    boxShadow: [BoxShadow(color: AppColors.green.withOpacity(0.3), blurRadius: 0, spreadRadius: 3)],
+                  ),
+                ),
                 const SizedBox(width: 7),
                 const Text('Secured by Razorpay · PCI-DSS compliant', style: TextStyle(fontSize: 11, color: AppColors.textFaint, fontWeight: FontWeight.w600)),
               ],
             ),
             const SizedBox(height: 13),
             NeuButton(
-              label: 'Start free trial',
+              label: _loading ? 'Connecting…' : 'Start free trial',
               loading: _loading,
-              onTap: () {
-                setState(() => _loading = true);
-                Future.delayed(const Duration(seconds: 1), () {
-                  setState(() => _loading = false);
-                  Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const HomeScreen()), (_) => false);
-                });
-              },
+              onTap: _loading ? null : _startPayment,
             ),
           ],
         ),
       ),
     );
+  }
+
+  List<String> _features() {
+    if (widget.plan == 'Pro') {
+      return ['10 locations', 'AI review responses', 'GBP sync & insights', 'Competitor tracking', 'Priority support'];
+    }
+    return ['3 locations', 'Unlimited reviews', 'Citation tracking (50)', 'Competitor tracking (5)'];
   }
 }

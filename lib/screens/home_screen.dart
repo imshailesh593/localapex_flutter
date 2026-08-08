@@ -26,10 +26,12 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  void _switchTab(int idx) => setState(() => _tab = idx);
+
   @override
   Widget build(BuildContext context) {
     final screens = [
-      const _DashboardTab(),
+      _DashboardTab(onTabSwitch: _switchTab),
       const ReviewsScreen(),
       const RankingsScreen(),
       const ProfileScreen(),
@@ -43,7 +45,8 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _DashboardTab extends StatelessWidget {
-  const _DashboardTab();
+  final void Function(int) onTabSwitch;
+  const _DashboardTab({required this.onTabSwitch});
 
   @override
   Widget build(BuildContext context) {
@@ -180,10 +183,10 @@ class _DashboardTab extends StatelessWidget {
                 const Text('Quick actions', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.textDark)),
                 const SizedBox(height: 12),
                 Row(children: [
-                  _quickLink('⭐', 'Reviews'),
-                  _quickLink('📊', 'Insights'),
-                  _quickLink('🏆', 'Rankings'),
-                  _quickLink('✏️', 'Profile'),
+                  _quickLink(context, '⭐', 'Reviews', () => onTabSwitch(1)),
+                  _quickLink(context, '📊', 'Insights', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InsightsScreen()))),
+                  _quickLink(context, '🏆', 'Rankings', () => onTabSwitch(2)),
+                  _quickLink(context, '✏️', 'Profile', () => onTabSwitch(3)),
                 ]),
               ]),
             ),
@@ -194,14 +197,17 @@ class _DashboardTab extends StatelessWidget {
     );
   }
 
-  Widget _quickLink(String icon, String label) {
+  Widget _quickLink(BuildContext context, String icon, String label, VoidCallback onTap) {
     return Expanded(
-      child: Column(children: [
-        NeuCard(padding: const EdgeInsets.all(12), borderRadius: 14, blurRadius: 8, offset: 4,
-            child: Text(icon, style: const TextStyle(fontSize: 20))),
-        const SizedBox(height: 6),
-        Text(label, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.textMuted)),
-      ]),
+      child: GestureDetector(
+        onTap: onTap,
+        child: Column(children: [
+          NeuCard(padding: const EdgeInsets.all(12), borderRadius: 14, blurRadius: 8, offset: 4,
+              child: Text(icon, style: const TextStyle(fontSize: 20))),
+          const SizedBox(height: 6),
+          Text(label, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.textMuted)),
+        ]),
+      ),
     );
   }
 

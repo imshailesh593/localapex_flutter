@@ -1,99 +1,180 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
+import '../providers/app_provider.dart';
+import '../services/api_service.dart';
 
-class RankingsScreen extends StatelessWidget {
+class RankingsScreen extends StatefulWidget {
   const RankingsScreen({super.key});
+  @override
+  State<RankingsScreen> createState() => _RankingsScreenState();
+}
+
+class _RankingsScreenState extends State<RankingsScreen> {
+  bool _loading = false;
+  List<dynamic> _competitors = [];
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final result = await ApiService.getCompetitors();
+      setState(() { _competitors = result; });
+    } catch (e) {
+      setState(() { _error = e.toString().replaceAll('Exception: ', ''); });
+    } finally {
+      setState(() { _loading = false; });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Rankings', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.textDark)),
-          const SizedBox(height: 12),
+    final app = context.watch<AppProvider>();
+    final stats = app.reviewStats;
+    final myRating = (stats?['avg_rating'] as num?)?.toDouble() ?? 0.0;
+    final myReviews = (stats?['total'] as num?)?.toInt() ?? 0;
+    final myName = app.locations.isNotEmpty ? (app.locations.first['store_name'] ?? 'Your Business') as String : 'Your Business';
 
-          // Keyword chip
-          NeuInset(
-            borderRadius: 14,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: const [
-                Icon(Icons.search_rounded, size: 13, color: AppColors.accent),
-                SizedBox(width: 8),
-                Text('"web development pune"  ∨', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSub)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
+    // Build combined leaderboard: own business + competitors, sorted by rating desc
+    final List<Map<String, dynamic>> board = [];
+    if (myRating > 0 || myReviews > 0) {
+      board.add({
+        'name': myName,
+        'rating': myRating,
+        'reviews': myReviews,
+        'isYou': true,
+      });
+    }
+    for (final c in _competitors) {
+      final rating = (c['current_rating'] as num?)?.toDouble() ?? 0.0;
+      final reviews = (c['review_count'] as num?)?.toInt() ?? 0;
+      board.add({
+        'name': c['competitor_name'] ?? 'Unknown',
+        'rating': rating,
+        'reviews': reviews,
+        'isYou': false,
+      });
+    }
+    board.sort((a, b) {
+      final rDiff = (b['rating'] as double).compareTo(a['rating'] as double);
+      if (rDiff != 0) return rDiff;
+      return (b['reviews'] as int).compareTo(a['reviews'] as int);
+    });
 
-          // Your position card
-          NeuCard(
-            padding: const EdgeInsets.all(18),
-            borderRadius: 24,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('YOUR POSITION', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textFaint, letterSpacing: 0.04)),
-                const SizedBox(height: 2),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    const Text('#3', style: TextStyle(fontSize: 42, fontWeight: FontWeight.w800, height: 1, color: AppColors.textDark)),
-                    const SizedBox(width: 10),
-                    NeuInset(
-                      borderRadius: 12,
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                      child: const Text('▲ 2 spots', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.green)),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 11),
-                Row(
-                  children: List.generate(3, (i) {
-                    final isYou = i == 2;
-                    return Expanded(
-                      child: Container(
-                        margin: EdgeInsets.only(right: i < 2 ? 5 : 0),
-                        height: 24,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(7),
-                          gradient: isYou ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF7D84E0), Color(0xFF6A72D8)]) : null,
-                          boxShadow: isYou ? [BoxShadow(color: AppColors.accent.withOpacity(0.45), blurRadius: 7, offset: const Offset(0, 3))] : null,
-                          color: isYou ? null : AppColors.base,
-                          border: isYou ? null : Border.all(color: AppColors.shadowDark.withOpacity(0.3)),
-                        ),
-                        child: isYou ? const Center(child: Text('3', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800))) : null,
+    final myRank = board.indexWhere((e) => e['isYou'] == true) + 1;
+
+    return RefreshIndicator(
+      color: AppColors.accent,
+      backgroundColor: AppColors.base,
+      onRefresh: _load,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Rankings', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+            const SizedBox(height: 12),
+
+            if (_loading) ...[
+              const Center(child: Padding(
+                padding: EdgeInsets.all(40),
+                child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2),
+              )),
+            ] else if (_error != null) ...[
+              NeuCard(
+                padding: const EdgeInsets.all(20), borderRadius: 18,
+                child: Text('⚠️ $_error', style: const TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.w600)),
+              ),
+            ] else if (board.isEmpty) ...[
+              NeuCard(
+                padding: const EdgeInsets.all(24), borderRadius: 20,
+                child: const Column(children: [
+                  Text('🏆', style: TextStyle(fontSize: 32)),
+                  SizedBox(height: 8),
+                  Text('No competitors yet', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textMid)),
+                  SizedBox(height: 4),
+                  Text('Add competitors from the web dashboard to track rankings.', style: TextStyle(fontSize: 12, color: AppColors.textFaint, fontWeight: FontWeight.w500), textAlign: TextAlign.center),
+                ]),
+              ),
+            ] else ...[
+              // Your position card
+              if (myRank > 0) ...[
+                NeuCard(
+                  padding: const EdgeInsets.all(18), borderRadius: 24,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('YOUR POSITION', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textFaint, letterSpacing: 0.04)),
+                      const SizedBox(height: 2),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text('#$myRank', style: const TextStyle(fontSize: 42, fontWeight: FontWeight.w800, height: 1, color: AppColors.textDark)),
+                          const SizedBox(width: 10),
+                          NeuInset(
+                            borderRadius: 12,
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            child: Text(
+                              'of ${board.length}',
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.textSub),
+                            ),
+                          ),
+                        ],
                       ),
-                    );
-                  }),
+                      const SizedBox(height: 11),
+                      // Position bar
+                      Row(
+                        children: List.generate(board.length > 5 ? 5 : board.length, (i) {
+                          final isYou = i == myRank - 1;
+                          return Expanded(
+                            child: Container(
+                              margin: EdgeInsets.only(right: i < board.length - 1 ? 4 : 0),
+                              height: 24,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(7),
+                                gradient: isYou ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF7D84E0), Color(0xFF6A72D8)]) : null,
+                                color: isYou ? null : AppColors.base,
+                                border: isYou ? null : Border.all(color: AppColors.shadowDark.withOpacity(0.3)),
+                              ),
+                              child: isYou ? Center(child: Text('$myRank', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800))) : null,
+                            ),
+                          );
+                        }),
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 6),
-                const Center(child: Text("Map 3-pack · you're in", style: TextStyle(fontSize: 10, color: AppColors.textFaint, fontWeight: FontWeight.w600))),
+                const SizedBox(height: 14),
               ],
-            ),
-          ),
-          const SizedBox(height: 14),
 
-          const Text('LOCAL LEADERBOARD', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textMuted, letterSpacing: 0.04)),
-          const SizedBox(height: 10),
-
-          _competitor(rank: '1', name: 'Infosys Technologies', sub: '4.8 ★ · 540 reviews', change: '—', isYou: false),
-          const SizedBox(height: 10),
-          _competitor(rank: '2', name: 'TechMahindra Pune', sub: '4.5 ★ · 388 reviews', change: '▼1', isYou: false, down: true),
-          const SizedBox(height: 10),
-          _competitor(rank: '3', name: 'Maveric InfoTech', sub: '4.6 ★ · 312 reviews', change: '▲2', isYou: true),
-        ],
+              const Text('LOCAL LEADERBOARD', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textMuted, letterSpacing: 0.04)),
+              const SizedBox(height: 10),
+              ...board.asMap().entries.map((entry) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _competitorRow(
+                  rank: '${entry.key + 1}',
+                  name: entry.value['name'],
+                  sub: '${(entry.value['rating'] as double).toStringAsFixed(1)} ★ · ${entry.value['reviews']} reviews',
+                  isYou: entry.value['isYou'] == true,
+                ),
+              )),
+            ],
+          ],
+        ),
       ),
     );
   }
 
-  Widget _competitor({required String rank, required String name, required String sub, required String change, required bool isYou, bool down = false}) {
+  Widget _competitorRow({required String rank, required String name, required String sub, required bool isYou}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
@@ -104,31 +185,26 @@ class RankingsScreen extends StatelessWidget {
             ? [BoxShadow(color: AppColors.shadowDark, blurRadius: 11, offset: const Offset(5, 5), spreadRadius: -2), BoxShadow(color: AppColors.shadowLight, blurRadius: 11, offset: const Offset(-5, -5), spreadRadius: -2)]
             : AppShadows.raised(blur: 11, offset: 5),
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 24, height: 24,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
-              gradient: isYou ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF7D84E0), Color(0xFF6A72D8)]) : null,
-              color: isYou ? null : AppColors.base,
-              boxShadow: isYou ? [BoxShadow(color: AppColors.accent.withOpacity(0.4), blurRadius: 5, offset: const Offset(0, 2))] : AppShadows.inset(blur: 4, offset: 2),
-            ),
-            child: Center(child: Text(rank, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: isYou ? Colors.white : AppColors.textMuted))),
+      child: Row(children: [
+        Container(
+          width: 24, height: 24,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            gradient: isYou ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF7D84E0), Color(0xFF6A72D8)]) : null,
+            color: isYou ? null : AppColors.base,
+            boxShadow: isYou ? [BoxShadow(color: AppColors.accent.withOpacity(0.4), blurRadius: 5, offset: const Offset(0, 2))] : AppShadows.inset(blur: 4, offset: 2),
           ),
-          const SizedBox(width: 11),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Text(name, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: isYou ? AppColors.textDark : AppColors.textMid)),
-                if (isYou) const Text(' · YOU', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: AppColors.accent)),
-              ]),
-              Text(sub, style: const TextStyle(fontSize: 10, color: AppColors.textFaint, fontWeight: FontWeight.w600)),
-            ]),
-          ),
-          Text(change, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: isYou ? AppColors.green : down ? AppColors.red : AppColors.textFaint)),
-        ],
-      ),
+          child: Center(child: Text(rank, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: isYou ? Colors.white : AppColors.textMuted))),
+        ),
+        const SizedBox(width: 11),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Flexible(child: Text(name, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: isYou ? AppColors.textDark : AppColors.textMid), overflow: TextOverflow.ellipsis)),
+            if (isYou) const Text(' · YOU', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: AppColors.accent)),
+          ]),
+          Text(sub, style: const TextStyle(fontSize: 10, color: AppColors.textFaint, fontWeight: FontWeight.w600)),
+        ])),
+      ]),
     );
   }
 }
