@@ -131,9 +131,7 @@ class _PlanScreenState extends State<PlanScreen> {
                         color: AppColors.base,
                         borderRadius: BorderRadius.circular(18),
                         border: sel ? Border.all(color: AppColors.accent.withOpacity(0.35), width: 1.5) : null,
-                        boxShadow: sel
-                            ? [BoxShadow(color: AppColors.shadowDark, blurRadius: 11, offset: const Offset(5, 5), spreadRadius: -2), BoxShadow(color: AppColors.shadowLight, blurRadius: 11, offset: const Offset(-5, -5), spreadRadius: -2)]
-                            : AppShadows.raised(blur: 12, offset: 5),
+                        boxShadow: AppShadows.raised(blur: 12, offset: 5),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

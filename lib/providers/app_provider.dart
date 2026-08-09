@@ -26,6 +26,12 @@ class AppProvider extends ChangeNotifier {
   int get locationsUsed => (_allowance?['used'] as int?) ?? managedLocations.length;
   String get planName => (_allowance?['plan'] as String?) ?? '';
 
+  /// The plans table uses 9999 to mean "no limit". Showing that verbatim gives
+  /// an Enterprise owner "14/9999", which reads as a quota rather than as the
+  /// unlimited plan they are paying for.
+  static const int _unlimitedSentinel = 9999;
+  bool get hasUnlimitedLocations => locationLimit >= _unlimitedSentinel;
+
   /// True when the owner has more listings than the plan covers, which is the
   /// moment to ask them to choose rather than picking for them.
   bool get needsLocationChoice => lockedLocations.isNotEmpty;

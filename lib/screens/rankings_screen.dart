@@ -181,9 +181,7 @@ class _RankingsScreenState extends State<RankingsScreen> {
         color: AppColors.base,
         borderRadius: BorderRadius.circular(16),
         border: isYou ? Border.all(color: AppColors.accent.withOpacity(0.3), width: 1.5) : null,
-        boxShadow: isYou
-            ? [BoxShadow(color: AppColors.shadowDark, blurRadius: 11, offset: const Offset(5, 5), spreadRadius: -2), BoxShadow(color: AppColors.shadowLight, blurRadius: 11, offset: const Offset(-5, -5), spreadRadius: -2)]
-            : AppShadows.raised(blur: 11, offset: 5),
+        boxShadow: AppShadows.raised(blur: 11, offset: 5),
       ),
       child: Row(children: [
         Container(

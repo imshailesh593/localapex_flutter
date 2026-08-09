@@ -127,9 +127,8 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                           borderRadius: BorderRadius.circular(12),
                           gradient: _filter == f ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF7D84E0), Color(0xFF6A72D8)]) : null,
                           color: _filter == f ? null : AppColors.base,
-                          boxShadow: _filter == f
-                              ? [BoxShadow(color: AppColors.accent.withOpacity(0.4), blurRadius: 8, offset: const Offset(0, 3))]
-                              : [BoxShadow(color: AppColors.shadowDark, blurRadius: 8, offset: const Offset(4, 4)), BoxShadow(color: AppColors.shadowLight, blurRadius: 8, offset: const Offset(-4, -4))],
+                          border: _filter == f ? null : Border.all(color: AppColors.border),
+                          boxShadow: _filter == f ? AppShadows.accent(blur: 8, offset: 3) : null,
                         ),
                         child: Text(f[0].toUpperCase() + f.substring(1),
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _filter == f ? Colors.white : AppColors.textMuted)),

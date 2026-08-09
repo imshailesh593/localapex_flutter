@@ -119,6 +119,66 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+/// One thing that needs the owner, with the action attached to it.
+///
+/// The old dashboard reported numbers and left the owner to work out what to
+/// do about them. Each of these states a fact and offers the single action that
+/// resolves it, so the whole card is the tap target.
+class _AttentionCard extends StatelessWidget {
+  final String icon;
+  final Color tint;
+  final String title;
+  final String action;
+  final VoidCallback onTap;
+
+  const _AttentionCard({
+    required this.icon,
+    required this.tint,
+    required this.title,
+    required this.action,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: GestureDetector(
+        onTap: onTap,
+        child: NeuCard(
+          padding: const EdgeInsets.all(15),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(color: tint, shape: BoxShape.circle),
+                child: Center(child: Text(icon, style: const TextStyle(fontSize: 17))),
+              ),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title,
+                        style: const TextStyle(
+                            fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textDark, height: 1.3)),
+                    const SizedBox(height: 3),
+                    Text(action,
+                        style: const TextStyle(
+                            fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.accent)),
+                  ],
+                ),
+              ),
+              const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textHint),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _DashboardTab extends StatelessWidget {
   final void Function(int) onTabSwitch;
   const _DashboardTab({required this.onTabSwitch});
@@ -197,32 +257,49 @@ class _DashboardTab extends StatelessWidget {
             ),
             const SizedBox(height: 15),
 
-            // Review Funnel card
-            NeuCard(
-              padding: const EdgeInsets.all(20), borderRadius: 26,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('REVIEW FUNNEL', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textFaint, letterSpacing: 0.04)),
-                const SizedBox(height: 2),
-                Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-                  Text(selectedRating, style: const TextStyle(fontSize: 50, fontWeight: FontWeight.w800, height: 1, color: AppColors.textDark)),
-                  const SizedBox(width: 10),
-                  NeuInset(
-                    borderRadius: 12, padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    child: Text('★ $selectedReviews reviews', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textMid)),
+            // What needs the owner, before anything else.
+            //
+            // The screen used to open with a 50pt average rating, which is a
+            // number you look at once a month, while the reviews waiting for a
+            // reply sat below the fold. Attention goes to the top.
+            if (unread > 0 || routed > 0) ...[
+              const Text('NEEDS YOU',
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.textMuted, letterSpacing: 0.06)),
+              const SizedBox(height: 9),
+            ],
+            if (unread > 0)
+              _AttentionCard(
+                icon: '⭐',
+                tint: AppColors.amberWash,
+                title: '$unread review${unread == 1 ? '' : 's'} awaiting a reply',
+                action: 'Reply now',
+                onTap: () => onTabSwitch(1),
+              ),
+            if (unread == 0 && routed == 0) ...[
+              // Silence is a result too, and worth stating plainly rather than
+              // leaving the owner to infer it from an absence of cards.
+              NeuCard(
+                padding: const EdgeInsets.all(16),
+                child: Row(children: [
+                  Container(
+                    width: 34, height: 34,
+                    decoration: const BoxDecoration(color: AppColors.greenWash, shape: BoxShape.circle),
+                    child: const Center(child: Text('✓', style: TextStyle(fontSize: 15, color: AppColors.green, fontWeight: FontWeight.w800))),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text('Nothing needs you right now',
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textDark)),
                   ),
                 ]),
-                if (routed > 0) ...[
-                  const SizedBox(height: 11),
-                  Text('$routed routed to Google', style: const TextStyle(fontSize: 12, color: AppColors.green, fontWeight: FontWeight.w700)),
-                ],
-                if (unread > 0) ...[
-                  const SizedBox(height: 4),
-                  Text('$unread new reviews awaiting response', style: const TextStyle(fontSize: 11, color: AppColors.accent, fontWeight: FontWeight.w600)),
-                ],
-              ]),
-            ),
-            const SizedBox(height: 15),
+              ),
+              const SizedBox(height: 16),
+            ],
 
+            // The numbers, secondary to the actions above.
+            const Text('THIS BUSINESS',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.textMuted, letterSpacing: 0.06)),
+            const SizedBox(height: 9),
             // Stats from report
             if (report != null) ...[
               Row(children: [
@@ -230,7 +307,7 @@ class _DashboardTab extends StatelessWidget {
                 const SizedBox(width: 11),
                 NeuStatChip(
                   label: 'BUSINESSES',
-                  value: app.locationLimit > 0
+                  value: (app.locationLimit > 0 && !app.hasUnlimitedLocations)
                       ? '${app.locationsUsed}/${app.locationLimit}'
                       : '${app.managedLocations.length}',
                 ),

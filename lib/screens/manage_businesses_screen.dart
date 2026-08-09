@@ -52,7 +52,8 @@ class _ManageBusinessesScreenState extends State<ManageBusinessesScreen> {
     final app = context.watch<AppProvider>();
     final all = app.locations;
     final limit = app.locationLimit;
-    final atCap = limit > 0 && _chosen.length >= limit;
+    final unlimited = app.hasUnlimitedLocations;
+    final atCap = limit > 0 && !unlimited && _chosen.length >= limit;
 
     return NeuScaffold(
       scrollable: false,
@@ -74,9 +75,11 @@ class _ManageBusinessesScreenState extends State<ManageBusinessesScreen> {
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.textDark)),
             const SizedBox(height: 6),
             Text(
-              limit > 0
-                  ? 'Your ${app.planName} plan covers $limit ${limit == 1 ? 'business' : 'businesses'}. Choose which ones LocalApex manages.'
-                  : 'Choose which businesses LocalApex manages.',
+              unlimited
+                  ? 'Your ${app.planName} plan covers unlimited businesses. Choose which ones LocalApex manages.'
+                  : limit > 0
+                      ? 'Your ${app.planName} plan covers $limit ${limit == 1 ? 'business' : 'businesses'}. Choose which ones LocalApex manages.'
+                      : 'Choose which businesses LocalApex manages.',
               style: const TextStyle(
                   fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.5),
             ),

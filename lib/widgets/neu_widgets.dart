@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
-/// Raised neumorphic container
+/// A raised surface: white, hairline bordered, softly shadowed.
+///
+/// Was a neumorphic extrusion in the page colour. Cards now differ from the
+/// background in lightness, so a group of them reads as a list of distinct
+/// things rather than as texture.
 class NeuCard extends StatelessWidget {
   final Widget child;
   final double borderRadius;
@@ -12,7 +16,7 @@ class NeuCard extends StatelessWidget {
   const NeuCard({
     super.key,
     required this.child,
-    this.borderRadius = 20,
+    this.borderRadius = 16,
     this.padding = const EdgeInsets.all(16),
     this.blurRadius = 14,
     this.offset = 7,
@@ -23,27 +27,17 @@ class NeuCard extends StatelessWidget {
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: AppColors.base,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(borderRadius),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadowDark,
-            blurRadius: blurRadius,
-            offset: Offset(offset, offset),
-          ),
-          BoxShadow(
-            color: AppColors.shadowLight,
-            blurRadius: blurRadius,
-            offset: Offset(-offset, -offset),
-          ),
-        ],
+        border: Border.all(color: AppColors.border),
+        boxShadow: AppShadows.raised(),
       ),
       child: child,
     );
   }
 }
 
-/// Inset (pressed) neumorphic container — for text fields, toggles
+/// A recessed surface: inputs and quiet information panels.
 class NeuInset extends StatelessWidget {
   final Widget child;
   final double borderRadius;
@@ -52,8 +46,8 @@ class NeuInset extends StatelessWidget {
   const NeuInset({
     super.key,
     required this.child,
-    this.borderRadius = 14,
-    this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    this.borderRadius = 12,
+    this.padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
   });
 
   @override
@@ -61,29 +55,16 @@ class NeuInset extends StatelessWidget {
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: AppColors.base,
+        color: AppColors.surfaceSunken,
         borderRadius: BorderRadius.circular(borderRadius),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadowDark,
-            blurRadius: 8,
-            offset: const Offset(4, 4),
-            spreadRadius: -1,
-          ),
-          BoxShadow(
-            color: AppColors.shadowLight,
-            blurRadius: 8,
-            offset: const Offset(-4, -4),
-            spreadRadius: -1,
-          ),
-        ],
+        border: Border.all(color: AppColors.border),
       ),
       child: child,
     );
   }
 }
 
-/// Gradient accent button
+/// The primary action. Solid accent, white label, real tap affordance.
 class NeuButton extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
@@ -95,51 +76,37 @@ class NeuButton extends StatelessWidget {
     required this.label,
     this.onTap,
     this.loading = false,
-    this.borderRadius = 18,
+    this.borderRadius = 14,
   });
 
   @override
   Widget build(BuildContext context) {
+    // A disabled button that looks identical to an enabled one is the neumorphic
+    // failure mode this whole pass is undoing, so it is visibly muted.
+    final enabled = onTap != null && !loading;
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 16),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(borderRadius),
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF7D84E0), Color(0xFF6A72D8)],
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.shadowDark,
-              blurRadius: 15,
-              offset: const Offset(6, 6),
-            ),
-            BoxShadow(
-              color: AppColors.shadowLight,
-              blurRadius: 15,
-              offset: const Offset(-6, -6),
-            ),
-          ],
+          color: enabled ? AppColors.accent : AppColors.textHint,
+          boxShadow: enabled ? AppShadows.accent() : null,
         ),
         child: Center(
           child: loading
               ? const SizedBox(
                   width: 20,
                   height: 20,
-                  child: CircularProgressIndicator(
-                    color: Colors.white,
-                    strokeWidth: 2,
-                  ),
+                  child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                 )
               : Text(
                   label,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
                   ),
                 ),
         ),
@@ -148,7 +115,7 @@ class NeuButton extends StatelessWidget {
   }
 }
 
-/// Secondary (outline) neumorphic button
+/// The secondary action: bordered, never competing with the primary one.
 class NeuButtonSecondary extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
@@ -162,12 +129,9 @@ class NeuButtonSecondary extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 15),
         decoration: BoxDecoration(
-          color: AppColors.base,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: [
-            BoxShadow(color: AppColors.shadowDark, blurRadius: 12, offset: const Offset(5, 5)),
-            BoxShadow(color: AppColors.shadowLight, blurRadius: 12, offset: const Offset(-5, -5)),
-          ],
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.border),
         ),
         child: Center(
           child: Text(
@@ -175,7 +139,7 @@ class NeuButtonSecondary extends StatelessWidget {
             style: const TextStyle(
               color: AppColors.textSub,
               fontWeight: FontWeight.w700,
-              fontSize: 13.5,
+              fontSize: 14,
             ),
           ),
         ),
@@ -289,51 +253,78 @@ class NeuTextField extends StatelessWidget {
   }
 }
 
-/// Bottom nav bar
+/// Bottom navigation.
+///
+/// "Rank" was jargon; a shop owner does not think in ranks, they think about
+/// where they show up. The active item now carries a filled pill as well as
+/// colour, so the current tab is legible at a glance and not only to someone
+/// who can distinguish two similar greys.
 class NeuBottomNav extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
-  static const _labels = ['Home', 'Reviews', 'Rank', 'Profile'];
-  static const _icons = [Icons.home_rounded, Icons.star_rounded, Icons.bar_chart_rounded, Icons.store_rounded];
+  static const _labels = ['Home', 'Reviews', 'Visibility', 'Profile'];
+  static const _icons = [
+    Icons.home_rounded,
+    Icons.star_rounded,
+    Icons.trending_up_rounded,
+    Icons.store_rounded,
+  ];
 
   const NeuBottomNav({super.key, required this.currentIndex, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-      child: NeuCard(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-        borderRadius: 22,
-        blurRadius: 12,
-        offset: 5,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: List.generate(4, (i) {
-            final active = i == currentIndex;
-            return GestureDetector(
-              onTap: () => onTap(i),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    _icons[i],
-                    size: 20,
-                    color: active ? AppColors.accent : AppColors.textHint,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    _labels[i],
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: active ? FontWeight.w800 : FontWeight.w700,
-                      color: active ? AppColors.accent : AppColors.textHint,
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Row(
+            children: List.generate(4, (i) {
+              final active = i == currentIndex;
+              return Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onTap(i),
+                  child: Padding(
+                    // Generous vertical padding: this is the tap target, and it
+                    // needs to be comfortably bigger than the icon.
+                    padding: const EdgeInsets.symmetric(vertical: 7),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: active ? AppColors.accentWash : Colors.transparent,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            _icons[i],
+                            size: 21,
+                            color: active ? AppColors.accent : AppColors.textHint,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          _labels[i],
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                            color: active ? AppColors.accent : AppColors.textMuted,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
-            );
-          }),
+                ),
+              );
+            }),
+          ),
         ),
       ),
     );
@@ -377,7 +368,9 @@ class NeuScaffold extends StatelessWidget {
                     ? SingleChildScrollView(physics: const BouncingScrollPhysics(), child: body)
                     : body,
               ),
-              if (bottomNav != null) SafeArea(top: false, child: bottomNav!),
+              // No SafeArea wrapper here: the nav bar applies its own, and
+              // doubling it inset the bar off the bottom edge.
+              if (bottomNav != null) bottomNav!,
             ],
           ),
         ),
