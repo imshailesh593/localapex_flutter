@@ -1,3 +1,5 @@
+import 'dart:developer' as dev;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -60,6 +62,7 @@ class LocalApexApp extends StatelessWidget {
               body: Center(child: CircularProgressIndicator(color: AppColors.accent)),
             );
           }
+          print('[localapex.nav] root: ' + (auth.isLoggedIn ? 'HomeScreen' : 'SplashScreen'));
           return auth.isLoggedIn ? const HomeScreen() : const SplashScreen();
         },
       ),

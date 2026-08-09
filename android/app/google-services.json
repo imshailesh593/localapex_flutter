@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "1074506745592-qkq7hi5it10e4eth47rte24sia4ql4uv.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "in.mavericinfotech.localapex",
+            "certificate_hash": "0ee4512e51127f2a3336bd9ae8fea8577379bb04"
+          }
+        },
+        {
           "client_id": "1074506745592-jg4b7oaedu84hkjdcdfef418caivvse7.apps.googleusercontent.com",
           "client_type": 3
         }

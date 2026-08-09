@@ -14,6 +14,11 @@ class AppProvider extends ChangeNotifier {
 
   dynamic get primaryLocation => _locations.isNotEmpty ? _locations.first : null;
 
+  /// Whether any location is linked to a Google listing. Nothing the product
+  /// promises works until this is true, so the dashboard prompts for it.
+  bool get hasGbpConnected =>
+      _locations.any((l) => l['gbp_location_id'] != null);
+
   Future<void> loadDashboard() async {
     if (_loadingDashboard) return;
     _loadingDashboard = true;

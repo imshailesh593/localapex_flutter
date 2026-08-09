@@ -12,6 +12,7 @@ import 'qa_screen.dart';
 import 'reviews_screen.dart';
 import 'rankings_screen.dart';
 import 'profile_screen.dart';
+import 'connect_gbp_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -25,9 +26,78 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<AppProvider>().loadDashboard();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await context.read<AppProvider>().loadDashboard();
+      if (mounted) _promptForGbpIfNeeded();
     });
+  }
+
+  /// Asked once per launch, because without a linked Google listing the product
+  /// cannot do the thing it is sold on, and an owner who skips setup will
+  /// otherwise sit on an empty dashboard wondering what they bought.
+  bool _gbpPromptShown = false;
+
+  void _promptForGbpIfNeeded() {
+    final app = context.read<AppProvider>();
+    if (_gbpPromptShown || app.loadingDashboard || app.hasGbpConnected) return;
+    _gbpPromptShown = true;
+
+    showModalBottomSheet<void>(
+      context: context,
+      isDismissible: false,
+      enableDrag: false,
+      backgroundColor: AppColors.base,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (sheetContext) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 26, 24, 30),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('🔗', style: TextStyle(fontSize: 38)),
+            const SizedBox(height: 14),
+            const Text('Connect your Google listing',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.textDark)),
+            const SizedBox(height: 8),
+            const Text(
+              'We answer your reviews, keep your profile complete and track your '
+              'ranking. None of it can start until your Google Business Profile '
+              'is linked. It takes about a minute.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  fontSize: 13,
+                  color: AppColors.textMuted,
+                  fontWeight: FontWeight.w500,
+                  height: 1.55),
+            ),
+            const SizedBox(height: 22),
+            NeuButton(
+              label: 'Connect Google',
+              onTap: () {
+                Navigator.pop(sheetContext);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ConnectGBPScreen()),
+                );
+              },
+            ),
+            const SizedBox(height: 10),
+            GestureDetector(
+              onTap: () => Navigator.pop(sheetContext),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(vertical: 10),
+                child: Text('I will do this later',
+                    style: TextStyle(
+                        fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w700)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   void _switchTab(int idx) => setState(() => _tab = idx);

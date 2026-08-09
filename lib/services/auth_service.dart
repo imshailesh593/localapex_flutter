@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:developer' as dev;
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import 'api_service.dart';
 
@@ -129,28 +131,63 @@ class AuthService {
 
   // ── Google ─────────────────────────────────────────────────────────────────
 
-  /// Uses Firebase's own provider flow rather than the google_sign_in package,
-  /// which keeps the native setup to a single redirect scheme.
+  /// Web client id from google-services.json. Google needs it to mint an ID
+  /// token our backend can verify, rather than only an access token.
+  static const _serverClientId =
+      '1074506745592-jg4b7oaedu84hkjdcdfef418caivvse7.apps.googleusercontent.com';
+
+  static bool _googleReady = false;
+
+  /// Native account picker.
+  ///
+  /// Replaces FirebaseAuth.signInWithProvider, which opened a Chrome tab and
+  /// made the owner type an email and password they had signed out of years
+  /// ago. This shows the accounts already on the device instead, and needs the
+  /// Android OAuth client that the registered SHA-1 fingerprint generates.
   static Future<AuthResult> signInWithGoogle() async {
+    void log(String m) { if (_testMode) print('[localapex.auth] ' + m); }
+    log('google: start');
     try {
-      // Sign out of Firebase first. Otherwise, when a session is already open
-      // (say from a previous phone login), signInWithProvider hands back that
-      // same user instead of prompting for an account, so tapping Google
-      // appears to do nothing.
-      if (_auth.currentUser != null) {
-        await _auth.signOut();
+      if (!_googleReady) {
+        await GoogleSignIn.instance.initialize(serverClientId: _serverClientId);
+        _googleReady = true;
+        log('google: initialized');
       }
-      await _auth.signInWithProvider(GoogleAuthProvider());
-      return _exchange();
-    } on FirebaseAuthException catch (e) {
-      if (e.code == 'canceled' || e.code == 'web-context-canceled') {
+
+      // Clear any cached choice so the picker appears rather than silently
+      // reusing the last account.
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (_) {
+        // Nothing was cached.
+      }
+
+      log('google: opening picker');
+      final GoogleSignInAccount account = await GoogleSignIn.instance.authenticate();
+      log('google: picked ${account.email}');
+      final idToken = account.authentication.idToken;
+      if (idToken == null) {
+        return AuthResult.failure('Google did not return a usable token.');
+      }
+
+      await _auth.signInWithCredential(
+        GoogleAuthProvider.credential(idToken: idToken),
+      );
+      log('google: firebase signed in, exchanging with backend');
+      final r = await _exchange();
+      log('google: exchange ok=${r.ok} err=${r.error}');
+      return r;
+    } on GoogleSignInException catch (e) {
+      log('google: GoogleSignInException ${e.code} ${e.description}');
+      if (e.code == GoogleSignInExceptionCode.canceled) {
         return AuthResult.cancelled();
       }
+      return AuthResult.failure('Google sign-in failed: ${e.description ?? e.code}');
+    } on FirebaseAuthException catch (e) {
       return AuthResult.failure(_describe(e));
     } catch (e) {
-      // Anything else, a timeout or a malformed response, must still come back
-      // as a result. Throwing here left the caller's spinner running forever.
-      return AuthResult.failure('Sign-in failed: $e');
+      log('google: unexpected $e');
+      return AuthResult.failure('Google sign-in failed: $e');
     }
   }
 

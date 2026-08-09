@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer' as dev;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -67,6 +68,12 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     try {
       await context.read<AuthProvider>().adoptSession(r.token!, r.user!);
+      // The root swaps to HomeScreen on its own, but this screen was pushed on
+      // top of it from the splash screen, so it would keep covering the app and
+      // look as though nothing happened. Clear back to the root.
+      if (mounted) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      }
     } catch (e) {
       if (mounted) setState(() => _error = 'Signed in, but loading your account failed: $e');
     }
@@ -152,6 +159,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    print('[localapex.nav] ' + 'login step: ${_step.name}');
     // scrollable: false because this lays out with an Expanded, and NeuScaffold
     // otherwise wraps the body in a SingleChildScrollView, where a Column has
     // unbounded height and the Expanded cannot resolve. The screen then renders
