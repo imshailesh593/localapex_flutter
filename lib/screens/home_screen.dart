@@ -214,48 +214,81 @@ class _DashboardTab extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header
-            Row(children: [
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Good morning', style: TextStyle(fontSize: 11, color: AppColors.textFaint, fontWeight: FontWeight.w600)),
-                Text(auth.userName, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textDark)),
-              ])),
-              GestureDetector(
-                onTap: () => _showLogout(context, auth),
-                child: NeuCard(
-                  padding: EdgeInsets.zero, borderRadius: 100, blurRadius: 11, offset: 5,
-                  child: Container(width: 44, height: 44,
-                    decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.base),
-                    child: Center(child: Text(auth.userInitial, style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.accent, fontSize: 16))),
-                  ),
-                ),
+            // Dark hero band: the chrome that makes the app read as a
+            // product rather than a form. Content below stays light, because
+            // that is what gets read standing in a shop doorway at noon.
+            Container(
+              margin: const EdgeInsets.only(bottom: 18),
+              padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
+              decoration: BoxDecoration(
+                gradient: AppGradients.shell,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: AppShadows.glow(AppColors.shell, blur: 22, offset: 10),
               ),
-            ]),
-            const SizedBox(height: 13),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Text('Good morning',
+                            style: TextStyle(
+                                fontSize: 12, color: AppColors.onShellMuted, fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 2),
+                        Text(auth.userName,
+                            style: const TextStyle(
+                                fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.onShell)),
+                      ]),
+                    ),
+                    GestureDetector(
+                      onTap: () => _showLogout(context, auth),
+                      child: Container(
+                        width: 44, height: 44,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: AppGradients.violet,
+                          boxShadow: AppShadows.glow(AppColors.accentLight, blur: 12, offset: 4),
+                        ),
+                        child: Center(
+                          child: Text(auth.userInitial,
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.w800, color: Colors.white, fontSize: 16)),
+                        ),
+                      ),
+                    ),
+                  ]),
+                  const SizedBox(height: 16),
 
-            // Which business this dashboard is reporting on. Tapping switches.
-            GestureDetector(
-              onTap: () => _showBusinessSwitcher(context, app),
-              child: NeuCard(
-                padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
-                borderRadius: 16, blurRadius: 11, offset: 5,
-                child: Row(children: [
-                  Container(width: 8, height: 8, decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.accent)),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      selected != null ? '${selected['store_name']}' : 'No business selected',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSub),
+                  // Which business everything below reports on.
+                  GestureDetector(
+                    onTap: () => _showBusinessSwitcher(context, app),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(13),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+                      ),
+                      child: Row(children: [
+                        const Icon(Icons.storefront_rounded, size: 16, color: AppColors.onShellMuted),
+                        const SizedBox(width: 9),
+                        Expanded(
+                          child: Text(
+                            selected != null ? '${selected['store_name']}' : 'No business selected',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.onShell),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        const Icon(Icons.expand_more_rounded, size: 18, color: AppColors.onShellMuted),
+                      ]),
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  const Icon(Icons.expand_more_rounded, size: 17, color: AppColors.textFaint),
-                ]),
+                ],
               ),
             ),
-            const SizedBox(height: 15),
 
             // What needs the owner, before anything else.
             //
@@ -303,16 +336,28 @@ class _DashboardTab extends StatelessWidget {
             // Stats from report
             if (report != null) ...[
               Row(children: [
-                NeuStatChip(label: 'REVIEWS', value: '$selectedReviews'),
+                GradientStat(
+                  label: 'AVG RATING',
+                  value: selectedRating,
+                  gradient: AppGradients.amber,
+                  glow: AppColors.amber,
+                ),
                 const SizedBox(width: 11),
-                NeuStatChip(
+                GradientStat(
+                  label: 'REVIEWS',
+                  value: '$selectedReviews',
+                  gradient: AppGradients.emerald,
+                  glow: AppColors.green,
+                ),
+                const SizedBox(width: 11),
+                GradientStat(
                   label: 'BUSINESSES',
                   value: (app.locationLimit > 0 && !app.hasUnlimitedLocations)
                       ? '${app.locationsUsed}/${app.locationLimit}'
                       : '${app.managedLocations.length}',
+                  gradient: AppGradients.sky,
+                  glow: AppColors.sky,
                 ),
-                const SizedBox(width: 11),
-                NeuStatChip(label: 'AVG RATING', value: selectedRating),
               ]),
               const SizedBox(height: 15),
             ] else if (app.loadingDashboard) ...[

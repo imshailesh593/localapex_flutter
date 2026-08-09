@@ -64,7 +64,7 @@ class NeuInset extends StatelessWidget {
   }
 }
 
-/// The primary action. Solid accent, white label, real tap affordance.
+/// The primary action: gradient fill with a coloured glow beneath it.
 class NeuButton extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
@@ -76,22 +76,23 @@ class NeuButton extends StatelessWidget {
     required this.label,
     this.onTap,
     this.loading = false,
-    this.borderRadius = 14,
+    this.borderRadius = 15,
   });
 
   @override
   Widget build(BuildContext context) {
-    // A disabled button that looks identical to an enabled one is the neumorphic
-    // failure mode this whole pass is undoing, so it is visibly muted.
+    // A disabled button that looks identical to an enabled one was the worst of
+    // the neumorphic failures, so disabled drops both gradient and glow.
     final enabled = onTap != null && !loading;
 
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16),
+        padding: const EdgeInsets.symmetric(vertical: 17),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(borderRadius),
-          color: enabled ? AppColors.accent : AppColors.textHint,
+          gradient: enabled ? AppGradients.primary : null,
+          color: enabled ? null : AppColors.textHint,
           boxShadow: enabled ? AppShadows.accent() : null,
         ),
         child: Center(
@@ -107,6 +108,7 @@ class NeuButton extends StatelessWidget {
                     color: Colors.white,
                     fontWeight: FontWeight.w700,
                     fontSize: 15,
+                    letterSpacing: 0.1,
                   ),
                 ),
         ),
@@ -253,12 +255,7 @@ class NeuTextField extends StatelessWidget {
   }
 }
 
-/// Bottom navigation.
-///
-/// "Rank" was jargon; a shop owner does not think in ranks, they think about
-/// where they show up. The active item now carries a filled pill as well as
-/// colour, so the current tab is legible at a glance and not only to someone
-/// who can distinguish two similar greys.
+/// Bottom navigation, in the dark chrome.
 class NeuBottomNav extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
@@ -275,14 +272,11 @@ class NeuBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.border)),
-      ),
+      decoration: const BoxDecoration(gradient: AppGradients.shell),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           child: Row(
             children: List.generate(4, (i) {
               final active = i == currentIndex;
@@ -291,31 +285,33 @@ class NeuBottomNav extends StatelessWidget {
                   behavior: HitTestBehavior.opaque,
                   onTap: () => onTap(i),
                   child: Padding(
-                    // Generous vertical padding: this is the tap target, and it
-                    // needs to be comfortably bigger than the icon.
-                    padding: const EdgeInsets.symmetric(vertical: 7),
+                    padding: const EdgeInsets.symmetric(vertical: 6),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 5),
                           decoration: BoxDecoration(
-                            color: active ? AppColors.accentWash : Colors.transparent,
-                            borderRadius: BorderRadius.circular(12),
+                            gradient: active ? AppGradients.violet : null,
+                            borderRadius: BorderRadius.circular(13),
+                            boxShadow: active
+                                ? AppShadows.glow(AppColors.accentLight, blur: 12, offset: 4)
+                                : null,
                           ),
                           child: Icon(
                             _icons[i],
                             size: 21,
-                            color: active ? AppColors.accent : AppColors.textHint,
+                            color: active ? Colors.white : AppColors.onShellMuted,
                           ),
                         ),
-                        const SizedBox(height: 3),
+                        const SizedBox(height: 4),
                         Text(
                           _labels[i],
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                            color: active ? AppColors.accent : AppColors.textMuted,
+                            color: active ? AppColors.onShell : AppColors.onShellMuted,
                           ),
                         ),
                       ],
@@ -325,6 +321,56 @@ class NeuBottomNav extends StatelessWidget {
               );
             }),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A metric on a saturated gradient, white numerals on colour.
+///
+/// Grey-on-white stat boxes are where the previous pass looked most like an
+/// admin panel. Each metric owns a gradient, so a tile is recognisable by
+/// colour before its label is read.
+class GradientStat extends StatelessWidget {
+  final String label;
+  final String value;
+  final Gradient gradient;
+  final Color glow;
+
+  const GradientStat({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.gradient,
+    required this.glow,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 15, 14, 15),
+        decoration: BoxDecoration(
+          gradient: gradient,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: AppShadows.glow(glow, blur: 16, offset: 7),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(value,
+                style: const TextStyle(
+                    fontSize: 24, fontWeight: FontWeight.w800, color: Colors.white, height: 1.1)),
+            const SizedBox(height: 3),
+            Text(label,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white.withValues(alpha: 0.88),
+                  letterSpacing: 0.04,
+                )),
+          ],
         ),
       ),
     );
