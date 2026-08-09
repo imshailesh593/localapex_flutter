@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
+import '../utils/wire.dart';
 import '../widgets/neu_widgets.dart';
 import '../providers/auth_provider.dart';
 import '../providers/app_provider.dart';
@@ -306,7 +307,8 @@ class _ActionRow extends StatelessWidget {
 /// narrow phone, and the exact figure is a tap away on the Insights screen.
 /// Tolerates an older API that has no change fields yet, which reads as flat
 /// and simply hides the arrow rather than crashing the dashboard.
-int _pct(dynamic raw) => (raw as num?)?.toInt() ?? 0;
+int _pct(dynamic raw) => asDouble(raw).toInt();
+
 
 String _n(dynamic raw) {
   final v = (raw as num?)?.toInt() ?? 0;
@@ -338,8 +340,21 @@ class _DashboardTab extends StatelessWidget {
     // shops told the owner nothing actionable about any single one of them.
     final selected = app.selectedLocation;
     final insights = app.insights;
-    final selectedReviews = selected?['total'] ?? 0;
-    final selectedRating = ((selected?['avg_rating'] ?? 0) as num).toStringAsFixed(1);
+
+    // Google's rating, not ours.
+    //
+    // avg_rating and total come from review_funnels - feedback collected
+    // through our own funnel - while google_rating is the business's public
+    // standing. A shop rated 4.9 on Google with no funnel submissions was
+    // being shown "0.0 · 0 reviews", which is both wrong and demoralising for
+    // the one number an owner recognises. Funnel figures remain the fallback.
+    final googleRating = asDouble(selected?['google_rating']);
+    final googleCount = asDouble(selected?['google_review_count']).toInt();
+
+    final selectedReviews =
+        googleCount > 0 ? googleCount : asDouble(selected?['total']).toInt();
+    final selectedRating =
+        (googleRating > 0 ? googleRating : asDouble(selected?['avg_rating'])).toStringAsFixed(1);
 
     return RefreshIndicator(
       color: AppColors.accent,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
+import '../utils/wire.dart';
 import '../widgets/neu_widgets.dart';
 import '../providers/app_provider.dart';
 import '../services/api_service.dart';
@@ -47,8 +48,8 @@ class _RankingsScreenState extends State<RankingsScreen> {
   Widget build(BuildContext context) {
     final app = context.watch<AppProvider>();
     final stats = app.reviewStats;
-    final myRating = (stats?['avg_rating'] as num?)?.toDouble() ?? 0.0;
-    final myReviews = (stats?['total'] as num?)?.toInt() ?? 0;
+    final myRating = asDouble(stats?['avg_rating']);
+    final myReviews = asInt(stats?['total']);
     final myName = app.locations.isNotEmpty ? (app.locations.first['store_name'] ?? 'Your Business') as String : 'Your Business';
 
     // Build combined leaderboard: own business + competitors, sorted by rating desc
@@ -62,8 +63,8 @@ class _RankingsScreenState extends State<RankingsScreen> {
       });
     }
     for (final c in _competitors) {
-      final rating = (c['current_rating'] as num?)?.toDouble() ?? 0.0;
-      final reviews = (c['review_count'] as num?)?.toInt() ?? 0;
+      final rating = asDouble(c['current_rating']);
+      final reviews = asInt(c['review_count']);
       board.add({
         'name': c['competitor_name'] ?? 'Unknown',
         'rating': rating,

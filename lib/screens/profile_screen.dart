@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
+import '../utils/wire.dart';
 import '../widgets/neu_widgets.dart';
 import '../providers/auth_provider.dart';
 import '../providers/app_provider.dart';
@@ -78,11 +79,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
         Consumer<AppProvider>(
           builder: (_, app, __) {
             final locs = app.locations;
-            final rated = locs.where((l) => ((l['avg_rating'] ?? 0) as num) > 0).toList();
+            final rated = locs.where((l) => asDouble(l['avg_rating']) > 0 || asDouble(l['google_rating']) > 0).toList();
+            // Google's rating where there is one, ours only as a fallback -
+            // the same precedence the dashboard uses, so the two agree.
             final avg = rated.isEmpty
                 ? 0.0
-                : rated.fold<double>(0, (s, l) => s + ((l['avg_rating'] ?? 0) as num)) / rated.length;
-            final reviews = locs.fold<int>(0, (s, l) => s + (((l['total'] ?? 0) as num).toInt()));
+                : rated.fold<double>(0, (s, l) {
+                      final g = asDouble(l['google_rating']);
+                      return s + (g > 0 ? g : asDouble(l['avg_rating']));
+                    }) /
+                    rated.length;
+            final reviews = locs.fold<int>(0, (s, l) {
+              final g = asInt(l['google_review_count']);
+              return s + (g > 0 ? g : asInt(l['total']));
+            });
 
             return NeuCard(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 20),

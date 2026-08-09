@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/app_provider.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/wire.dart';
 import '../widgets/neu_widgets.dart';
 
 /// Finds nearby businesses in the same category and adds them as competitors.
@@ -155,7 +156,7 @@ class _FindCompetitorsScreenState extends State<FindCompetitorsScreen> {
                     final s = _suggestions[i];
                     final key = s['place_id'] as String? ?? s['name'] as String;
                     final picked = _picked.contains(key);
-                    final rating = (s['rating'] as num?)?.toDouble();
+                    final rating = s['rating'] == null ? null : asDouble(s['rating']);
 
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 10),
