@@ -214,6 +214,27 @@ class ApiService {
     return r['data'] as List? ?? [];
   }
 
+  /// Nearby businesses in the same category, from Google Places.
+  ///
+  /// Errors propagate: this call depends on the server's Places key, and a
+  /// swallowed failure here would look identical to "you have no competitors",
+  /// which is a very different thing to tell someone.
+  static Future<List<dynamic>> discoverCompetitors(String locationId) async {
+    final r = await get('/competitors/discover?location_id=$locationId');
+    return r['data'] as List? ?? [];
+  }
+
+  static Future<Map<String, dynamic>> bulkAddCompetitors(
+    String locationId,
+    List<Map<String, dynamic>> competitors,
+  ) =>
+      post('/competitors/bulk-add', {
+        'location_id': locationId,
+        'competitors': competitors,
+      });
+
+  static Future<void> deleteCompetitor(String id) => delete('/competitors/$id');
+
   // ── Citations ──────────────────────────────────────────────────────────────
 
   static Future<Map<String, dynamic>> getCitationSummary() => get('/citations/summary');

@@ -55,6 +55,35 @@ class AppProvider extends ChangeNotifier {
   void selectLocation(String? id) {
     if (_selectedLocationId == id) return;
     _selectedLocationId = id;
+    // Insights belong to one listing, so switching business invalidates them.
+    // Clearing before the refetch stops the previous shop's numbers sitting
+    // under the new shop's name while the request is in flight.
+    _insights = null;
+    notifyListeners();
+    loadInsights();
+  }
+
+  Map<String, dynamic>? _insights;
+  Map<String, dynamic>? get insights => _insights;
+
+  /// Google's own view of the listing: views, searches, calls, directions.
+  ///
+  /// Only meaningful for a location linked to a Google listing, so an unlinked
+  /// one clears rather than showing zeros that look like bad performance.
+  Future<void> loadInsights() async {
+    final loc = selectedLocation;
+    if (loc == null || loc['gbp_location_id'] == null) {
+      _insights = null;
+      notifyListeners();
+      return;
+    }
+
+    try {
+      final r = await ApiService.getGbpInsights(loc['id'] as String, days: 30);
+      _insights = (r['summary'] as Map<String, dynamic>?) ?? {};
+    } catch (_) {
+      _insights = null;
+    }
     notifyListeners();
   }
 
@@ -93,6 +122,9 @@ class AppProvider extends ChangeNotifier {
     } catch (_) {}
     _loadingDashboard = false;
     notifyListeners();
+
+    // After the selection settles, so it fetches for the right business.
+    await loadInsights();
   }
 
   /// Replaces the managed set. Returns null on success, or the server's reason.

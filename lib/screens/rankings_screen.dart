@@ -4,6 +4,7 @@ import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
 import '../providers/app_provider.dart';
 import '../services/api_service.dart';
+import 'find_competitors_screen.dart';
 
 class RankingsScreen extends StatefulWidget {
   const RankingsScreen({super.key});
@@ -32,6 +33,14 @@ class _RankingsScreenState extends State<RankingsScreen> {
     } finally {
       setState(() { _loading = false; });
     }
+  }
+
+  Future<void> _openFinder() async {
+    final added = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => const FindCompetitorsScreen()),
+    );
+    if (added == true) _load();
   }
 
   @override
@@ -101,14 +110,23 @@ class _RankingsScreenState extends State<RankingsScreen> {
                 ]),
               ),
             ] else if (board.isEmpty) ...[
+              // Sending the owner to the website was never an answer, only an
+              // admission. Discovery works from here now.
               NeuCard(
                 padding: const EdgeInsets.all(24), borderRadius: 20,
-                child: const Column(children: [
-                  Icon(Icons.emoji_events_rounded, size: 37, color: AppColors.amber),
-                  SizedBox(height: 8),
-                  Text('No competitors yet', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textMid)),
-                  SizedBox(height: 4),
-                  Text('Add competitors from the web dashboard to track rankings.', style: TextStyle(fontSize: 12, color: AppColors.textFaint, fontWeight: FontWeight.w500), textAlign: TextAlign.center),
+                child: Column(children: [
+                  const Icon(Icons.emoji_events_rounded, size: 37, color: AppColors.amber),
+                  const SizedBox(height: 10),
+                  const Text('No competitors yet',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+                  const SizedBox(height: 5),
+                  const Text(
+                    'See how you compare with businesses like yours nearby.',
+                    style: TextStyle(fontSize: 12.5, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.45),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 18),
+                  NeuButton(label: 'Find competitors', onTap: _openFinder),
                 ]),
               ),
             ] else ...[
@@ -174,6 +192,11 @@ class _RankingsScreenState extends State<RankingsScreen> {
                   isYou: entry.value['isYou'] == true,
                 ),
               )),
+              const SizedBox(height: 16),
+              // The list is never finished: a new rival opens and the
+              // leaderboard is quietly out of date, so adding more stays
+              // reachable rather than being a one-time setup step.
+              NeuButtonSecondary(label: 'Find more competitors', onTap: _openFinder),
             ],
           ],
         ),

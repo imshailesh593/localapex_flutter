@@ -189,6 +189,132 @@ class _AttentionCard extends StatelessWidget {
   }
 }
 
+/// One Google metric: the number, which way it moved, and what it is.
+///
+/// The direction is the point. A total tells an owner nothing about whether
+/// paying for this is working; "up 23%" is the thing that decides whether they
+/// renew. Colour is spent here rather than on decoration, because here it
+/// carries meaning.
+class _Insight extends StatelessWidget {
+  final String value;
+  final String label;
+  final int changePct;
+
+  const _Insight({required this.value, required this.label, this.changePct = 0});
+
+  @override
+  Widget build(BuildContext context) {
+    final up = changePct > 0;
+    final flat = changePct == 0;
+
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(value,
+              maxLines: 1,
+              style: const TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textDark,
+                  height: 1,
+                  letterSpacing: -0.6)),
+          const SizedBox(height: 4),
+          Text(label,
+              style: const TextStyle(
+                  fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.textMuted)),
+          if (!flat) ...[
+            const SizedBox(height: 5),
+            Row(children: [
+              Icon(up ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
+                  size: 11, color: up ? AppColors.green : AppColors.red),
+              const SizedBox(width: 1),
+              Text('${changePct.abs()}%',
+                  style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: up ? AppColors.green : AppColors.red)),
+            ]),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _RowDivider extends StatelessWidget {
+  const _RowDivider();
+
+  @override
+  // 52 = 16 row padding + 21 icon + 15 gap, so the rule starts exactly under
+  // the label rather than floating a few pixels to its right.
+  Widget build(BuildContext context) =>
+      const Divider(height: 1, thickness: 1, indent: 52, endIndent: 16, color: AppColors.border);
+}
+
+/// A destination in the list.
+///
+/// Monochrome icon, label, and a line saying what is actually there. A tinted
+/// square with a one-word caption looks busy and says less.
+class _ActionRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String detail;
+  final VoidCallback onTap;
+
+  const _ActionRow({
+    required this.icon,
+    required this.label,
+    required this.detail,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
+        child: Row(
+          children: [
+            Icon(icon, size: 21, color: AppColors.accent),
+            const SizedBox(width: 15),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label,
+                      style: const TextStyle(
+                          fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textDark)),
+                  const SizedBox(height: 2),
+                  Text(detail,
+                      style: const TextStyle(
+                          fontSize: 12.5, fontWeight: FontWeight.w500, color: AppColors.textMuted)),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, size: 22, color: AppColors.textHint),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Thousands become "1.2k": four-digit counts wreck a four-column row on a
+/// narrow phone, and the exact figure is a tap away on the Insights screen.
+/// Tolerates an older API that has no change fields yet, which reads as flat
+/// and simply hides the arrow rather than crashing the dashboard.
+int _pct(dynamic raw) => (raw as num?)?.toInt() ?? 0;
+
+String _n(dynamic raw) {
+  final v = (raw as num?)?.toInt() ?? 0;
+  if (v < 1000) return '$v';
+  final k = v / 1000;
+  return '${k.toStringAsFixed(k < 10 ? 1 : 0)}k';
+}
+
 class _DashboardTab extends StatelessWidget {
   final void Function(int) onTabSwitch;
   const _DashboardTab({required this.onTabSwitch});
@@ -211,6 +337,7 @@ class _DashboardTab extends StatelessWidget {
     // Everything below reports on one business. Aggregates across fourteen
     // shops told the owner nothing actionable about any single one of them.
     final selected = app.selectedLocation;
+    final insights = app.insights;
     final selectedReviews = selected?['total'] ?? 0;
     final selectedRating = ((selected?['avg_rating'] ?? 0) as num).toStringAsFixed(1);
 
@@ -296,20 +423,38 @@ class _DashboardTab extends StatelessWidget {
                       ]),
                     ),
                   ),
+                  // This business's own standing, next to its name. Averaged
+                  // across fifteen shops it answered nobody's question; here it
+                  // is about the shop actually in focus.
+                  if (selected != null) ...[
+                    const SizedBox(height: 12),
+                    Row(children: [
+                      const Icon(Icons.star_rounded, size: 16, color: Color(0xFFFBBF24)),
+                      const SizedBox(width: 5),
+                      Text(selectedRating,
+                          style: const TextStyle(
+                              fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.onShell)),
+                      const SizedBox(width: 6),
+                      Text('· $selectedReviews review${selectedReviews == 1 ? '' : 's'}',
+                          style: const TextStyle(
+                              fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.onShellMuted)),
+                      if (selected['city'] != null) ...[
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text('· ${selected['city']}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.onShellMuted)),
+                        ),
+                      ],
+                    ]),
+                  ],
                 ],
               ),
             ),
 
             // What needs the owner, before anything else.
-            //
-            // The screen used to open with a 50pt average rating, which is a
-            // number you look at once a month, while the reviews waiting for a
-            // reply sat below the fold. Attention goes to the top.
-            if (unread > 0 || routed > 0) ...[
-              const Text('NEEDS YOU',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.textMuted, letterSpacing: 0.06)),
-              const SizedBox(height: 9),
-            ],
             if (unread > 0)
               _AttentionCard(
                 icon: Icons.star_rounded,
@@ -319,130 +464,123 @@ class _DashboardTab extends StatelessWidget {
                 action: 'Reply now',
                 onTap: () => onTabSwitch(1),
               ),
-            if (unread == 0 && routed == 0) ...[
-              // Silence is a result too, and worth stating plainly rather than
-              // leaving the owner to infer it from an absence of cards.
-              NeuCard(
-                padding: const EdgeInsets.all(16),
+
+            // What Google itself saw this month. This is the number an owner
+            // actually cares about - whether being found is turning into
+            // someone walking in or picking up the phone.
+            if (insights != null) ...[
+              GestureDetector(
+                onTap: () => Navigator.push(
+                    context, MaterialPageRoute(builder: (_) => const InsightsScreen())),
+                child: NeuCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [
+                        const Expanded(
+                          child: Text('Last 30 days on Google',
+                              style: TextStyle(
+                                  fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textDark)),
+                        ),
+                        const Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.textHint),
+                      ]),
+                      const SizedBox(height: 16),
+                      Row(children: [
+                        _Insight(
+                          value: _n(insights['total_views']),
+                          label: 'Views',
+                          changePct: _pct(insights['views_change_pct']),
+                        ),
+                        _Insight(
+                          value: _n(insights['total_searches']),
+                          label: 'Searches',
+                          changePct: _pct(insights['searches_change_pct']),
+                        ),
+                        _Insight(
+                          value: _n(insights['total_calls']),
+                          label: 'Calls',
+                          changePct: _pct(insights['calls_change_pct']),
+                        ),
+                        _Insight(
+                          value: _n(insights['total_directions']),
+                          label: 'Directions',
+                          changePct: _pct(insights['directions_change_pct']),
+                        ),
+                      ]),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+
+            if (unread == 0 && routed == 0)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
                 child: Row(children: [
                   Container(
-                    width: 34, height: 34,
+                    width: 22, height: 22,
                     decoration: const BoxDecoration(color: AppColors.greenWash, shape: BoxShape.circle),
-                    child: const Icon(Icons.check_rounded, size: 19, color: AppColors.green),
+                    child: const Icon(Icons.check_rounded, size: 14, color: AppColors.green),
                   ),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Text('Nothing needs you right now',
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textDark)),
-                  ),
+                  const SizedBox(width: 10),
+                  const Text('Everything is up to date',
+                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.textMuted)),
                 ]),
               ),
-              const SizedBox(height: 16),
-            ],
 
-            // The numbers, secondary to the actions above.
-            const Text('THIS BUSINESS',
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.textMuted, letterSpacing: 0.06)),
-            const SizedBox(height: 9),
-            // Stats from report
-            if (report != null) ...[
-              Row(children: [
-                GradientStat(
-                  label: 'AVG RATING',
-                  value: selectedRating,
-                  gradient: AppGradients.amber,
-                  glow: AppColors.amber,
-                ),
-                const SizedBox(width: 11),
-                GradientStat(
-                  label: 'REVIEWS',
-                  value: '$selectedReviews',
-                  gradient: AppGradients.emerald,
-                  glow: AppColors.green,
-                ),
-                const SizedBox(width: 11),
-                GradientStat(
-                  label: 'BUSINESSES',
-                  value: (app.locationLimit > 0 && !app.hasUnlimitedLocations)
-                      ? '${app.locationsUsed}/${app.locationLimit}'
-                      : '${app.managedLocations.length}',
-                  gradient: AppGradients.sky,
-                  glow: AppColors.sky,
-                ),
-              ]),
-              const SizedBox(height: 15),
-            ] else if (app.loadingDashboard) ...[
-              const Center(child: Padding(
-                padding: EdgeInsets.all(20),
-                child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2),
-              )),
-            ],
-
-            // The full list of businesses used to live here. It has moved to
-            // its own screen: on a fourteen-location account it pushed
-            // everything that matters off the bottom of the dashboard, and it
-            // is a settings decision, not something to re-read every morning.
-            if (locations.isNotEmpty) ...[
-              GestureDetector(
-                onTap: () => Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const ManageBusinessesScreen())),
-                child: NeuCard(
-                  padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
-                  borderRadius: 16, blurRadius: 11, offset: 5,
-                  child: Row(children: [
-                    const Icon(Icons.storefront_rounded, size: 19, color: AppColors.textMuted),
-                    const SizedBox(width: 12),
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('Your businesses', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textDark)),
-                      Text(
-                        app.needsLocationChoice
-                            ? '${app.managedLocations.length} managed · ${app.lockedLocations.length} locked'
-                            : '${app.managedLocations.length} managed',
-                        style: const TextStyle(fontSize: 11, color: AppColors.textFaint, fontWeight: FontWeight.w600),
-                      ),
-                    ])),
-                    const Icon(Icons.arrow_forward_ios_rounded, size: 13, color: AppColors.textFaint),
-                  ]),
-                ),
-              ),
-              const SizedBox(height: 10),
-              // Only surfaced when there is genuinely something locked, so it
-              // reads as a real choice rather than a permanent advert.
-              if (app.needsLocationChoice)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: NeuInset(
-                    borderRadius: 13,
-                    child: Text(
-                      '${app.lockedLocations.length} more ${app.lockedLocations.length == 1 ? 'business is' : 'businesses are'} waiting. Your ${app.planName} plan covers ${app.locationLimit}.',
-                      style: const TextStyle(fontSize: 11.5, color: AppColors.textSub, fontWeight: FontWeight.w600, height: 1.45),
-                    ),
-                  ),
-                ),
-            ],
-
-            // Quick actions
-            const SizedBox(height: 5),
+            // Actions as a list, not a grid of pastel squares. A grid of
+            // tinted chips is the house style of every 2018 banking app, and
+            // it hides the labels behind decoration.
             NeuCard(
-              padding: const EdgeInsets.all(15), borderRadius: 20,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Quick actions', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.textDark)),
-                const SizedBox(height: 12),
-                Row(children: [
-                  _quickLink(context, Icons.auto_awesome_rounded, AppColors.accent, 'Autopilot', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AutopilotScreen()))),
-                  _quickLink(context, Icons.forum_rounded, AppColors.green, 'Ask reviews', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReviewRequestsScreen()))),
-                  _quickLink(context, Icons.star_rounded, AppColors.amber, 'Reviews', () => onTabSwitch(1)),
-                  _quickLink(context, Icons.insights_rounded, AppColors.sky, 'Insights', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InsightsScreen()))),
-                ]),
-                const SizedBox(height: 14),
-                Row(children: [
-                  _quickLink(context, Icons.trending_up_rounded, AppColors.accent, 'Rankings', () => onTabSwitch(2)),
-                  _quickLink(context, Icons.fact_check_rounded, AppColors.sky, 'Citations', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CitationsScreen()))),
-                  _quickLink(context, Icons.help_rounded, AppColors.green, 'Q&A', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QaScreen()))),
-                  _quickLink(context, Icons.tune_rounded, AppColors.amber, 'Profile', () => onTabSwitch(3)),
-                ]),
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Column(children: [
+                _ActionRow(
+                  icon: Icons.auto_awesome_rounded,
+                  label: 'Autopilot',
+                  detail: 'Replies and posts, handled',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AutopilotScreen())),
+                ),
+                const _RowDivider(),
+                _ActionRow(
+                  icon: Icons.forum_rounded,
+                  label: 'Ask for reviews',
+                  detail: 'Send a WhatsApp request',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReviewRequestsScreen())),
+                ),
+                const _RowDivider(),
+                _ActionRow(
+                  icon: Icons.insights_rounded,
+                  label: 'Insights',
+                  detail: 'Views, calls and directions',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InsightsScreen())),
+                ),
+                const _RowDivider(),
+                _ActionRow(
+                  icon: Icons.storefront_rounded,
+                  label: 'Your businesses',
+                  detail: app.needsLocationChoice
+                      ? '${app.managedLocations.length} managed · ${app.lockedLocations.length} locked'
+                      : '${app.managedLocations.length} managed',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManageBusinessesScreen())),
+                ),
+                const _RowDivider(),
+                _ActionRow(
+                  icon: Icons.fact_check_rounded,
+                  label: 'Citations',
+                  detail: 'Where your details appear',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CitationsScreen())),
+                ),
+                const _RowDivider(),
+                _ActionRow(
+                  icon: Icons.help_rounded,
+                  label: 'Questions & answers',
+                  detail: 'What customers are asking',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QaScreen())),
+                ),
               ]),
             ),
+
             const SizedBox(height: 20),
           ],
         ),
