@@ -133,6 +133,13 @@ class AuthService {
   /// which keeps the native setup to a single redirect scheme.
   static Future<AuthResult> signInWithGoogle() async {
     try {
+      // Sign out of Firebase first. Otherwise, when a session is already open
+      // (say from a previous phone login), signInWithProvider hands back that
+      // same user instead of prompting for an account, so tapping Google
+      // appears to do nothing.
+      if (_auth.currentUser != null) {
+        await _auth.signOut();
+      }
       await _auth.signInWithProvider(GoogleAuthProvider());
       return _exchange();
     } on FirebaseAuthException catch (e) {

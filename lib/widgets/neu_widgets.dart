@@ -344,6 +344,15 @@ class NeuBottomNav extends StatelessWidget {
 class NeuScaffold extends StatelessWidget {
   final Widget body;
   final Widget? bottomNav;
+
+  /// Whether to wrap [body] in a scroll view.
+  ///
+  /// Leave this false when [body] contains a flex child (Expanded, Flexible or
+  /// Spacer). A scroll view gives its child unbounded height, a flex child
+  /// cannot resolve against that, and the screen then renders completely blank
+  /// with only a layout assertion in the log. This has caught us out three
+  /// times: on the login screen, the autopilot stats row, and the GBP connect
+  /// screen's Spacer.
   final bool scrollable;
 
   const NeuScaffold({super.key, required this.body, this.bottomNav, this.scrollable = true});

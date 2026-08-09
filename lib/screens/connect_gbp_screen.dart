@@ -36,7 +36,12 @@ class _ConnectGBPScreenState extends State<ConnectGBPScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
 
+    // scrollable: false because the Column below uses a Spacer, which needs a
+    // bounded height. NeuScaffold otherwise wraps the body in a scroll view,
+    // where the Column's height is unbounded, the Spacer cannot resolve, and
+    // the whole screen fails to lay out and renders blank.
     return NeuScaffold(
+      scrollable: false,
       body: Padding(
         padding: const EdgeInsets.fromLTRB(24, 6, 24, 30),
         child: Column(
