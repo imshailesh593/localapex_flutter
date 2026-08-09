@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
+import '../widgets/location_picker.dart';
 import '../services/api_service.dart';
 
 /// Where the business is listed elsewhere, and whether those listings agree.
@@ -212,6 +213,14 @@ class _CitationsScreenState extends State<CitationsScreen> {
               const Text('Where else your business appears, and whether the details match.',
                   style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
               const SizedBox(height: 20),
+              LocationPicker(
+                locations: _locations,
+                selectedId: _locationId,
+                onChanged: (v) {
+                  setState(() => _locationId = v);
+                  _load();
+                },
+              ),
               if (_loading)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 60),

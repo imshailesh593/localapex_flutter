@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
+import '../widgets/location_picker.dart';
 import '../services/api_service.dart';
 
 /// Questions asked on the Google listing, and the answers to them.
@@ -17,6 +18,8 @@ class QaScreen extends StatefulWidget {
 
 class _QaScreenState extends State<QaScreen> {
   List<dynamic> _items = [];
+  List<dynamic> _locations = [];
+  String? _locationId;
   bool _loading = true;
   String? _busyId;
 
@@ -29,8 +32,10 @@ class _QaScreenState extends State<QaScreen> {
   Future<void> _load() async {
     setState(() => _loading = true);
     try {
-      final items = await ApiService.getQa();
+      final locs = await ApiService.getLocations();
+      final items = await ApiService.getQa(locationId: _locationId);
       setState(() {
+        _locations = locs;
         _items = items;
         _loading = false;
       });
@@ -128,6 +133,15 @@ class _QaScreenState extends State<QaScreen> {
             const Text('Asked by people looking at your Google listing.',
                 style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
             const SizedBox(height: 20),
+            LocationPicker(
+              locations: _locations,
+              selectedId: _locationId,
+              allowAll: true,
+              onChanged: (v) {
+                setState(() => _locationId = v);
+                _load();
+              },
+            ),
             if (_loading)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 60),

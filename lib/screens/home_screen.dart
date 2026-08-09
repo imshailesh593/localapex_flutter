@@ -230,7 +230,7 @@ class _DashboardTab extends StatelessWidget {
                 Text('${locations.length} total', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textFaint)),
               ]),
               const SizedBox(height: 10),
-              ...locations.take(3).map((loc) => Padding(
+              ...locations.map((loc) => Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: NeuCard(
                   padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
+import '../widgets/location_picker.dart';
 import '../services/api_service.dart';
 
 /// Ask customers for a Google review over WhatsApp.
@@ -149,7 +150,14 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
                 style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
             const SizedBox(height: 20),
 
-            if (_locations.length > 1) _locationPicker(),
+            LocationPicker(
+              locations: _locations,
+              selectedId: _locationId,
+              onChanged: (v) {
+                setState(() => _locationId = v);
+                _loadQueue();
+              },
+            ),
 
             if (_locationId == null && !_loading)
               _empty('Choose a location', 'Requests link to that location’s Google review page.')
@@ -171,33 +179,6 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
     );
   }
 
-  Widget _locationPicker() {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 18),
-      child: NeuInset(
-        borderRadius: 14,
-        child: DropdownButtonHideUnderline(
-          child: DropdownButton<String>(
-            value: _locationId,
-            isExpanded: true,
-            hint: const Text('Choose a location',
-                style: TextStyle(fontSize: 14, color: AppColors.textHint, fontWeight: FontWeight.w600)),
-            style: const TextStyle(fontSize: 14, color: AppColors.textDark, fontWeight: FontWeight.w600),
-            items: _locations
-                .map((l) => DropdownMenuItem(
-                      value: l['id'] as String,
-                      child: Text('${l['store_name']}', overflow: TextOverflow.ellipsis),
-                    ))
-                .toList(),
-            onChanged: (v) {
-              setState(() => _locationId = v);
-              _loadQueue();
-            },
-          ),
-        ),
-      ),
-    );
-  }
 
   Widget _statsRow() {
     final s = _stats!;

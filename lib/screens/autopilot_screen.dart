@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
+import '../widgets/location_picker.dart';
 import '../services/api_service.dart';
 
 /// What the service actually did, and the switches that control it.
@@ -116,7 +117,14 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
             const Text('We run your Google presence. Here is what has been done.',
                 style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
             const SizedBox(height: 20),
-            if (_locations.length > 1) _locationPicker(),
+            LocationPicker(
+              locations: _locations,
+              selectedId: _locationId,
+              onChanged: (v) {
+                setState(() => _locationId = v);
+                _load();
+              },
+            ),
             if (_loading)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 60),
@@ -137,33 +145,6 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
     );
   }
 
-  Widget _locationPicker() {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 18),
-      child: NeuInset(
-        borderRadius: 14,
-        child: DropdownButtonHideUnderline(
-          child: DropdownButton<String>(
-            value: _locationId,
-            isExpanded: true,
-            hint: const Text('Choose a location',
-                style: TextStyle(fontSize: 14, color: AppColors.textHint, fontWeight: FontWeight.w600)),
-            style: const TextStyle(fontSize: 14, color: AppColors.textDark, fontWeight: FontWeight.w600),
-            items: _locations
-                .map((l) => DropdownMenuItem(
-                      value: l['id'] as String,
-                      child: Text('${l['store_name']}', overflow: TextOverflow.ellipsis),
-                    ))
-                .toList(),
-            onChanged: (v) {
-              setState(() => _locationId = v);
-              _load();
-            },
-          ),
-        ),
-      ),
-    );
-  }
 
   Widget _statusCard() {
     final on = (_config?['enabled'] as bool?) ?? false;
