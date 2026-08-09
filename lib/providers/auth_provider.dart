@@ -18,6 +18,13 @@ class AuthProvider extends ChangeNotifier {
   String get userEmail => _user?['email'] ?? '';
 
   Future<void> init() async {
+    // Tokens last an hour, so an app left open overnight wakes up rejected.
+    // Signing out on the first 401 sends the user to the login screen instead
+    // of leaving them tapping buttons that quietly do nothing.
+    ApiService.onUnauthorized = () {
+      if (_user != null) logout();
+    };
+
     final token = await ApiService.loadToken();
     if (token != null) {
       _user = await ApiService.loadUser();

@@ -49,10 +49,23 @@ class ApiService {
     return h;
   }
 
+  /// Called when the server rejects our token.
+  ///
+  /// Tokens last an hour. Nothing acted on a 401, so once one expired every
+  /// screen failed in its own way - the dashboard silently kept showing stale
+  /// numbers, and GBP connect reported "Could not retrieve connect URL" - and
+  /// none of them said the session had ended. AuthProvider registers here and
+  /// signs the user out, so an expired session looks like an expired session.
+  static void Function()? onUnauthorized;
+
   static Future<Map<String, dynamic>> _decode(http.Response r) async {
     final body = jsonDecode(r.body);
     if (r.statusCode >= 400) {
       final msg = (body is Map) ? (body['message'] ?? body['error'] ?? 'Error ${r.statusCode}') : 'Error ${r.statusCode}';
+      if (r.statusCode == 401) {
+        onUnauthorized?.call();
+        throw ApiException('Your session has expired. Please sign in again.', 401);
+      }
       throw ApiException(msg.toString(), r.statusCode);
     }
     if (body is List) return {'data': body};
@@ -169,13 +182,15 @@ class ApiService {
 
   /// app=1 tells the callback to return to localapex://gmb rather than the
   /// website, which the browser has no session for.
+  /// Errors deliberately propagate.
+  ///
+  /// This used to swallow every failure and return null, so the screen could
+  /// only ever say "Could not retrieve connect URL" - which is true of an
+  /// expired session, a 503 from missing Google credentials, and a dead network
+  /// alike, and tells nobody which. The caller shows what actually happened.
   static Future<String?> getGmbConnectUrl() async {
-    try {
-      final r = await get('/gmb/connect?app=1');
-      return r['connect_url'] as String?;
-    } catch (_) {
-      return null;
-    }
+    final r = await get('/gmb/connect?app=1');
+    return r['connect_url'] as String?;
   }
 
   static Future<Map<String, dynamic>> syncGbpReviews(String locationId) =>

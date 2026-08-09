@@ -20,7 +20,12 @@ class _ConnectGBPScreenState extends State<ConnectGBPScreen> {
     setState(() { _launching = true; _error = null; });
     try {
       final url = await ApiService.getGmbConnectUrl();
-      if (url == null) throw Exception('Could not retrieve connect URL');
+      // Only reachable when the server answered but sent no URL, meaning its
+      // Google credentials are missing. Every other failure now arrives as an
+      // exception carrying its own reason.
+      if (url == null) {
+        throw Exception('Google sign-in is not configured on the server yet.');
+      }
       final uri = Uri.parse(url);
       if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
         throw Exception('Could not open browser');
