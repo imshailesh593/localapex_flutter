@@ -77,6 +77,12 @@ class ApiService {
     return _decode(r);
   }
 
+  static Future<Map<String, dynamic>> put(String path, Map<String, dynamic> body) async {
+    await loadToken();
+    final r = await http.put(Uri.parse('$_baseUrl$path'), headers: _headers(), body: jsonEncode(body)).timeout(_timeout);
+    return _decode(r);
+  }
+
   static Future<void> delete(String path) async {
     await loadToken();
     await http.delete(Uri.parse('$_baseUrl$path'), headers: _headers()).timeout(_timeout);
@@ -130,6 +136,20 @@ class ApiService {
   // ── Reviews ────────────────────────────────────────────────────────────────
 
   static Future<Map<String, dynamic>> getReviewStats() => get('/reviews/stats');
+
+  /// How many locations the plan covers, and how many are in use. Returns null
+  /// rather than throwing, so an older API that lacks the route does not take
+  /// the whole dashboard down with it.
+  static Future<Map<String, dynamic>?> getLocationAllowance() async {
+    try {
+      return await get('/locations/allowance');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<Map<String, dynamic>> setManagedLocations(List<String> ids) =>
+      put('/locations/managed', {'ids': ids});
   static Future<List<dynamic>> getReviews({String? sentiment, String? status, int page = 1}) async {
     final q = <String>[];
     if (sentiment != null) q.add('sentiment=$sentiment');
@@ -147,9 +167,11 @@ class ApiService {
 
   // ── GBP (requires Google API approval) ────────────────────────────────────
 
+  /// app=1 tells the callback to return to localapex://gmb rather than the
+  /// website, which the browser has no session for.
   static Future<String?> getGmbConnectUrl() async {
     try {
-      final r = await get('/gmb/connect');
+      final r = await get('/gmb/connect?app=1');
       return r['connect_url'] as String?;
     } catch (_) {
       return null;

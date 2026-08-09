@@ -13,6 +13,7 @@ import 'reviews_screen.dart';
 import 'rankings_screen.dart';
 import 'profile_screen.dart';
 import 'connect_gbp_screen.dart';
+import 'manage_businesses_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -128,13 +129,20 @@ class _DashboardTab extends StatelessWidget {
     final app = context.watch<AppProvider>();
     final stats = app.reviewStats;
 
-    final totalReviews = stats?['total'] ?? 0;
-    final avgRating = (stats?['avg_rating'] ?? 0.0).toStringAsFixed(1);
+    // Tenant-wide counts. Rating and review totals now come from the selected
+    // business instead, so only the two that are genuinely account-level
+    // survive here.
     final unread = stats?['unread'] ?? 0;
     final routed = stats?['routed'] ?? 0;
 
     final report = app.report;
     final locations = app.locations;
+
+    // Everything below reports on one business. Aggregates across fourteen
+    // shops told the owner nothing actionable about any single one of them.
+    final selected = app.selectedLocation;
+    final selectedReviews = selected?['total'] ?? 0;
+    final selectedRating = ((selected?['avg_rating'] ?? 0) as num).toStringAsFixed(1);
 
     return RefreshIndicator(
       color: AppColors.accent,
@@ -165,18 +173,27 @@ class _DashboardTab extends StatelessWidget {
             ]),
             const SizedBox(height: 13),
 
-            // Business chip
-            NeuCard(
-              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
-              borderRadius: 16, blurRadius: 11, offset: 5,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Container(width: 8, height: 8, decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.accent)),
-                const SizedBox(width: 8),
-                Text(
-                  '${auth.tenantName}${locations.isNotEmpty ? ' · ${locations.first['city'] ?? ''}' : ''}  ∨',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSub),
-                ),
-              ]),
+            // Which business this dashboard is reporting on. Tapping switches.
+            GestureDetector(
+              onTap: () => _showBusinessSwitcher(context, app),
+              child: NeuCard(
+                padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+                borderRadius: 16, blurRadius: 11, offset: 5,
+                child: Row(children: [
+                  Container(width: 8, height: 8, decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.accent)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      selected != null ? '${selected['store_name']}' : 'No business selected',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSub),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  const Icon(Icons.expand_more_rounded, size: 17, color: AppColors.textFaint),
+                ]),
+              ),
             ),
             const SizedBox(height: 15),
 
@@ -187,11 +204,11 @@ class _DashboardTab extends StatelessWidget {
                 const Text('REVIEW FUNNEL', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textFaint, letterSpacing: 0.04)),
                 const SizedBox(height: 2),
                 Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-                  Text(avgRating, style: const TextStyle(fontSize: 50, fontWeight: FontWeight.w800, height: 1, color: AppColors.textDark)),
+                  Text(selectedRating, style: const TextStyle(fontSize: 50, fontWeight: FontWeight.w800, height: 1, color: AppColors.textDark)),
                   const SizedBox(width: 10),
                   NeuInset(
                     borderRadius: 12, padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    child: Text('★ $totalReviews reviews', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textMid)),
+                    child: Text('★ $selectedReviews reviews', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textMid)),
                   ),
                 ]),
                 if (routed > 0) ...[
@@ -209,11 +226,16 @@ class _DashboardTab extends StatelessWidget {
             // Stats from report
             if (report != null) ...[
               Row(children: [
-                NeuStatChip(label: 'REVIEWS', value: '${report['total_reviews'] ?? 0}'),
+                NeuStatChip(label: 'REVIEWS', value: '$selectedReviews'),
                 const SizedBox(width: 11),
-                NeuStatChip(label: 'LOCATIONS', value: '${locations.length}'),
+                NeuStatChip(
+                  label: 'BUSINESSES',
+                  value: app.locationLimit > 0
+                      ? '${app.locationsUsed}/${app.locationLimit}'
+                      : '${app.managedLocations.length}',
+                ),
                 const SizedBox(width: 11),
-                NeuStatChip(label: 'AVG RATING', value: avgRating),
+                NeuStatChip(label: 'AVG RATING', value: selectedRating),
               ]),
               const SizedBox(height: 15),
             ] else if (app.loadingDashboard) ...[
@@ -223,30 +245,47 @@ class _DashboardTab extends StatelessWidget {
               )),
             ],
 
-            // Locations overview
+            // The full list of businesses used to live here. It has moved to
+            // its own screen: on a fourteen-location account it pushed
+            // everything that matters off the bottom of the dashboard, and it
+            // is a settings decision, not something to re-read every morning.
             if (locations.isNotEmpty) ...[
-              Row(children: [
-                const Expanded(child: Text('Locations', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textDark))),
-                Text('${locations.length} total', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textFaint)),
-              ]),
-              const SizedBox(height: 10),
-              ...locations.map((loc) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
+              GestureDetector(
+                onTap: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const ManageBusinessesScreen())),
                 child: NeuCard(
-                  padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
                   borderRadius: 16, blurRadius: 11, offset: 5,
                   child: Row(children: [
-                    Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: loc['gbp_location_id'] != null ? AppColors.green : AppColors.textHint)),
-                    const SizedBox(width: 10),
+                    const Text('🏪', style: TextStyle(fontSize: 15)),
+                    const SizedBox(width: 11),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(loc['store_name'] ?? '', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textMid)),
-                      if (loc['city'] != null) Text(loc['city'], style: const TextStyle(fontSize: 11, color: AppColors.textFaint, fontWeight: FontWeight.w500)),
+                      const Text('Your businesses', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+                      Text(
+                        app.needsLocationChoice
+                            ? '${app.managedLocations.length} managed · ${app.lockedLocations.length} locked'
+                            : '${app.managedLocations.length} managed',
+                        style: const TextStyle(fontSize: 11, color: AppColors.textFaint, fontWeight: FontWeight.w600),
+                      ),
                     ])),
-                    if (loc['gbp_location_id'] != null)
-                      const Text('GBP ✓', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.green)),
+                    const Icon(Icons.arrow_forward_ios_rounded, size: 13, color: AppColors.textFaint),
                   ]),
                 ),
-              )),
+              ),
+              const SizedBox(height: 10),
+              // Only surfaced when there is genuinely something locked, so it
+              // reads as a real choice rather than a permanent advert.
+              if (app.needsLocationChoice)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: NeuInset(
+                    borderRadius: 13,
+                    child: Text(
+                      '${app.lockedLocations.length} more ${app.lockedLocations.length == 1 ? 'business is' : 'businesses are'} waiting. Your ${app.planName} plan covers ${app.locationLimit}.',
+                      style: const TextStyle(fontSize: 11.5, color: AppColors.textSub, fontWeight: FontWeight.w600, height: 1.45),
+                    ),
+                  ),
+                ),
             ],
 
             // Quick actions
@@ -288,6 +327,96 @@ class _DashboardTab extends StatelessWidget {
           const SizedBox(height: 6),
           Text(label, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.textMuted)),
         ]),
+      ),
+    );
+  }
+
+  /// Switches which business the dashboard reports on.
+  ///
+  /// Only managed businesses appear: an owner cannot focus a location their
+  /// plan does not cover, and offering it then refusing would be worse than
+  /// not offering it. The way to change that set is the screen below.
+  void _showBusinessSwitcher(BuildContext context, AppProvider app) {
+    final managed = app.managedLocations;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.base,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 14),
+            Container(
+              width: 38, height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.shadowDark,
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 16, 20, 10),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text('Show data for',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+              ),
+            ),
+            Flexible(
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: managed.length,
+                itemBuilder: (_, i) {
+                  final loc = managed[i];
+                  final active = loc['id'] == app.selectedLocation?['id'];
+                  return ListTile(
+                    dense: true,
+                    leading: Icon(
+                      active ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                      size: 19,
+                      color: active ? AppColors.accent : AppColors.textHint,
+                    ),
+                    title: Text(
+                      '${loc['store_name'] ?? 'Business'}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                        color: AppColors.textMid,
+                      ),
+                    ),
+                    subtitle: loc['city'] != null
+                        ? Text('${loc['city']}',
+                            style: const TextStyle(
+                                fontSize: 11, color: AppColors.textFaint, fontWeight: FontWeight.w500))
+                        : null,
+                    onTap: () {
+                      app.selectLocation(loc['id'] as String);
+                      Navigator.pop(sheetContext);
+                    },
+                  );
+                },
+              ),
+            ),
+            const Divider(height: 20),
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.tune_rounded, size: 19, color: AppColors.textMuted),
+              title: const Text('Manage businesses',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textMuted)),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const ManageBusinessesScreen()));
+              },
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
       ),
     );
   }

@@ -44,6 +44,16 @@
 				<string>app-1-1074506745592-ios-c5600e9aa0866340111d0d</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>gbp-connect-return</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>localapex</string>
+			</array>
+		</dict>
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
