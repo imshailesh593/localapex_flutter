@@ -485,7 +485,10 @@ class _DashboardTab extends StatelessWidget {
                         const Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.textHint),
                       ]),
                       const SizedBox(height: 16),
-                      Row(children: [
+                      // Top-aligned: a metric with no change row is shorter
+                      // than its neighbours, and centring dropped it half a
+                      // line below them.
+                      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         _Insight(
                           value: _n(insights['total_views']),
                           label: 'Views',
