@@ -91,13 +91,20 @@ class _RankingsScreenState extends State<RankingsScreen> {
             ] else if (_error != null) ...[
               NeuCard(
                 padding: const EdgeInsets.all(20), borderRadius: 18,
-                child: Text('⚠️ $_error', style: const TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.w600)),
+                child: Row(children: [
+                  const Icon(Icons.warning_amber_rounded, size: 19, color: AppColors.amber),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(_error!,
+                        style: const TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.w600)),
+                  ),
+                ]),
               ),
             ] else if (board.isEmpty) ...[
               NeuCard(
                 padding: const EdgeInsets.all(24), borderRadius: 20,
                 child: const Column(children: [
-                  Text('🏆', style: TextStyle(fontSize: 32)),
+                  Icon(Icons.emoji_events_rounded, size: 37, color: AppColors.amber),
                   SizedBox(height: 8),
                   Text('No competitors yet', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textMid)),
                   SizedBox(height: 4),

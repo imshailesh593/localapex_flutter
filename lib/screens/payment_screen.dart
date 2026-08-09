@@ -140,7 +140,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     shape: BoxShape.circle,
                     color: AppColors.green.withOpacity(0.12),
                   ),
-                  child: const Center(child: Text('✓', style: TextStyle(fontSize: 10, color: AppColors.green, fontWeight: FontWeight.w800))),
+                  child: const Center(child: Icon(Icons.check_rounded, size: 12, color: AppColors.green)),
                 ),
                 const SizedBox(width: 10),
                 Text(f, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSub)),
@@ -153,7 +153,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 padding: const EdgeInsets.all(14),
                 borderRadius: 12,
                 child: Row(children: [
-                  const Text('⚠️', style: TextStyle(fontSize: 14)),
+                  const Icon(Icons.warning_amber_rounded, size: 16, color: AppColors.amber),
                   const SizedBox(width: 10),
                   Expanded(child: Text(_error!, style: const TextStyle(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w600))),
                 ]),

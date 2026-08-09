@@ -78,7 +78,7 @@ class _ConnectGBPScreenState extends State<ConnectGBPScreen> {
               padding: const EdgeInsets.all(13),
               child: Row(
                 children: const [
-                  Text('🔒', style: TextStyle(fontSize: 14)),
+                  Icon(Icons.lock_rounded, size: 16, color: AppColors.textMuted),
                   SizedBox(width: 10),
                   Expanded(child: Text(
                     'Read-only access. LocalApex never posts or modifies anything without your explicit approval.',
@@ -94,7 +94,7 @@ class _ConnectGBPScreenState extends State<ConnectGBPScreen> {
                 padding: const EdgeInsets.all(14),
                 borderRadius: 12,
                 child: Row(children: [
-                  const Text('⚠️', style: TextStyle(fontSize: 14)),
+                  const Icon(Icons.warning_amber_rounded, size: 16, color: AppColors.amber),
                   const SizedBox(width: 10),
                   Expanded(child: Text(_error!, style: const TextStyle(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w600))),
                 ]),

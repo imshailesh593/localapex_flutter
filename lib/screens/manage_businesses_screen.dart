@@ -184,8 +184,7 @@ class _ManageBusinessesScreenState extends State<ManageBusinessesScreen> {
                                 ),
                               ),
                               if (!selectable)
-                                const Text('🔒',
-                                    style: TextStyle(fontSize: 13))
+                                const Icon(Icons.lock_rounded, size: 15, color: AppColors.textMuted)
                               else if (loc['gbp_location_id'] != null)
                                 const Text('GBP ✓',
                                     style: TextStyle(

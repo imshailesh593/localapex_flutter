@@ -16,8 +16,8 @@ class NeuCard extends StatelessWidget {
   const NeuCard({
     super.key,
     required this.child,
-    this.borderRadius = 16,
-    this.padding = const EdgeInsets.all(16),
+    this.borderRadius = 20,
+    this.padding = const EdgeInsets.all(18),
     this.blurRadius = 14,
     this.offset = 7,
   });
@@ -29,7 +29,6 @@ class NeuCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(borderRadius),
-        border: Border.all(color: AppColors.border),
         boxShadow: AppShadows.raised(),
       ),
       child: child,
@@ -350,10 +349,10 @@ class GradientStat extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 15, 14, 15),
+        padding: const EdgeInsets.fromLTRB(15, 17, 15, 17),
         decoration: BoxDecoration(
           gradient: gradient,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(22),
           boxShadow: AppShadows.glow(glow, blur: 16, offset: 7),
         ),
         child: Column(
@@ -361,7 +360,11 @@ class GradientStat extends StatelessWidget {
           children: [
             Text(value,
                 style: const TextStyle(
-                    fontSize: 24, fontWeight: FontWeight.w800, color: Colors.white, height: 1.1)),
+                    fontSize: 29,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                    height: 1.05,
+                    letterSpacing: -0.8)),
             const SizedBox(height: 3),
             Text(label,
                 style: TextStyle(
@@ -436,7 +439,7 @@ class GbpPendingBanner extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       borderRadius: 20,
       child: Column(children: [
-        const Text('🔗', style: TextStyle(fontSize: 36)),
+        const Icon(Icons.link_rounded, size: 41, color: AppColors.accent),
         const SizedBox(height: 12),
         Text('$feature requires Google Business Profile', textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textDark)),

@@ -56,8 +56,16 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('🔗', style: TextStyle(fontSize: 38)),
-            const SizedBox(height: 14),
+            Container(
+              width: 60, height: 60,
+              decoration: BoxDecoration(
+                gradient: AppGradients.violet,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: AppShadows.glow(AppColors.accentLight, blur: 16, offset: 6),
+              ),
+              child: const Icon(Icons.link_rounded, size: 28, color: Colors.white),
+            ),
+            const SizedBox(height: 16),
             const Text('Connect your Google listing',
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -125,8 +133,9 @@ class _HomeScreenState extends State<HomeScreen> {
 /// do about them. Each of these states a fact and offers the single action that
 /// resolves it, so the whole card is the tap target.
 class _AttentionCard extends StatelessWidget {
-  final String icon;
+  final IconData icon;
   final Color tint;
+  final Color iconColor;
   final String title;
   final String action;
   final VoidCallback onTap;
@@ -134,6 +143,7 @@ class _AttentionCard extends StatelessWidget {
   const _AttentionCard({
     required this.icon,
     required this.tint,
+    required this.iconColor,
     required this.title,
     required this.action,
     required this.onTap,
@@ -153,7 +163,7 @@ class _AttentionCard extends StatelessWidget {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(color: tint, shape: BoxShape.circle),
-                child: Center(child: Text(icon, style: const TextStyle(fontSize: 17))),
+                child: Icon(icon, size: 19, color: iconColor),
               ),
               const SizedBox(width: 13),
               Expanded(
@@ -302,8 +312,9 @@ class _DashboardTab extends StatelessWidget {
             ],
             if (unread > 0)
               _AttentionCard(
-                icon: '⭐',
+                icon: Icons.star_rounded,
                 tint: AppColors.amberWash,
+                iconColor: AppColors.amber,
                 title: '$unread review${unread == 1 ? '' : 's'} awaiting a reply',
                 action: 'Reply now',
                 onTap: () => onTabSwitch(1),
@@ -317,7 +328,7 @@ class _DashboardTab extends StatelessWidget {
                   Container(
                     width: 34, height: 34,
                     decoration: const BoxDecoration(color: AppColors.greenWash, shape: BoxShape.circle),
-                    child: const Center(child: Text('✓', style: TextStyle(fontSize: 15, color: AppColors.green, fontWeight: FontWeight.w800))),
+                    child: const Icon(Icons.check_rounded, size: 19, color: AppColors.green),
                   ),
                   const SizedBox(width: 12),
                   const Expanded(
@@ -379,8 +390,8 @@ class _DashboardTab extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
                   borderRadius: 16, blurRadius: 11, offset: 5,
                   child: Row(children: [
-                    const Text('🏪', style: TextStyle(fontSize: 15)),
-                    const SizedBox(width: 11),
+                    const Icon(Icons.storefront_rounded, size: 19, color: AppColors.textMuted),
+                    const SizedBox(width: 12),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       const Text('Your businesses', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textDark)),
                       Text(
@@ -418,17 +429,17 @@ class _DashboardTab extends StatelessWidget {
                 const Text('Quick actions', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.textDark)),
                 const SizedBox(height: 12),
                 Row(children: [
-                  _quickLink(context, '🤖', 'Autopilot', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AutopilotScreen()))),
-                  _quickLink(context, '💬', 'Ask reviews', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReviewRequestsScreen()))),
-                  _quickLink(context, '⭐', 'Reviews', () => onTabSwitch(1)),
-                  _quickLink(context, '📊', 'Insights', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InsightsScreen()))),
+                  _quickLink(context, Icons.auto_awesome_rounded, AppColors.accent, 'Autopilot', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AutopilotScreen()))),
+                  _quickLink(context, Icons.forum_rounded, AppColors.green, 'Ask reviews', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReviewRequestsScreen()))),
+                  _quickLink(context, Icons.star_rounded, AppColors.amber, 'Reviews', () => onTabSwitch(1)),
+                  _quickLink(context, Icons.insights_rounded, AppColors.sky, 'Insights', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InsightsScreen()))),
                 ]),
                 const SizedBox(height: 14),
                 Row(children: [
-                  _quickLink(context, '🏆', 'Rankings', () => onTabSwitch(2)),
-                  _quickLink(context, '📋', 'Citations', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CitationsScreen()))),
-                  _quickLink(context, '❓', 'Q&A', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QaScreen()))),
-                  _quickLink(context, '✏️', 'Profile', () => onTabSwitch(3)),
+                  _quickLink(context, Icons.trending_up_rounded, AppColors.accent, 'Rankings', () => onTabSwitch(2)),
+                  _quickLink(context, Icons.fact_check_rounded, AppColors.sky, 'Citations', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CitationsScreen()))),
+                  _quickLink(context, Icons.help_rounded, AppColors.green, 'Q&A', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QaScreen()))),
+                  _quickLink(context, Icons.tune_rounded, AppColors.amber, 'Profile', () => onTabSwitch(3)),
                 ]),
               ]),
             ),
@@ -439,15 +450,32 @@ class _DashboardTab extends StatelessWidget {
     );
   }
 
-  Widget _quickLink(BuildContext context, String icon, String label, VoidCallback onTap) {
+  /// A quick action.
+  ///
+  /// These were emoji inside little cards. Emoji render as cartoon glyphs at
+  /// inconsistent weights across devices and read as cheap in a paid product,
+  /// and a card inside a card added a border for no information. A tinted round
+  /// chip carrying a real icon costs less and looks deliberate.
+  Widget _quickLink(BuildContext context, IconData icon, Color tint, String label, VoidCallback onTap) {
     return Expanded(
       child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Column(children: [
-          NeuCard(padding: const EdgeInsets.all(12), borderRadius: 14, blurRadius: 8, offset: 4,
-              child: Text(icon, style: const TextStyle(fontSize: 20))),
-          const SizedBox(height: 6),
-          Text(label, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.textMuted)),
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: tint.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: Icon(icon, size: 21, color: tint),
+          ),
+          const SizedBox(height: 7),
+          Text(label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  fontSize: 10.5, fontWeight: FontWeight.w700, color: AppColors.textMuted)),
         ]),
       ),
     );

@@ -17,13 +17,17 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _Slide {
-  final String icon;
+  final IconData icon;
+  final Gradient gradient;
+  final Color glow;
   final String title;
   final String body;
   final List<String> points;
 
   const _Slide({
     required this.icon,
+    required this.gradient,
+    required this.glow,
     required this.title,
     required this.body,
     required this.points,
@@ -36,7 +40,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   static const _slides = <_Slide>[
     _Slide(
-      icon: '🤖',
+      icon: Icons.auto_awesome_rounded,
+      gradient: AppGradients.violet,
+      glow: AppColors.accentLight,
       title: 'We run your\nGoogle presence',
       body: 'Connect your listing once. After that the work happens without you opening the app.',
       points: [
@@ -46,7 +52,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ],
     ),
     _Slide(
-      icon: '⭐',
+      icon: Icons.star_rounded,
+      gradient: AppGradients.amber,
+      glow: AppColors.amber,
       title: 'Every review gets\na real reply',
       body:
           'Each answer uses the customer’s name and refers to what they actually said, so your profile never reads like a template.',
@@ -57,7 +65,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ],
     ),
     _Slide(
-      icon: '💬',
+      icon: Icons.forum_rounded,
+      gradient: AppGradients.emerald,
+      glow: AppColors.green,
       title: 'Ask for reviews\non WhatsApp',
       body:
           'Add a customer, tap once, and WhatsApp opens with the message written. More reviews is the single biggest thing that lifts local ranking.',
@@ -68,7 +78,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ],
     ),
     _Slide(
-      icon: '📈',
+      icon: Icons.trending_up_rounded,
+      gradient: AppGradients.sky,
+      glow: AppColors.sky,
       title: 'See where you\nactually stand',
       body:
           'Your rank against nearby competitors, what your reviews say, and which listings show the wrong address or phone number.',
@@ -179,10 +191,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          NeuCard(
-            padding: const EdgeInsets.all(22),
-            borderRadius: 26,
-            child: Text(s.icon, style: const TextStyle(fontSize: 40)),
+          // A gradient tile rather than an emoji in a card: the same reason
+          // as everywhere else, and it carries the slide's colour.
+          Container(
+            width: 74,
+            height: 74,
+            decoration: BoxDecoration(
+              gradient: s.gradient,
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: AppShadows.glow(s.glow, blur: 20, offset: 8),
+            ),
+            child: Icon(s.icon, size: 34, color: Colors.white),
           ),
           const SizedBox(height: 26),
           Text(
