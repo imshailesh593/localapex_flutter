@@ -201,6 +201,18 @@ class ApiService {
     return r['data'] as List? ?? [];
   }
 
+  /// What people typed to find this business, split into those who already
+  /// knew the name and those who did not.
+  static Future<Map<String, dynamic>?> getSearchKeywords(String locationId) async {
+    try {
+      return await get('/gbp/locations/$locationId/keywords');
+    } catch (_) {
+      // A business with no keyword data yet is normal, and must not take the
+      // dashboard down with it.
+      return null;
+    }
+  }
+
   static Future<Map<String, dynamic>> getGbpInsights(String locationId, {int days = 90}) =>
       get('/gbp/locations/$locationId/insights?days=$days');
 
@@ -395,6 +407,11 @@ class ApiException implements Exception {
   const ApiException(this.message, this.statusCode);
 
   bool get isUnauthorized => statusCode == 401;
+
+  /// The server answers 402 when a feature is not in the tenant's plan, which
+  /// is a sales moment rather than a fault. Screens show what the feature does
+  /// and how to get it instead of rendering it as an error.
+  bool get needsUpgrade => statusCode == 402;
 
   @override
   String toString() => message;

@@ -5,6 +5,7 @@ import '../utils/wire.dart';
 import '../widgets/neu_widgets.dart';
 import '../providers/app_provider.dart';
 import '../services/api_service.dart';
+import '../widgets/upgrade_prompt.dart';
 import 'find_competitors_screen.dart';
 
 class RankingsScreen extends StatefulWidget {
@@ -17,6 +18,7 @@ class _RankingsScreenState extends State<RankingsScreen> {
   bool _loading = false;
   List<dynamic> _competitors = [];
   String? _error;
+  bool _locked = false;
 
   @override
   void initState() {
@@ -25,10 +27,16 @@ class _RankingsScreenState extends State<RankingsScreen> {
   }
 
   Future<void> _load() async {
-    setState(() { _loading = true; _error = null; });
+    setState(() { _loading = true; _error = null; _locked = false; });
     try {
       final result = await ApiService.getCompetitors();
       setState(() { _competitors = result; });
+    } on ApiException catch (e) {
+      // 402 is "not on your plan", which is an offer rather than a fault.
+      setState(() {
+        _locked = e.needsUpgrade;
+        _error = e.needsUpgrade ? null : e.message;
+      });
     } catch (e) {
       setState(() { _error = e.toString().replaceAll('Exception: ', ''); });
     } finally {
@@ -98,6 +106,15 @@ class _RankingsScreenState extends State<RankingsScreen> {
                 padding: EdgeInsets.all(40),
                 child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2),
               )),
+            ] else if (_locked) ...[
+              const UpgradePrompt(
+                icon: Icons.trending_up_rounded,
+                title: 'See how you compare',
+                body: 'Track the businesses competing with you, watch their ratings, '
+                    'and get told what to fix to overtake them.',
+                plan: 'Growth',
+                price: '₹399',
+              ),
             ] else if (_error != null) ...[
               NeuCard(
                 padding: const EdgeInsets.all(20), borderRadius: 18,

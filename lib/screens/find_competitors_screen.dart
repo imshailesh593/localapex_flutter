@@ -6,6 +6,7 @@ import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/wire.dart';
 import '../widgets/neu_widgets.dart';
+import '../widgets/upgrade_prompt.dart';
 
 /// Finds nearby businesses in the same category and adds them as competitors.
 ///
@@ -25,6 +26,7 @@ class _FindCompetitorsScreenState extends State<FindCompetitorsScreen> {
   bool _loading = true;
   bool _saving = false;
   String? _error;
+  bool _locked = false;
 
   @override
   void initState() {
@@ -49,6 +51,9 @@ class _FindCompetitorsScreenState extends State<FindCompetitorsScreen> {
 
     try {
       _suggestions = await ApiService.discoverCompetitors(loc['id'] as String);
+    } on ApiException catch (e) {
+      _locked = e.needsUpgrade;
+      if (!e.needsUpgrade) _error = e.message;
     } catch (e) {
       _error = e.toString().replaceAll('Exception: ', '');
     }
@@ -118,7 +123,16 @@ class _FindCompetitorsScreenState extends State<FindCompetitorsScreen> {
             ),
             const SizedBox(height: 16),
 
-            if (_error != null) ...[
+            if (_locked) ...[
+              const UpgradePrompt(
+                icon: Icons.trending_up_rounded,
+                title: 'See how you compare',
+                body: 'Track the businesses competing with you, watch their ratings, '
+                    'and get told what to fix to overtake them.',
+                plan: 'Growth',
+                price: '₹399',
+              ),
+            ] else if (_error != null) ...[
               NeuCard(
                 padding: const EdgeInsets.all(15),
                 child: Row(children: [

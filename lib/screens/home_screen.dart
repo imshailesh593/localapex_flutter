@@ -14,6 +14,7 @@ import 'reviews_screen.dart';
 import 'rankings_screen.dart';
 import 'profile_screen.dart';
 import 'connect_gbp_screen.dart';
+import 'keywords_screen.dart';
 import 'manage_businesses_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -546,6 +547,45 @@ class _DashboardTab extends StatelessWidget {
                       style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.textMuted)),
                 ]),
               ),
+
+            if (app.keywords != null) ...[
+              GestureDetector(
+                onTap: () => Navigator.push(
+                    context, MaterialPageRoute(builder: (_) => const KeywordsScreen())),
+                child: NeuCard(
+                  child: Row(children: [
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Row(crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic, children: [
+                          Text('${app.discoveryPct}%',
+                              style: const TextStyle(
+                                  fontSize: 27,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.textDark,
+                                  height: 1,
+                                  letterSpacing: -1)),
+                          const SizedBox(width: 8),
+                          const Text('are new customers',
+                              style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textDark)),
+                        ]),
+                        const SizedBox(height: 4),
+                        Text(
+                          'of the people who found you on Google',
+                          style: const TextStyle(
+                              fontSize: 12, fontWeight: FontWeight.w500, color: AppColors.textMuted),
+                        ),
+                      ]),
+                    ),
+                    const Icon(Icons.chevron_right_rounded, size: 22, color: AppColors.textHint),
+                  ]),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
 
             // Actions as a list, not a grid of pastel squares. A grid of
             // tinted chips is the house style of every 2018 banking app, and

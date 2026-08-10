@@ -59,12 +59,20 @@ class AppProvider extends ChangeNotifier {
     // Clearing before the refetch stops the previous shop's numbers sitting
     // under the new shop's name while the request is in flight.
     _insights = null;
+    _keywords = null;
     notifyListeners();
     loadInsights();
   }
 
   Map<String, dynamic>? _insights;
   Map<String, dynamic>? get insights => _insights;
+
+  Map<String, dynamic>? _keywords;
+  Map<String, dynamic>? get keywords => _keywords;
+
+  /// The share of people who found this business without already knowing it.
+  /// Growing this is what the product is for, so it is the headline figure.
+  int get discoveryPct => (_keywords?['split']?['discovery_pct'] as int?) ?? 0;
 
   /// Google's own view of the listing: views, searches, calls, directions.
   ///
@@ -74,6 +82,7 @@ class AppProvider extends ChangeNotifier {
     final loc = selectedLocation;
     if (loc == null || loc['gbp_location_id'] == null) {
       _insights = null;
+      _keywords = null;
       notifyListeners();
       return;
     }
@@ -84,6 +93,8 @@ class AppProvider extends ChangeNotifier {
     } catch (_) {
       _insights = null;
     }
+
+    _keywords = await ApiService.getSearchKeywords(loc['id'] as String);
     notifyListeners();
   }
 
