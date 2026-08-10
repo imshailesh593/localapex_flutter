@@ -31,9 +31,9 @@ class _ConnectGBPScreenState extends State<ConnectGBPScreen> {
         throw Exception('Could not open browser');
       }
     } catch (e) {
-      setState(() { _error = e.toString().replaceAll('Exception: ', ''); });
+      if (mounted) setState(() { _error = e.toString().replaceAll('Exception: ', ''); });
     } finally {
-      setState(() => _launching = false);
+      if (mounted) setState(() => _launching = false);
     }
   }
 

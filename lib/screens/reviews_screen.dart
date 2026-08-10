@@ -28,13 +28,13 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
         ApiService.getReviews(),
         ApiService.getReviewStats(),
       ]);
-      setState(() {
+      if (mounted) setState(() {
         _reviews = results[0] as List;
         _stats = results[1] as Map<String, dynamic>;
         _loading = false;
       });
     } catch (_) {
-      setState(() => _loading = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -179,18 +179,18 @@ class _ReviewCardState extends State<_ReviewCard> {
       final result = await ApiService.generateReply(r['id']);
       _ctrl.text = result['response'] ?? '';
     } catch (_) {}
-    setState(() => _generating = false);
+    if (mounted) setState(() => _generating = false);
   }
 
   Future<void> _send() async {
     if (_ctrl.text.isEmpty) return;
-    setState(() => _sending = true);
+    if (mounted) setState(() => _sending = true);
     try {
       await ApiService.sendReply(r['id'], _ctrl.text);
       widget.onReply();
-      setState(() => _replyOpen = false);
+      if (mounted) setState(() => _replyOpen = false);
     } catch (_) {}
-    setState(() => _sending = false);
+    if (mounted) setState(() => _sending = false);
   }
 
   @override

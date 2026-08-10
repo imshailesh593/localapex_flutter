@@ -26,11 +26,11 @@ class _InsightsScreenState extends State<InsightsScreen> {
     setState(() { _loading = true; _error = null; });
     try {
       final result = await ApiService.getGbpInsights(locationId, days: _periodDays[_period]);
-      setState(() { _data = result; });
+      if (mounted) setState(() { _data = result; });
     } catch (e) {
-      setState(() { _error = e.toString().replaceAll('Exception: ', ''); });
+      if (mounted) setState(() { _error = e.toString().replaceAll('Exception: ', ''); });
     } finally {
-      setState(() { _loading = false; });
+      if (mounted) setState(() { _loading = false; });
     }
   }
 

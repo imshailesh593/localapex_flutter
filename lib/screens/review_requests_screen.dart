@@ -46,7 +46,7 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
   Future<void> _loadLocations() async {
     try {
       final locs = await ApiService.getLocations();
-      setState(() {
+      if (mounted) setState(() {
         _locations = locs;
         // Skip the picker entirely for the single-location businesses that are
         // most of the customer base.
@@ -55,10 +55,10 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
       if (_locationId != null) {
         await _loadQueue();
       } else {
-        setState(() => _loading = false);
+        if (mounted) setState(() => _loading = false);
       }
     } catch (_) {
-      setState(() => _loading = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -67,13 +67,13 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
     setState(() => _loading = true);
     try {
       final r = await ApiService.getReviewRequests(_locationId!);
-      setState(() {
+      if (mounted) setState(() {
         _requests = r['requests'] as List? ?? [];
         _stats = r['stats'] as Map<String, dynamic>?;
         _loading = false;
       });
     } catch (e) {
-      setState(() => _loading = false);
+      if (mounted) setState(() => _loading = false);
       _toast(e.toString());
     }
   }
@@ -82,7 +82,7 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
     final phone = _phoneCtrl.text.trim();
     if (phone.isEmpty || _locationId == null) return;
 
-    setState(() => _adding = true);
+    if (mounted) setState(() => _adding = true);
     try {
       final r = await ApiService.addReviewRequests(_locationId!, [
         {'name': _nameCtrl.text.trim(), 'phone': phone},
@@ -154,7 +154,7 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
               locations: _locations,
               selectedId: _locationId,
               onChanged: (v) {
-                setState(() => _locationId = v);
+                if (mounted) setState(() => _locationId = v);
                 _loadQueue();
               },
             ),

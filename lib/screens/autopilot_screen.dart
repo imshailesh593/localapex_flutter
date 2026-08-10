@@ -37,17 +37,17 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
       final locs = await ApiService.getLocations();
       // Only GBP-linked locations have anything to automate.
       final connected = locs.where((l) => l['gbp_location_id'] != null).toList();
-      setState(() {
+      if (mounted) setState(() {
         _locations = connected.isNotEmpty ? connected : locs;
         if (_locations.length == 1) _locationId = _locations.first['id'] as String?;
       });
       if (_locationId != null) {
         await _load();
       } else {
-        setState(() => _loading = false);
+        if (mounted) setState(() => _loading = false);
       }
     } catch (_) {
-      setState(() => _loading = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -59,13 +59,13 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
         ApiService.getAutopilot(_locationId!),
         ApiService.getAutopilotLogs(_locationId!),
       ]);
-      setState(() {
+      if (mounted) setState(() {
         _config = results[0] as Map<String, dynamic>;
         _logs = results[1] as List;
         _loading = false;
       });
     } catch (e) {
-      setState(() => _loading = false);
+      if (mounted) setState(() => _loading = false);
       _toast(e.toString());
     }
   }
@@ -73,19 +73,19 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
   Future<void> _toggle(String key, bool value) async {
     if (_locationId == null) return;
     // Optimistic, so the switch does not lag behind the finger.
-    setState(() => _config = {...?_config, key: value});
+    if (mounted) setState(() => _config = {...?_config, key: value});
     try {
       final r = await ApiService.updateAutopilot(_locationId!, {key: value});
-      setState(() => _config = r);
+      if (mounted) setState(() => _config = r);
     } catch (e) {
-      setState(() => _config = {...?_config, key: !value});
+      if (mounted) setState(() => _config = {...?_config, key: !value});
       _toast(e.toString());
     }
   }
 
   Future<void> _runNow() async {
     if (_locationId == null) return;
-    setState(() => _running = true);
+    if (mounted) setState(() => _running = true);
     try {
       final r = await ApiService.runAutopilotNow(_locationId!);
       final s = (r['stats'] as Map?) ?? {};
@@ -121,7 +121,7 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
               locations: _locations,
               selectedId: _locationId,
               onChanged: (v) {
-                setState(() => _locationId = v);
+                if (mounted) setState(() => _locationId = v);
                 _load();
               },
             ),

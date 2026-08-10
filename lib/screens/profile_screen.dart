@@ -42,7 +42,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _websiteCtrl.text = loc['website'] ?? '';
       }
     } catch (_) {}
-    setState(() => _loading = false);
+    if (mounted) setState(() => _loading = false);
   }
 
   @override

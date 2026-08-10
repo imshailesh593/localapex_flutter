@@ -30,17 +30,17 @@ class _RankingsScreenState extends State<RankingsScreen> {
     setState(() { _loading = true; _error = null; _locked = false; });
     try {
       final result = await ApiService.getCompetitors();
-      setState(() { _competitors = result; });
+      if (mounted) setState(() { _competitors = result; });
     } on ApiException catch (e) {
       // 402 is "not on your plan", which is an offer rather than a fault.
-      setState(() {
+      if (mounted) setState(() {
         _locked = e.needsUpgrade;
         _error = e.needsUpgrade ? null : e.message;
       });
     } catch (e) {
-      setState(() { _error = e.toString().replaceAll('Exception: ', ''); });
+      if (mounted) setState(() { _error = e.toString().replaceAll('Exception: ', ''); });
     } finally {
-      setState(() { _loading = false; });
+      if (mounted) setState(() { _loading = false; });
     }
   }
 

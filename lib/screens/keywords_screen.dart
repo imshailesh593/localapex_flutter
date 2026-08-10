@@ -25,7 +25,13 @@ class KeywordsScreen extends StatelessWidget {
     final discovery = asInt(split?['discovery_pct']);
     final branded = asInt(split?['branded_pct']);
 
+    // scrollable: false because the list below is an Expanded. NeuScaffold
+    // otherwise wraps the body in a scroll view, where height is unbounded, the
+    // flex child cannot resolve, and the screen renders entirely blank with
+    // only an assertion in the log. Its own doc comment warns about this and
+    // counts three previous victims; this was the fourth.
     return NeuScaffold(
+      scrollable: false,
       body: Padding(
         padding: const EdgeInsets.fromLTRB(20, 6, 20, 30),
         child: Column(
@@ -124,6 +130,64 @@ class KeywordsScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 18),
+
+              // What to actually do about it. A share without an action is a
+              // statistic; this is the part an owner can act on today.
+              if (((data['gaps'] as List?) ?? []).isNotEmpty) ...[
+                const Text('WORTH ADDING TO YOUR PROFILE',
+                    style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textMuted,
+                        letterSpacing: 0.06)),
+                const SizedBox(height: 10),
+                ...((data['gaps'] as List).take(3)).map((g) {
+                  final gap = g as Map<String, dynamic>;
+                  final missing = (gap['missing'] as List?)?.join('", "') ?? '';
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: NeuCard(
+                      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+                      borderRadius: 14,
+                      child: Row(children: [
+                        Container(
+                          width: 34, height: 34,
+                          decoration: const BoxDecoration(
+                              color: AppColors.amberWash, shape: BoxShape.circle),
+                          child: const Icon(Icons.lightbulb_rounded,
+                              size: 17, color: AppColors.amber),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('${gap['keyword']}',
+                                  style: const TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.textDark)),
+                              const SizedBox(height: 2),
+                              Text('"$missing" is not in your profile',
+                                  style: const TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w500,
+                                      color: AppColors.textMuted)),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text('${asInt(gap['value'])}',
+                            style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.textDark)),
+                      ]),
+                    ),
+                  );
+                }),
+                const SizedBox(height: 18),
+              ],
 
               Row(children: [
                 const Expanded(

@@ -42,13 +42,13 @@ class _CitationsScreenState extends State<CitationsScreen> {
       final locs = await ApiService.getLocations();
       _locationId ??= locs.isNotEmpty ? locs.first['id'] as String? : null;
       final cits = await ApiService.getCitations(locationId: _locationId);
-      setState(() {
+      if (mounted) setState(() {
         _locations = locs;
         _citations = cits;
         _loading = false;
       });
     } catch (e) {
-      setState(() => _loading = false);
+      if (mounted) setState(() => _loading = false);
       _toast(e.toString());
     }
   }
@@ -217,7 +217,7 @@ class _CitationsScreenState extends State<CitationsScreen> {
                 locations: _locations,
                 selectedId: _locationId,
                 onChanged: (v) {
-                  setState(() => _locationId = v);
+                  if (mounted) setState(() => _locationId = v);
                   _load();
                 },
               ),

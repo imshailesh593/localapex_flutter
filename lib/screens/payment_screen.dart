@@ -53,7 +53,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
       };
       _razorpay.open(options);
     } catch (e) {
-      setState(() { _error = e.toString().replaceAll('Exception: ', ''); _loading = false; });
+      if (mounted) setState(() { _error = e.toString().replaceAll('Exception: ', ''); _loading = false; });
     }
   }
 
@@ -71,7 +71,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         (_) => false,
       );
     } catch (e) {
-      setState(() { _error = 'Payment recorded but verification failed. Contact support.'; _loading = false; });
+      if (mounted) setState(() { _error = 'Payment recorded but verification failed. Contact support.'; _loading = false; });
     }
   }
 

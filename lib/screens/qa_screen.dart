@@ -34,13 +34,13 @@ class _QaScreenState extends State<QaScreen> {
     try {
       final locs = await ApiService.getLocations();
       final items = await ApiService.getQa(locationId: _locationId);
-      setState(() {
+      if (mounted) setState(() {
         _locations = locs;
         _items = items;
         _loading = false;
       });
     } catch (e) {
-      setState(() => _loading = false);
+      if (mounted) setState(() => _loading = false);
       _toast(e.toString());
     }
   }
@@ -138,7 +138,7 @@ class _QaScreenState extends State<QaScreen> {
               selectedId: _locationId,
               allowAll: true,
               onChanged: (v) {
-                setState(() => _locationId = v);
+                if (mounted) setState(() => _locationId = v);
                 _load();
               },
             ),
