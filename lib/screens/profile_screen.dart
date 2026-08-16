@@ -7,6 +7,7 @@ import '../providers/auth_provider.dart';
 import '../providers/app_provider.dart';
 import '../services/api_service.dart';
 import 'connect_gbp_screen.dart';
+import 'plan_screen.dart';
 import 'purchases_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -185,6 +186,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ? 'Connected · synced' : 'Not connected · tap to connect',
                   style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600,
                     color: _locations.isNotEmpty && _locations[_locTab]['gbp_location_id'] != null ? AppColors.green : AppColors.textFaint),
+                ),
+              ])),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.textHint),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // Plan & billing.
+        //
+        // PlanScreen existed but nothing in the app navigated to it, so it was
+        // unreachable: which is why it went on offering Starter at 799 and Pro
+        // at 1999, two repricings out of date, without anyone reporting it.
+        GestureDetector(
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PlanScreen())),
+          child: NeuCard(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+            borderRadius: 16, blurRadius: 11, offset: 5,
+            child: Row(children: [
+              NeuCard(padding: const EdgeInsets.all(10), borderRadius: 11, blurRadius: 6, offset: 3,
+                  child: const Icon(Icons.workspace_premium_rounded, size: 14, color: AppColors.accent)),
+              const SizedBox(width: 11),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('Plan & billing', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.textMid)),
+                Text(
+                  context.watch<AppProvider>().planName.isEmpty
+                      ? 'Compare plans · upgrade'
+                      : 'Your usage · compare plans',
+                  style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppColors.textFaint),
                 ),
               ])),
               const Icon(Icons.chevron_right_rounded, color: AppColors.textHint),

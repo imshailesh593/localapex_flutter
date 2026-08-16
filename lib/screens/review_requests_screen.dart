@@ -3,7 +3,10 @@ import 'package:url_launcher/url_launcher.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
 import '../widgets/location_picker.dart';
+import 'package:flutter_contacts/flutter_contacts.dart';
+
 import '../services/api_service.dart';
+import '../utils/wire.dart';
 
 /// Ask customers for a Google review over WhatsApp.
 ///
@@ -26,6 +29,10 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
 
   bool _loading = true;
   bool _adding = false;
+  bool _importing = false;
+  List<dynamic> _contacts = [];
+  final Set<String> _picked = {};
+  String _contactQuery = '';
 
   final _nameCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
@@ -52,6 +59,7 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
         // most of the customer base.
         if (locs.length == 1) _locationId = locs.first['id'] as String?;
       });
+      await _loadContacts();
       if (_locationId != null) {
         await _loadQueue();
       } else {
@@ -170,6 +178,10 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
               if (_stats != null) _statsRow(),
               const SizedBox(height: 18),
               _addCard(),
+              const SizedBox(height: 14),
+              _whatsappNotice(),
+              const SizedBox(height: 14),
+              _savedContacts(),
               const SizedBox(height: 18),
               _queue(),
             ],
@@ -211,6 +223,288 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
           NeuTextField(hint: '98765 43210', controller: _phoneCtrl, keyboardType: TextInputType.phone),
           const SizedBox(height: 14),
           NeuButton(label: 'Add to queue', loading: _adding, onTap: _adding ? null : _add),
+          const SizedBox(height: 10),
+          NeuButtonSecondary(
+            label: _importing ? 'Reading contacts…' : 'Import from phone',
+            onTap: _importing ? null : _importFromPhone,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Pulls chosen entries out of the phone's address book.
+  ///
+  /// Saved to the contact book rather than queued: importing sixty people and
+  /// finding sixty WhatsApp messages waiting is not what "import" means, and
+  /// undoing it would be sixty taps. They land in Saved contacts, where the
+  /// owner ticks who to actually ask.
+  Future<void> _importFromPhone() async {
+    setState(() => _importing = true);
+    try {
+      // Asked for at the moment it is needed, not at launch. A permission
+      // prompt with no visible reason behind it is the one people decline.
+      //
+      // `limited` is a grant, not a refusal: on iOS 18 it means the person
+      // chose to share only some contacts, which is exactly the behaviour this
+      // screen wants. Treating it as denied would reject the most careful
+      // users.
+      final status = await FlutterContacts.permissions.request(PermissionType.read);
+      if (status != PermissionStatus.granted && status != PermissionStatus.limited) {
+        _toast(status == PermissionStatus.permanentlyDenied
+            ? 'Contacts access is off. Turn it on in your phone settings to import.'
+            : 'Contacts permission is needed to import from your phone');
+        return;
+      }
+
+      // Names and numbers only. Nothing else about a contact is read, let
+      // alone sent.
+      final phone = await FlutterContacts.getAll(
+        properties: {ContactProperty.name, ContactProperty.phone},
+      );
+
+      final picked = <Map<String, String>>[];
+      for (final c in phone) {
+        for (final p in c.phones) {
+          final number = p.number.trim();
+          // One row per number: a contact with a mobile and a landline is two
+          // choices for the owner, not a guess at which one has WhatsApp.
+          if (number.isNotEmpty) {
+            picked.add({'name': (c.displayName ?? '').trim(), 'phone': number});
+          }
+        }
+      }
+
+      if (picked.isEmpty) {
+        _toast('No contacts with a phone number found');
+        return;
+      }
+
+      final r = await ApiService.saveContacts(picked, source: 'device');
+      final saved = asInt(r['saved']);
+      final updated = asInt(r['updated']);
+      _toast('$saved saved${updated > 0 ? ', $updated updated' : ''}');
+      await _loadContacts();
+    } catch (e) {
+      _toast(e.toString().replaceAll('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _importing = false);
+    }
+  }
+
+  Future<void> _loadContacts() async {
+    try {
+      final list = await ApiService.getContacts(q: _contactQuery);
+      if (mounted) setState(() => _contacts = list);
+    } catch (_) {
+      // The queue is still usable without the book; failing loudly here would
+      // block the screen's main job.
+    }
+  }
+
+  /// Queues everyone ticked in the saved contact book.
+  Future<void> _queueSelected() async {
+    if (_picked.isEmpty || _locationId == null) return;
+    setState(() => _adding = true);
+    try {
+      final chosen = _contacts
+          .where((c) => _picked.contains(c['id']))
+          .map((c) => {
+                'name': (c['name'] as String?) ?? '',
+                'phone': c['phone'] as String,
+              })
+          .toList();
+
+      final r = await ApiService.addReviewRequests(_locationId!, chosen);
+      final added = asInt(r['added']);
+      final skipped = asInt(r['skipped']);
+      _picked.clear();
+      _toast('$added added${skipped > 0 ? ', $skipped already queued' : ''}');
+      await _loadQueue();
+      await _loadContacts();
+    } catch (e) {
+      _toast(e.toString().replaceAll('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _adding = false);
+    }
+  }
+
+  /// True when this person was asked in the last thirty days.
+  bool _askedRecently(Map<String, dynamic> c) {
+    final raw = c['last_requested_at'] as String?;
+    if (raw == null) return false;
+    final at = DateTime.tryParse(raw);
+    return at != null && DateTime.now().difference(at).inDays < 30;
+  }
+
+  String _askedAgo(String? raw) {
+    final at = raw == null ? null : DateTime.tryParse(raw);
+    if (at == null) return '';
+    final days = DateTime.now().difference(at).inDays;
+    if (days <= 0) return 'asked today';
+    if (days == 1) return 'asked yesterday';
+    if (days < 30) return 'asked $days days ago';
+    final months = (days / 30).round();
+    return 'asked $months month${months == 1 ? '' : 's'} ago';
+  }
+
+  /// What WhatsApp does to numbers that send too much, too fast.
+  ///
+  /// Every message here goes out from the owner's own number through the normal
+  /// WhatsApp app, so the consequence of overdoing it lands on their personal
+  /// or business line - not on us. That is worth saying plainly and before the
+  /// send button, rather than leaving them to discover it when the number stops
+  /// working.
+  Widget _whatsappNotice() {
+    return NeuCard(
+      padding: const EdgeInsets.all(15),
+      borderRadius: 16,
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(
+          width: 30, height: 30,
+          decoration: const BoxDecoration(color: AppColors.amberWash, shape: BoxShape.circle),
+          child: const Icon(Icons.warning_amber_rounded, size: 17, color: AppColors.amber),
+        ),
+        const SizedBox(width: 12),
+        const Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Go steady, or WhatsApp may block your number',
+                style: TextStyle(
+                    fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+            SizedBox(height: 4),
+            Text(
+              'WhatsApp restricts and can permanently ban numbers that send lots of '
+              'messages to people who have not saved them. Message only customers who '
+              'gave you their number, spread them over the day rather than all at once, '
+              'and stop asking anyone who does not reply.\n\n'
+              'Contacts you add are stored on LocalApex servers and may be used to '
+              'improve the product, for analytics and for marketing. Only add numbers '
+              'customers gave you.',
+              style: TextStyle(
+                  fontSize: 11.5,
+                  color: AppColors.textMuted,
+                  fontWeight: FontWeight.w500,
+                  height: 1.45),
+            ),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  /// The saved contact book, with tick boxes.
+  Widget _savedContacts() {
+    if (_contacts.isEmpty && _contactQuery.isEmpty) {
+      return NeuCard(
+        padding: const EdgeInsets.all(18),
+        borderRadius: 20,
+        child: Column(children: const [
+          Icon(Icons.contacts_rounded, size: 28, color: AppColors.textHint),
+          SizedBox(height: 10),
+          Text('No saved contacts yet',
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+          SizedBox(height: 5),
+          Text(
+            'Anyone you add is saved here, so next time you can tick them instead '
+            'of typing the number again.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+                fontSize: 11.5, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.45),
+          ),
+        ]),
+      );
+    }
+
+    final selectable = _contacts.where((c) => !_askedRecently(c as Map<String, dynamic>)).toList();
+
+    return NeuCard(
+      padding: const EdgeInsets.all(18),
+      borderRadius: 20,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            const Expanded(
+              child: Text('Saved contacts',
+                  style: TextStyle(
+                      fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+            ),
+            Text('${_contacts.length}',
+                style: const TextStyle(
+                    fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textHint)),
+          ]),
+          const SizedBox(height: 10),
+          NeuTextField(
+            hint: 'Search name or number',
+            onChanged: (v) {
+              _contactQuery = v;
+              _loadContacts();
+            },
+          ),
+          const SizedBox(height: 12),
+
+          ..._contacts.take(50).map((raw) {
+            final c = raw as Map<String, dynamic>;
+            final id = c['id'] as String;
+            final recent = _askedRecently(c);
+            final picked = _picked.contains(id);
+
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: GestureDetector(
+                onTap: () => setState(() {
+                  picked ? _picked.remove(id) : _picked.add(id);
+                }),
+                child: Row(children: [
+                  Container(
+                    width: 20, height: 20,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(6),
+                      color: picked ? AppColors.accent : Colors.transparent,
+                      border: Border.all(
+                          color: picked ? AppColors.accent : AppColors.textHint, width: 1.6),
+                    ),
+                    child: picked
+                        ? const Icon(Icons.check_rounded, size: 14, color: Colors.white)
+                        : null,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('${c['name'] ?? c['phone']}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textDark)),
+                      Text(
+                        recent ? '+${c['phone']} · ${_askedAgo(c['last_requested_at'] as String?)}' : '+${c['phone']}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: recent ? AppColors.amber : AppColors.textMuted),
+                      ),
+                    ]),
+                  ),
+                ]),
+              ),
+            );
+          }),
+
+          if (selectable.isEmpty && _contacts.isNotEmpty)
+            const Text('Everyone here was asked in the last month.',
+                style: TextStyle(
+                    fontSize: 11.5, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
+
+          if (_picked.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            NeuButton(
+              label: 'Add ${_picked.length} to queue',
+              loading: _adding,
+              onTap: _adding ? null : _queueSelected,
+            ),
+          ],
         ],
       ),
     );

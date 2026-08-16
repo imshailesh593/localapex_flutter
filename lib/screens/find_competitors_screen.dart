@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../utils/wire.dart';
 import '../widgets/neu_widgets.dart';
 import '../widgets/upgrade_prompt.dart';
+import 'plan_screen.dart';
 
 /// Finds nearby businesses in the same category and adds them as competitors.
 ///
@@ -124,13 +125,17 @@ class _FindCompetitorsScreenState extends State<FindCompetitorsScreen> {
             const SizedBox(height: 16),
 
             if (_locked) ...[
-              const UpgradePrompt(
+              // Without onUpgrade the button was inert: it named the plan and
+              // the price and then did nothing when tapped.
+              UpgradePrompt(
                 icon: Icons.trending_up_rounded,
                 title: 'See how you compare',
                 body: 'Track the businesses competing with you, watch their ratings, '
                     'and get told what to fix to overtake them.',
                 plan: 'Growth',
                 price: '₹399',
+                onUpgrade: () => Navigator.push(
+                    context, MaterialPageRoute(builder: (_) => const PlanScreen())),
               ),
             ] else if (_error != null) ...[
               NeuCard(

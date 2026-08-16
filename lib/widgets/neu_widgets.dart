@@ -215,6 +215,9 @@ class NeuTextField extends StatelessWidget {
   final TextInputType? keyboardType;
   final Widget? suffix;
   final int maxLines;
+  /// For inputs that filter a list as you type, where waiting for a submit
+  /// would make the field feel broken.
+  final ValueChanged<String>? onChanged;
 
   const NeuTextField({
     super.key,
@@ -224,6 +227,7 @@ class NeuTextField extends StatelessWidget {
     this.keyboardType,
     this.suffix,
     this.maxLines = 1,
+    this.onChanged,
   });
 
   @override
@@ -234,6 +238,7 @@ class NeuTextField extends StatelessWidget {
           Expanded(
             child: TextField(
               controller: controller,
+              onChanged: onChanged,
               obscureText: obscure,
               keyboardType: maxLines > 1 ? TextInputType.multiline : keyboardType,
               maxLines: obscure ? 1 : maxLines,

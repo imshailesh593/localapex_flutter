@@ -1,5 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <!--
+      Asked for only when the owner taps "Import from phone" on the review
+      requests screen, and used only to let them pick which customers to ask
+      for a Google review. Nothing is read in the background and no address
+      book is uploaded wholesale — only the entries chosen are sent.
+    -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
     <application
         android:label="LocalApex"
         android:name="${applicationName}"

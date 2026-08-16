@@ -191,6 +191,56 @@ class _AttentionCard extends StatelessWidget {
   }
 }
 
+/// A small fact on the dark hero band.
+///
+/// `sub` carries the keyword a rank was measured for. A bare "#3 locally" is
+/// not a claim anyone can act on or check; "#3 locally · eye clinic pandharpur"
+/// says which search it is true of.
+class _ShellChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String? sub;
+
+  const _ShellChip({required this.icon, required this.label, this.sub});
+
+  @override
+  Widget build(BuildContext context) {
+    return Flexible(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 14, color: AppColors.onShellMuted),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.onShell)),
+                if (sub != null && sub!.isNotEmpty)
+                  Text(sub!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.onShellMuted)),
+              ],
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
 /// One Google metric: the number, which way it moved, and what it is.
 ///
 /// The direction is the point. A total tells an owner nothing about whether
@@ -334,8 +384,6 @@ class _DashboardTab extends StatelessWidget {
     final unread = stats?['unread'] ?? 0;
     final routed = stats?['routed'] ?? 0;
 
-    final report = app.report;
-    final locations = app.locations;
 
     // Everything below reports on one business. Aggregates across fourteen
     // shops told the owner nothing actionable about any single one of them.
@@ -465,6 +513,30 @@ class _DashboardTab extends StatelessWidget {
                         ),
                       ],
                     ]),
+
+                    // Where this business comes up, and how much of its
+                    // feedback has been answered. Both are absent unless there
+                    // is a real figure behind them: an untracked listing shown
+                    // "#0" or a shop with no reviews shown "0% answered" reads
+                    // as failure rather than as nothing to report.
+                    if (app.selectedRank != null || app.selectedResponseRate != null) ...[
+                      const SizedBox(height: 10),
+                      Row(children: [
+                        if (app.selectedRank != null)
+                          _ShellChip(
+                            icon: Icons.trending_up_rounded,
+                            label: '#${app.selectedRank} locally',
+                            sub: app.selectedRankKeyword,
+                          ),
+                        if (app.selectedRank != null && app.selectedResponseRate != null)
+                          const SizedBox(width: 8),
+                        if (app.selectedResponseRate != null)
+                          _ShellChip(
+                            icon: Icons.reply_rounded,
+                            label: '${app.selectedResponseRate}% answered',
+                          ),
+                      ]),
+                    ],
                   ],
                 ],
               ),

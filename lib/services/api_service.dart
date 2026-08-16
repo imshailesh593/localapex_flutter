@@ -146,6 +146,24 @@ class ApiService {
 
   static Future<Map<String, dynamic>> createLocation(Map<String, dynamic> data) => post('/locations', data);
 
+  /// Every location with its visibility figures attached: local rank, review
+  /// counts, response rate, and Google's views/searches/directions.
+  ///
+  /// The app had no way to show a local rank at all - the only per-listing
+  /// numbers it fetched were insights and keywords, so the one question an
+  /// owner asks first, "where do I come up", had no answer on mobile.
+  ///
+  /// Returns an empty list rather than throwing, so a build running against an
+  /// API without this route degrades to the old dashboard instead of failing.
+  static Future<List<dynamic>> getLocationsOverview() async {
+    try {
+      final r = await get('/locations/overview');
+      return r['data'] as List? ?? [];
+    } catch (_) {
+      return [];
+    }
+  }
+
   // ── Reviews ────────────────────────────────────────────────────────────────
 
   static Future<Map<String, dynamic>> getReviewStats() => get('/reviews/stats');
@@ -273,9 +291,25 @@ class ApiService {
 
   // ── Billing ────────────────────────────────────────────────────────────────
 
-  static Future<List<dynamic>> getPlans() async {
-    final r = await get('/billing/plans');
+  /// The plan ladder as the `plans` table defines it.
+  ///
+  /// This used to read /billing/plans, which returns a map keyed by plan_key
+  /// for the Razorpay checkout, not a list - so the cast produced an empty
+  /// list every time. Nothing called it, and the plan screen carried its own
+  /// hardcoded copy of the prices instead, which had drifted a full repricing
+  /// out of date. /billing/all-plans is the same source the website reads.
+  static Future<List<dynamic>> getAllPlans() async {
+    final r = await get('/billing/all-plans');
     return r['data'] as List? ?? [];
+  }
+
+  /// What the tenant is using against what the plan allows.
+  static Future<Map<String, dynamic>?> getBillingUsage() async {
+    try {
+      return await get('/billing/usage');
+    } catch (_) {
+      return null;
+    }
   }
 
   // ── Invoices / purchases ───────────────────────────────────────────────────
@@ -327,6 +361,25 @@ class ApiService {
 
   /// Queue for one location: the contacts, the rendered message and the wa.me
   /// link for each. WhatsApp has no send API, so the owner taps send.
+  // ── Saved contacts ─────────────────────────────────────────────────────────
+
+  /// The tenant's saved contact book, so asking for reviews stops meaning
+  /// retyping every customer's number.
+  static Future<List<dynamic>> getContacts({String? q}) async {
+    final r = await get('/contacts${q != null && q.isNotEmpty ? '?q=${Uri.encodeQueryComponent(q)}' : ''}');
+    return r['data'] as List? ?? [];
+  }
+
+  /// Saves contacts. `source` records that these came from the phone's own
+  /// address book rather than being typed in.
+  static Future<Map<String, dynamic>> saveContacts(
+    List<Map<String, String>> contacts, {
+    String source = 'manual',
+  }) =>
+      post('/contacts', {'contacts': contacts, 'source': source});
+
+  static Future<void> deleteContact(String id) => delete('/contacts/$id');
+
   static Future<Map<String, dynamic>> getReviewRequests(String locationId) =>
       get('/review-requests?location_id=$locationId');
 

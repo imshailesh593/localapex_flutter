@@ -6,6 +6,7 @@ import '../widgets/neu_widgets.dart';
 import '../providers/app_provider.dart';
 import '../services/api_service.dart';
 import '../widgets/upgrade_prompt.dart';
+import 'plan_screen.dart';
 import 'find_competitors_screen.dart';
 
 class RankingsScreen extends StatefulWidget {
@@ -107,13 +108,15 @@ class _RankingsScreenState extends State<RankingsScreen> {
                 child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2),
               )),
             ] else if (_locked) ...[
-              const UpgradePrompt(
+              UpgradePrompt(
                 icon: Icons.trending_up_rounded,
                 title: 'See how you compare',
                 body: 'Track the businesses competing with you, watch their ratings, '
                     'and get told what to fix to overtake them.',
                 plan: 'Growth',
                 price: '₹399',
+                onUpgrade: () => Navigator.push(
+                    context, MaterialPageRoute(builder: (_) => const PlanScreen())),
               ),
             ] else if (_error != null) ...[
               NeuCard(

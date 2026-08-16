@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import '../utils/wire.dart';
 
 class AppProvider extends ChangeNotifier {
   List<dynamic> _locations = [];
@@ -25,6 +26,13 @@ class AppProvider extends ChangeNotifier {
   int get locationLimit => (_allowance?['limit'] as int?) ?? 0;
   int get locationsUsed => (_allowance?['used'] as int?) ?? managedLocations.length;
   String get planName => (_allowance?['plan'] as String?) ?? '';
+
+  /// Whether the choice of managed businesses has already been confirmed.
+  ///
+  /// It is one-way: after confirming, the set can only grow, and only by
+  /// upgrading. The picker uses this to warn before the first commit rather
+  /// than after it, since the owner cannot undo it themselves.
+  bool get locationsLocked => _allowance?['locked'] == true;
 
   /// The plans table uses 9999 to mean "no limit". Showing that verbatim gives
   /// an Enterprise owner "14/9999", which reads as a quota rather than as the
@@ -69,6 +77,35 @@ class AppProvider extends ChangeNotifier {
 
   Map<String, dynamic>? _keywords;
   Map<String, dynamic>? get keywords => _keywords;
+
+  /// Visibility rows from /locations/overview, keyed by location id.
+  Map<String, dynamic> _overview = {};
+
+  /// The visibility figures for the business currently in focus.
+  Map<String, dynamic>? get selectedOverview {
+    final id = selectedLocation?['id'] as String?;
+    return id == null ? null : _overview[id] as Map<String, dynamic>?;
+  }
+
+  /// Where this business comes up in local results, or null when nothing is
+  /// tracking it. Null and "ranked badly" are different answers, and an owner
+  /// shown a confident "#0" would rightly stop trusting the rest of the screen.
+  int? get selectedRank {
+    final v = selectedOverview?['rank_position'];
+    return v is num ? v.toInt() : null;
+  }
+
+  String? get selectedRankKeyword => selectedOverview?['rank_keyword'] as String?;
+
+  /// Share of reviews that have been answered. Zero reviews means there is
+  /// nothing to answer, which is not the same as ignoring customers.
+  int? get selectedResponseRate {
+    final o = selectedOverview;
+    if (o == null) return null;
+    final total = asInt(o['total_reviews']);
+    if (total == 0) return null;
+    return asInt(o['response_rate']);
+  }
 
   /// The share of people who found this business without already knowing it.
   /// Growing this is what the product is for, so it is the headline figure.
@@ -115,11 +152,20 @@ class AppProvider extends ChangeNotifier {
         ApiService.getReviewStats(),
         ApiService.getOverviewReport(),
         ApiService.getLocationAllowance(),
+        ApiService.getLocationsOverview(),
       ]);
       _locations = results[0] as List;
       _reviewStats = results[1] as Map<String, dynamic>;
       _report = results[2] as Map<String, dynamic>;
       _allowance = results[3] as Map<String, dynamic>?;
+
+      // Keyed on arrival so every screen can look up one business in constant
+      // time instead of scanning the list on each rebuild.
+      _overview = {
+        for (final row in (results[4] as List))
+          if (row is Map && row['id'] != null)
+            row['id'] as String: Map<String, dynamic>.from(row),
+      };
 
       // A selection can outlive the location it points at, if the business was
       // unmanaged on another device or dropped from the plan. Fall back rather

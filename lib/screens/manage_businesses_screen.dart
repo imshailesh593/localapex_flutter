@@ -32,6 +32,39 @@ class _ManageBusinessesScreenState extends State<ManageBusinessesScreen> {
   }
 
   Future<void> _save() async {
+    // Confirmed before the request, not after it. The owner cannot undo this -
+    // support has to reopen the choice - so the last moment to warn them is
+    // the moment before they commit.
+    final locked = context.read<AppProvider>().locationsLocked;
+    if (!locked) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: AppColors.base,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Text('This choice is final',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+          content: const Text(
+            'You can add more businesses later by upgrading, but you cannot swap '
+            'one for another. If you pick the wrong branch you will need to '
+            'contact support.',
+            style: TextStyle(fontSize: 13, color: AppColors.textMuted, height: 1.5, fontWeight: FontWeight.w500),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Go back', style: TextStyle(color: AppColors.textMuted)),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Confirm', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.accent)),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+
     setState(() {
       _saving = true;
       _error = null;
