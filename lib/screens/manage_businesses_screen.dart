@@ -123,7 +123,14 @@ class _ManageBusinessesScreenState extends State<ManageBusinessesScreen> {
               child: Row(
                 children: [
                   Text(
-                    limit > 0 ? '${_chosen.length} of $limit selected' : '${_chosen.length} selected',
+                    // The sentinel that means "no cap" is a real integer
+                    // (9999) so the plan row can still be edited in a normal
+                    // number field - showing it verbatim reads as a quota to
+                    // an enterprise owner rather than as the unlimited plan
+                    // they are paying for.
+                    unlimited || limit <= 0
+                        ? '${_chosen.length} selected'
+                        : '${_chosen.length} of $limit selected',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w800,

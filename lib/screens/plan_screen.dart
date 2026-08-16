@@ -20,7 +20,14 @@ import 'payment_screen.dart';
 /// It now renders whatever the API returns, so a price can only be wrong in one
 /// place instead of three.
 class PlanScreen extends StatefulWidget {
-  const PlanScreen({super.key});
+  /// True when shown as the bottom-nav "Plans" tab rather than pushed as its
+  /// own route: drops the scaffold and back arrow, since a tab is not
+  /// something to navigate back out of, and moves the checkout bar inline so
+  /// it stacks above the app's own tab bar instead of fighting it for the
+  /// same slot.
+  final bool embedded;
+
+  const PlanScreen({super.key, this.embedded = false});
 
   @override
   State<PlanScreen> createState() => _PlanScreenState();
@@ -98,23 +105,26 @@ class _PlanScreenState extends State<PlanScreen> {
     final currentPlan = app.planName;
     final sel = _selected;
 
-    return NeuScaffold(
-      scrollable: false,
-      body: Column(
+    final content = Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(22, 6, 22, 0),
             child: Row(
               children: [
-                GestureDetector(
-                  onTap: () => Navigator.pop(context),
-                  child: NeuCard(
-                    padding: const EdgeInsets.all(10),
-                    borderRadius: 13,
-                    child: const Icon(Icons.arrow_back_ios_rounded,
-                        size: 18, color: AppColors.textMuted),
+                if (widget.embedded)
+                  const Text('Plans',
+                      style: TextStyle(
+                          fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.textDark))
+                else
+                  GestureDetector(
+                    onTap: () => Navigator.pop(context),
+                    child: NeuCard(
+                      padding: const EdgeInsets.all(10),
+                      borderRadius: 13,
+                      child: const Icon(Icons.arrow_back_ios_rounded,
+                          size: 18, color: AppColors.textMuted),
+                    ),
                   ),
-                ),
                 const Spacer(),
                 NeuInset(
                   borderRadius: 13,
@@ -253,54 +263,79 @@ class _PlanScreenState extends State<PlanScreen> {
               ),
             ),
         ],
-      ),
-      bottomNav: (_loading || _error != null || sel == null)
+      );
+
+    final checkoutBar = (_loading || _error != null || sel == null)
+        ? null
+        : Builder(builder: (_) {
+            final isCurrent = currentPlan == sel['tier'];
+            final quoteOnly = sel['quote_only'] == true;
+
+            if (isCurrent) {
+              return NeuButton(label: 'Your current plan', onTap: null);
+            }
+
+            // Enterprise has no self-serve price. Sending someone to a
+            // checkout for a plan that is quoted would charge them zero.
+            if (quoteOnly) {
+              return NeuButton(
+                label: 'Talk to us about ${sel['name']}',
+                onTap: () => _showEnterpriseNote(context),
+              );
+            }
+
+            // Direction matters. The plans arrive ordered by sort_order, so
+            // position in the list is the ladder. Labelling a cheaper plan
+            // "Continue with Pro" to a customer already on Enterprise
+            // invites them to downgrade while believing they are buying up.
+            final currentIdx = _plans.indexWhere((p) => p['tier'] == currentPlan);
+            final selIdx = _plans.indexWhere((p) => p['tier'] == sel['tier']);
+            final known = currentIdx >= 0 && selIdx >= 0;
+            final label = !known
+                ? 'Choose ${sel['name']}'
+                : selIdx > currentIdx
+                    ? 'Upgrade to ${sel['name']}'
+                    : 'Switch to ${sel['name']}';
+
+            final price = asInt(_annual ? sel['price_yearly'] : sel['price_monthly']);
+            return NeuButton(
+              label: label,
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => PaymentScreen(
+                  plan: sel['name'] as String? ?? '',
+                  price: '₹${_money(price)}',
+                  planKey: '${sel['tier']}_${_annual ? 'annual' : 'monthly'}',
+                  isAnnual: _annual,
+                ),
+              )),
+            );
+          });
+
+    if (widget.embedded) {
+      // No second Scaffold: this already lives inside the app's own, whose
+      // IndexedStack gives it the same bounded height a Scaffold body would.
+      // The checkout bar moves from a bottomNav slot (which the app's own tab
+      // bar already occupies) to sitting inline, right above it.
+      return Column(
+        children: [
+          Expanded(child: content),
+          if (checkoutBar != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 0, 22, 16),
+              child: checkoutBar,
+            ),
+        ],
+      );
+    }
+
+    return NeuScaffold(
+      scrollable: false,
+      body: content,
+      bottomNav: checkoutBar == null
           ? null
           : Padding(
               padding: const EdgeInsets.fromLTRB(22, 0, 22, 26),
-              child: Builder(builder: (_) {
-                final isCurrent = currentPlan == sel['tier'];
-                final quoteOnly = sel['quote_only'] == true;
-
-                if (isCurrent) {
-                  return NeuButton(label: 'Your current plan', onTap: null);
-                }
-
-                // Enterprise has no self-serve price. Sending someone to a
-                // checkout for a plan that is quoted would charge them zero.
-                if (quoteOnly) {
-                  return NeuButton(
-                    label: 'Talk to us about ${sel['name']}',
-                    onTap: () => _showEnterpriseNote(context),
-                  );
-                }
-
-                // Direction matters. The plans arrive ordered by sort_order, so
-                // position in the list is the ladder. Labelling a cheaper plan
-                // "Continue with Pro" to a customer already on Enterprise
-                // invites them to downgrade while believing they are buying up.
-                final currentIdx = _plans.indexWhere((p) => p['tier'] == currentPlan);
-                final selIdx = _plans.indexWhere((p) => p['tier'] == sel['tier']);
-                final known = currentIdx >= 0 && selIdx >= 0;
-                final label = !known
-                    ? 'Choose ${sel['name']}'
-                    : selIdx > currentIdx
-                        ? 'Upgrade to ${sel['name']}'
-                        : 'Switch to ${sel['name']}';
-
-                final price = asInt(_annual ? sel['price_yearly'] : sel['price_monthly']);
-                return NeuButton(
-                  label: label,
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => PaymentScreen(
-                      plan: sel['name'] as String? ?? '',
-                      price: '₹${_money(price)}',
-                      planKey: '${sel['tier']}_${_annual ? 'annual' : 'monthly'}',
-                      isAnnual: _annual,
-                    ),
-                  )),
-                );
-              }),
+              child: checkoutBar,
             ),
     );
   }

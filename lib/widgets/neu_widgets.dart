@@ -263,6 +263,17 @@ class NeuTextField extends StatelessWidget {
 class NeuBottomNav extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
+
+  /// Swaps the Visibility slot for a direct Plans tab.
+  ///
+  /// Visibility (rankings and competitors) needs Growth or above, so a tenant
+  /// with no plan tapping it would only ever see the same upgrade prompt this
+  /// replaces it with directly. Showing the destination instead of a tab that
+  /// leads to a locked screen is what "the plans page in the navbar" means
+  /// for someone who has not subscribed yet - the tab count stays at four
+  /// either way.
+  final bool needsPlan;
+
   static const _labels = ['Home', 'Reviews', 'Visibility', 'Profile'];
   static const _icons = [
     Icons.home_rounded,
@@ -270,11 +281,26 @@ class NeuBottomNav extends StatelessWidget {
     Icons.trending_up_rounded,
     Icons.store_rounded,
   ];
+  static const _planLabels = ['Home', 'Reviews', 'Plans', 'Profile'];
+  static const _planIcons = [
+    Icons.home_rounded,
+    Icons.star_rounded,
+    Icons.workspace_premium_rounded,
+    Icons.store_rounded,
+  ];
 
-  const NeuBottomNav({super.key, required this.currentIndex, required this.onTap});
+  const NeuBottomNav({
+    super.key,
+    required this.currentIndex,
+    required this.onTap,
+    this.needsPlan = false,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final labels = needsPlan ? _planLabels : _labels;
+    final icons = needsPlan ? _planIcons : _icons;
+
     return Container(
       decoration: const BoxDecoration(gradient: AppGradients.shell),
       child: SafeArea(
@@ -304,14 +330,14 @@ class NeuBottomNav extends StatelessWidget {
                                 : null,
                           ),
                           child: Icon(
-                            _icons[i],
+                            icons[i],
                             size: 21,
                             color: active ? Colors.white : AppColors.onShellMuted,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          _labels[i],
+                          labels[i],
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: active ? FontWeight.w800 : FontWeight.w600,

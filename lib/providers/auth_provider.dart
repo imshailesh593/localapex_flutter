@@ -15,6 +15,15 @@ class AuthProvider extends ChangeNotifier {
   String get userInitial => (userName.isNotEmpty ? userName[0] : 'U').toUpperCase();
   String get tenantName => _tenant?['business_name'] ?? 'Your Business';
   String get planType => _tenant?['plan_type'] ?? 'free';
+
+  /// True for a new signup that has never subscribed.
+  ///
+  /// The free tier grants nothing - no managed location, no review funnel, no
+  /// insights - so a tenant sitting on it is not "on a small plan", they have
+  /// not actually started yet. Everything gated behind this exists to make
+  /// that visible rather than leaving them looking at an empty dashboard with
+  /// no indication why.
+  bool get needsPlan => planType == 'free';
   String get userEmail => _user?['email'] ?? '';
 
   Future<void> init() async {

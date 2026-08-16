@@ -87,6 +87,12 @@ class AppProvider extends ChangeNotifier {
     return id == null ? null : _overview[id] as Map<String, dynamic>?;
   }
 
+  /// Visibility figures for one specific business, regardless of which is
+  /// currently in focus - what a screen showing every managed business at
+  /// once needs, without firing a separate request per business.
+  Map<String, dynamic>? overviewFor(String locationId) =>
+      _overview[locationId] as Map<String, dynamic>?;
+
   /// Where this business comes up in local results, or null when nothing is
   /// tracking it. Null and "ranked badly" are different answers, and an owner
   /// shown a confident "#0" would rightly stop trusting the rest of the screen.

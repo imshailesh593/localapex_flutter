@@ -12,10 +12,12 @@ import 'citations_screen.dart';
 import 'qa_screen.dart';
 import 'reviews_screen.dart';
 import 'rankings_screen.dart';
+import 'plan_screen.dart';
 import 'profile_screen.dart';
 import 'connect_gbp_screen.dart';
 import 'keywords_screen.dart';
 import 'manage_businesses_screen.dart';
+import '../widgets/business_switcher.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -115,16 +117,24 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final needsPlan = context.watch<AuthProvider>().needsPlan;
     final screens = [
       _DashboardTab(onTabSwitch: _switchTab),
       const ReviewsScreen(),
-      const RankingsScreen(),
+      // Visibility needs Growth or above, so a tenant with no plan tapping it
+      // would only ever see that same upgrade prompt. Showing Plans directly
+      // in its place is the destination, not another step in front of it.
+      needsPlan ? const PlanScreen(embedded: true) : const RankingsScreen(),
       const ProfileScreen(),
     ];
     return NeuScaffold(
       scrollable: false,
       body: IndexedStack(index: _tab, children: screens),
-      bottomNav: NeuBottomNav(currentIndex: _tab, onTap: (i) => setState(() => _tab = i)),
+      bottomNav: NeuBottomNav(
+        currentIndex: _tab,
+        onTap: (i) => setState(() => _tab = i),
+        needsPlan: needsPlan,
+      ),
     );
   }
 }
@@ -178,6 +188,54 @@ class _AttentionCard extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(action,
                         style: const TextStyle(
+                            fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.accent)),
+                  ],
+                ),
+              ),
+              const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textHint),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The nudge to actually subscribe, for an account still on the free tier.
+///
+/// Violet rather than _AttentionCard's neutral tint, on purpose: this is not
+/// a task waiting on the owner the way an unread review is, it is the reason
+/// nothing else on the dashboard has anything in it yet.
+class _UpgradeBanner extends StatelessWidget {
+  const _UpgradeBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: GestureDetector(
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PlanScreen())),
+        child: NeuCard(
+          padding: const EdgeInsets.all(15),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: const BoxDecoration(gradient: AppGradients.violet, shape: BoxShape.circle),
+                child: const Icon(Icons.workspace_premium_rounded, size: 18, color: Colors.white),
+              ),
+              const SizedBox(width: 13),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Choose a plan to get started',
+                        style: TextStyle(
+                            fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textDark, height: 1.3)),
+                    SizedBox(height: 2),
+                    Text('Connect Google, track reviews and see how you rank locally',
+                        style: TextStyle(
                             fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.accent)),
                   ],
                 ),
@@ -462,7 +520,7 @@ class _DashboardTab extends StatelessWidget {
 
                   // Which business everything below reports on.
                   GestureDetector(
-                    onTap: () => _showBusinessSwitcher(context, app),
+                    onTap: () => showBusinessSwitcher(context, app),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                       decoration: BoxDecoration(
@@ -541,6 +599,12 @@ class _DashboardTab extends StatelessWidget {
                 ],
               ),
             ),
+
+            // The first thing a new signup should see. The free tier grants
+            // nothing at all - no managed location, no funnel, no insights -
+            // so everything below this would otherwise be an unexplained
+            // empty dashboard rather than a reason to subscribe.
+            if (auth.needsPlan) const _UpgradeBanner(),
 
             // What needs the owner, before anything else.
             if (unread > 0)
@@ -745,96 +809,6 @@ class _DashboardTab extends StatelessWidget {
               style: const TextStyle(
                   fontSize: 10.5, fontWeight: FontWeight.w700, color: AppColors.textMuted)),
         ]),
-      ),
-    );
-  }
-
-  /// Switches which business the dashboard reports on.
-  ///
-  /// Only managed businesses appear: an owner cannot focus a location their
-  /// plan does not cover, and offering it then refusing would be worse than
-  /// not offering it. The way to change that set is the screen below.
-  void _showBusinessSwitcher(BuildContext context, AppProvider app) {
-    final managed = app.managedLocations;
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AppColors.base,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 14),
-            Container(
-              width: 38, height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.shadowDark,
-                borderRadius: BorderRadius.circular(3),
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 16, 20, 10),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text('Show data for',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textDark)),
-              ),
-            ),
-            Flexible(
-              child: ListView.builder(
-                shrinkWrap: true,
-                itemCount: managed.length,
-                itemBuilder: (_, i) {
-                  final loc = managed[i];
-                  final active = loc['id'] == app.selectedLocation?['id'];
-                  return ListTile(
-                    dense: true,
-                    leading: Icon(
-                      active ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                      size: 19,
-                      color: active ? AppColors.accent : AppColors.textHint,
-                    ),
-                    title: Text(
-                      '${loc['store_name'] ?? 'Business'}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                        color: AppColors.textMid,
-                      ),
-                    ),
-                    subtitle: loc['city'] != null
-                        ? Text('${loc['city']}',
-                            style: const TextStyle(
-                                fontSize: 11, color: AppColors.textFaint, fontWeight: FontWeight.w500))
-                        : null,
-                    onTap: () {
-                      app.selectLocation(loc['id'] as String);
-                      Navigator.pop(sheetContext);
-                    },
-                  );
-                },
-              ),
-            ),
-            const Divider(height: 20),
-            ListTile(
-              dense: true,
-              leading: const Icon(Icons.tune_rounded, size: 19, color: AppColors.textMuted),
-              title: const Text('Manage businesses',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textMuted)),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const ManageBusinessesScreen()));
-              },
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
       ),
     );
   }

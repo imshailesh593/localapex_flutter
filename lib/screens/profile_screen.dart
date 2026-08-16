@@ -46,6 +46,90 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (mounted) setState(() => _loading = false);
   }
 
+  Future<void> _confirmSignOut(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.base,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Sign out?',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+        content: const Text(
+          'You can sign back in any time with the same phone number or Google account.',
+          style: TextStyle(fontSize: 13, color: AppColors.textMuted, height: 1.5, fontWeight: FontWeight.w500),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel', style: TextStyle(color: AppColors.textMuted)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Sign out', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.red)),
+          ),
+        ],
+      ),
+    );
+    // The root widget watches AuthProvider.isLoggedIn and swaps to the splash
+    // flow itself once logout() clears it - nothing to navigate to by hand.
+    if (ok == true && context.mounted) context.read<AuthProvider>().logout();
+  }
+
+  Future<void> _showChangePassword(BuildContext context) async {
+    final currentCtrl = TextEditingController();
+    final nextCtrl = TextEditingController();
+    String? error;
+    bool saving = false;
+
+    await showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.base,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) => Padding(
+          padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(sheetContext).viewInsets.bottom + 24),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Change password',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+            const SizedBox(height: 16),
+            const FieldLabel('CURRENT PASSWORD'),
+            NeuTextField(hint: 'current password', controller: currentCtrl, obscure: true),
+            const SizedBox(height: 12),
+            const FieldLabel('NEW PASSWORD'),
+            NeuTextField(hint: 'at least 6 characters', controller: nextCtrl, obscure: true),
+            if (error != null) ...[
+              const SizedBox(height: 10),
+              Text(error!, style: const TextStyle(fontSize: 12, color: AppColors.red, fontWeight: FontWeight.w600)),
+            ],
+            const SizedBox(height: 18),
+            NeuButton(
+              label: saving ? 'Saving…' : 'Update password',
+              loading: saving,
+              onTap: saving
+                  ? null
+                  : () async {
+                      if (nextCtrl.text.trim().length < 6) {
+                        setSheetState(() => error = 'New password must be at least 6 characters.');
+                        return;
+                      }
+                      setSheetState(() { saving = true; error = null; });
+                      try {
+                        await ApiService.changePassword(currentCtrl.text, nextCtrl.text.trim());
+                        if (sheetContext.mounted) Navigator.pop(sheetContext);
+                      } on ApiException catch (e) {
+                        setSheetState(() { saving = false; error = e.message; });
+                      } catch (e) {
+                        setSheetState(() { saving = false; error = e.toString().replaceAll('Exception: ', ''); });
+                      }
+                    },
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
@@ -56,8 +140,79 @@ class _ProfileScreenState extends State<ProfileScreen> {
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Business profile', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+        const Text('Profile', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.textDark)),
         const SizedBox(height: 13),
+
+        // Who is signed in, not what business they run - the rest of this
+        // screen was entirely about the business, with no name, email or way
+        // to sign out anywhere on it. That lived only in a header avatar on a
+        // different tab.
+        const Text('ACCOUNT', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textMuted, letterSpacing: 0.04)),
+        const SizedBox(height: 10),
+        NeuCard(
+          padding: const EdgeInsets.all(16),
+          child: Row(children: [
+            Container(
+              width: 46, height: 46,
+              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: AppGradients.violet),
+              child: Center(
+                child: Text(auth.userInitial,
+                    style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.white, fontSize: 18)),
+              ),
+            ),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(auth.userName,
+                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+                if (auth.userEmail.isNotEmpty)
+                  Text(auth.userEmail,
+                      maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
+              ]),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 10),
+        GestureDetector(
+          onTap: () => _showChangePassword(context),
+          child: NeuCard(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+            borderRadius: 16, blurRadius: 11, offset: 5,
+            child: Row(children: [
+              NeuCard(padding: const EdgeInsets.all(10), borderRadius: 11, blurRadius: 6, offset: 3,
+                  child: const Icon(Icons.lock_outline_rounded, size: 14, color: AppColors.accent)),
+              const SizedBox(width: 11),
+              const Expanded(
+                child: Text('Change password',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.textMid)),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.textHint),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 10),
+        GestureDetector(
+          onTap: () => _confirmSignOut(context),
+          child: NeuCard(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+            borderRadius: 16, blurRadius: 11, offset: 5,
+            child: Row(children: [
+              NeuCard(padding: const EdgeInsets.all(10), borderRadius: 11, blurRadius: 6, offset: 3,
+                  child: const Icon(Icons.logout_rounded, size: 14, color: AppColors.red)),
+              const SizedBox(width: 11),
+              const Expanded(
+                child: Text('Sign out',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.red)),
+              ),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 20),
+
+        const Text('BUSINESS PROFILE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textMuted, letterSpacing: 0.04)),
+        const SizedBox(height: 10),
 
         // Plan badge
         Row(children: [

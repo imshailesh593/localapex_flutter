@@ -59,9 +59,26 @@ class ApiService {
   static void Function()? onUnauthorized;
 
   static Future<Map<String, dynamic>> _decode(http.Response r) async {
+    // A 204, or any 2xx with a body of literal `null`, decodes to Dart null -
+    // `null as Map<String, dynamic>` throws, so a genuinely successful call
+    // with nothing to return (change-password included) would otherwise
+    // surface to the caller as a crash instead of the success it actually
+    // was. Empty responses only ever come back on success; an error always
+    // carries a detail body, so this cannot mask a real failure.
+    if (r.body.isEmpty || r.body == 'null') return {};
+
     final body = jsonDecode(r.body);
     if (r.statusCode >= 400) {
-      final msg = (body is Map) ? (body['message'] ?? body['error'] ?? 'Error ${r.statusCode}') : 'Error ${r.statusCode}';
+      // 'detail' first: every handwritten error response in this API uses
+      // that key ("Your plan covers 1 location...", "already set and cannot
+      // be swapped..."), and this was checking 'message'/'error' instead -
+      // neither of which those responses ever set - so every failure in the
+      // app surfaced as a bare "Error 422" no matter how specific the backend
+      // had actually been. 'message' stays as a fallback for Laravel's own
+      // validation-exception shape, which does use that key.
+      final msg = (body is Map)
+          ? (body['detail'] ?? body['message'] ?? body['error'] ?? 'Error ${r.statusCode}')
+          : 'Error ${r.statusCode}';
       if (r.statusCode == 401) {
         onUnauthorized?.call();
         throw ApiException('Your session has expired. Please sign in again.', 401);
@@ -119,6 +136,14 @@ class ApiService {
       body: jsonEncode({'name': name, 'email': email, 'password': password}),
     ).timeout(_timeout);
     return _decode(r);
+  }
+
+  /// Errors propagate so the caller can show the real reason - wrong current
+  /// password is a 401 with its own detail text, distinct from a network
+  /// failure, and collapsing both to "could not change password" would send
+  /// someone re-typing a password that was never the problem.
+  static Future<void> changePassword(String current, String next) async {
+    await post('/auth/change-password', {'current_password': current, 'new_password': next});
   }
 
   /// Swaps a Firebase ID token for a LocalApex JWT. The backend creates the
@@ -239,8 +264,17 @@ class ApiService {
 
   // ── Competitors ────────────────────────────────────────────────────────────
 
-  static Future<List<dynamic>> getCompetitors() async {
-    final r = await get('/competitors');
+  /// Competitors for one business, or every competitor on the account when
+  /// [locationId] is left out.
+  ///
+  /// A competing dentist three towns over from a business that only has one
+  /// location is not a competitor at all - "who is nearby" only means
+  /// anything relative to a specific address, so a leaderboard that never
+  /// passed this scored every business the account owns against a leaderboard
+  /// built for whichever one happened to import first.
+  static Future<List<dynamic>> getCompetitors({String? locationId}) async {
+    final q = locationId != null ? '?location_id=$locationId' : '';
+    final r = await get('/competitors$q');
     return r['data'] as List? ?? [];
   }
 
