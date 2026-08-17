@@ -271,7 +271,17 @@ class _ReviewCardState extends State<_ReviewCard> {
     try {
       final result = await ApiService.generateReply(r['id']);
       _ctrl.text = result['response'] ?? '';
-    } catch (_) {}
+      // Otherwise a successful draft lands in a TextField the collapsed
+      // card never shows - AI looks like it did nothing even when it worked.
+      if (mounted) setState(() => _replyOpen = true);
+    } catch (e) {
+      // Most commonly a 402: this tenant's plan does not include AI
+      // replies. That message is already written for a customer to read
+      // ("Upgrade to Growth to use it"), so show it rather than dropping it.
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    }
     if (mounted) setState(() => _generating = false);
   }
 
@@ -282,7 +292,13 @@ class _ReviewCardState extends State<_ReviewCard> {
       await ApiService.sendReply(r['id'], _ctrl.text);
       widget.onReply();
       if (mounted) setState(() => _replyOpen = false);
-    } catch (_) {}
+    } catch (e) {
+      // A silently failed send read as a successful one - the box would
+      // just sit there with nothing telling the owner Google rejected it.
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    }
     if (mounted) setState(() => _sending = false);
   }
 
