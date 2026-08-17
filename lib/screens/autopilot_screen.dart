@@ -27,9 +27,11 @@ class AutopilotScreen extends StatefulWidget {
 class _AutopilotScreenState extends State<AutopilotScreen> {
   Map<String, dynamic>? _config;
   List<dynamic> _logs = [];
+  List<dynamic> _suggestions = [];
 
   bool _loading = true;
   bool _running = false;
+  final Set<String> _actingOn = {};
   String? _loadedFor;
   late final AppProvider _app;
 
@@ -63,7 +65,7 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
     _loadedFor = locationId;
 
     if (locationId == null) {
-      if (mounted) setState(() { _config = null; _logs = []; _loading = false; });
+      if (mounted) setState(() { _config = null; _logs = []; _suggestions = []; _loading = false; });
       return;
     }
 
@@ -73,9 +75,19 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
         ApiService.getAutopilot(locationId),
         ApiService.getAutopilotLogs(locationId),
       ]);
+
+      // Kept out of the Future.wait above on purpose: a hiccup fetching
+      // suggestions should not blank out the config and activity log that
+      // did load fine - it just means nothing to approve shows up yet.
+      List<dynamic> suggestions = [];
+      try {
+        suggestions = await ApiService.getAutopilotSuggestions(locationId);
+      } catch (_) {}
+
       if (mounted && _loadedFor == locationId) setState(() {
         _config = results[0] as Map<String, dynamic>;
         _logs = results[1] as List;
+        _suggestions = suggestions;
         _loading = false;
       });
     } catch (e) {
@@ -111,6 +123,36 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
       _toast(e.toString());
     } finally {
       if (mounted) setState(() => _running = false);
+    }
+  }
+
+  Future<void> _approve(String id) async {
+    final locationId = context.read<AppProvider>().selectedLocation?['id'] as String?;
+    if (locationId == null) return;
+    setState(() => _actingOn.add(id));
+    try {
+      final r = await ApiService.approveAutopilotSuggestion(locationId, id);
+      final queued = r['queued'] as int?;
+      _toast(queued != null ? 'Queued $queued review request${queued == 1 ? '' : 's'}.' : 'Approved and posted.');
+      await _load();
+    } catch (e) {
+      _toast(e is ApiException ? e.message : e.toString());
+    } finally {
+      if (mounted) setState(() => _actingOn.remove(id));
+    }
+  }
+
+  Future<void> _reject(String id) async {
+    final locationId = context.read<AppProvider>().selectedLocation?['id'] as String?;
+    if (locationId == null) return;
+    setState(() => _actingOn.add(id));
+    try {
+      await ApiService.rejectAutopilotSuggestion(locationId, id);
+      await _load();
+    } catch (e) {
+      _toast(e is ApiException ? e.message : e.toString());
+    } finally {
+      if (mounted) setState(() => _actingOn.remove(id));
     }
   }
 
@@ -163,6 +205,10 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
               const GbpPendingBanner(feature: 'Autopilot')
             else ...[
               _statusCard(),
+              if (_suggestions.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                _suggestionsSection(),
+              ],
               const SizedBox(height: 18),
               _controls(),
               const SizedBox(height: 18),
@@ -231,6 +277,82 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
     );
   }
 
+  static const _suggestionMeta = {
+    'review_reply': (Icons.reply_rounded, 'Review reply'),
+    'post': (Icons.article_rounded, 'Profile post'),
+    'qa_answer': (Icons.help_rounded, 'Q&A answer'),
+    'review_push': (Icons.trending_up_rounded, 'Review push'),
+  };
+
+  Widget _suggestionsSection() {
+    return NeuCard(
+      padding: const EdgeInsets.all(18),
+      borderRadius: 20,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            const Icon(Icons.pending_actions_rounded, size: 17, color: AppColors.accent),
+            const SizedBox(width: 8),
+            Text('Waiting for your approval (${_suggestions.length})',
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+          ]),
+          const SizedBox(height: 14),
+          ..._suggestions.map((raw) {
+            final s = raw as Map<String, dynamic>;
+            final id = s['id'] as String;
+            final busy = _actingOn.contains(id);
+            final (icon, label) = _suggestionMeta[s['type']] ?? (Icons.auto_awesome_rounded, 'Suggestion');
+            final content = s['content'] as String?;
+
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: NeuInset(
+                borderRadius: 16,
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      Icon(icon, size: 15, color: AppColors.textMuted),
+                      const SizedBox(width: 7),
+                      Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.textMuted)),
+                    ]),
+                    const SizedBox(height: 6),
+                    Text('${s['summary'] ?? ''}',
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textDark, height: 1.35)),
+                    if (content != null && content.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text('"$content"',
+                          style: const TextStyle(fontSize: 12, color: AppColors.textSub, fontWeight: FontWeight.w500, height: 1.4, fontStyle: FontStyle.italic)),
+                    ],
+                    const SizedBox(height: 12),
+                    Row(children: [
+                      Expanded(
+                        child: NeuButtonSecondary(
+                          label: 'Reject',
+                          onTap: busy ? null : () => _reject(id),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: NeuButton(
+                          label: busy ? '…' : 'Approve',
+                          loading: busy,
+                          onTap: busy ? null : () => _approve(id),
+                        ),
+                      ),
+                    ]),
+                  ],
+                ),
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
   Widget _controls() {
     return NeuCard(
       padding: const EdgeInsets.all(18),
@@ -251,6 +373,16 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
               'Replies to questions asked on your Google listing.'),
           _switchRow('Watch for profile gaps', 'profile_monitor',
               'Flags missing hours, phone, website or category.'),
+          const SizedBox(height: 6),
+          const Divider(height: 1, color: AppColors.border),
+          const SizedBox(height: 6),
+          const Text('BEFORE IT GOES LIVE',
+              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppColors.textFaint, letterSpacing: 0.04)),
+          const SizedBox(height: 6),
+          _switchRow('Require my approval', 'require_approval',
+              'Draft replies, posts and answers for you to approve, instead of publishing them straight to Google.'),
+          _switchRow('Alert on competitor gap', 'competitor_gap_alerts',
+              'Suggest a review-request push when a tracked competitor pulls meaningfully ahead.'),
         ],
       ),
     );

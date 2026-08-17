@@ -483,6 +483,18 @@ class ApiService {
   static Future<Map<String, dynamic>> runAutopilotNow(String locationId) =>
       post('/gbp/locations/$locationId/autopilot/run');
 
+  /// Drafted actions waiting for approval - pending by default.
+  static Future<List<dynamic>> getAutopilotSuggestions(String locationId, {String status = 'pending'}) async {
+    final r = await get('/gbp/locations/$locationId/autopilot/suggestions?status=$status');
+    return r['data'] as List? ?? [];
+  }
+
+  static Future<Map<String, dynamic>> approveAutopilotSuggestion(String locationId, String id) =>
+      post('/gbp/locations/$locationId/autopilot/suggestions/$id/approve');
+
+  static Future<Map<String, dynamic>> rejectAutopilotSuggestion(String locationId, String id) =>
+      post('/gbp/locations/$locationId/autopilot/suggestions/$id/reject');
+
   // ── Citations ──────────────────────────────────────────────────────────────
 
   static Future<List<dynamic>> getCitations({String? locationId}) async {
