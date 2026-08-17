@@ -1,8 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
+import '../widgets/business_switcher.dart';
+import '../widgets/review_link_sheet.dart';
+import '../providers/app_provider.dart';
 import '../services/api_service.dart';
 
+/// Reviews for one business.
+///
+/// Read every review and every rating on the account with no location filter
+/// at all, so a shop with a 2.1 average sat in the same list as one at 4.8,
+/// both shown under whichever total the tenant-wide query happened to add up
+/// to. Now follows the same selected business the rest of the app reports on.
 class ReviewsScreen extends StatefulWidget {
   const ReviewsScreen({super.key});
   @override
@@ -14,27 +24,53 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
   Map<String, dynamic>? _stats;
   bool _loading = true;
   String _filter = 'all';
+  String? _loadedFor;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    context.read<AppProvider>().addListener(_onAppChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadIfNeeded());
+  }
+
+  @override
+  void dispose() {
+    context.read<AppProvider>().removeListener(_onAppChanged);
+    super.dispose();
+  }
+
+  void _onAppChanged() => _loadIfNeeded();
+
+  void _loadIfNeeded() {
+    final id = context.read<AppProvider>().selectedLocation?['id'] as String?;
+    if (id != _loadedFor) _load();
   }
 
   Future<void> _load() async {
+    final id = context.read<AppProvider>().selectedLocation?['id'] as String?;
+    _loadedFor = id;
+
+    // No business selected means nothing to load - the alternative is
+    // falling back to every review on the account, which is the exact
+    // tenant-wide blending this screen was fixed to stop doing.
+    if (id == null) {
+      setState(() { _reviews = []; _stats = null; _loading = false; });
+      return;
+    }
+
     setState(() => _loading = true);
     try {
       final results = await Future.wait([
-        ApiService.getReviews(),
-        ApiService.getReviewStats(),
+        ApiService.getReviews(locationId: id),
+        ApiService.getReviewStats(locationId: id),
       ]);
-      if (mounted) setState(() {
+      if (mounted && _loadedFor == id) setState(() {
         _reviews = results[0] as List;
         _stats = results[1] as Map<String, dynamic>;
         _loading = false;
       });
     } catch (_) {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && _loadedFor == id) setState(() => _loading = false);
     }
   }
 
@@ -45,6 +81,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final app = context.watch<AppProvider>();
     final avg = ((_stats?['avg_rating'] ?? 0.0) as num).toStringAsFixed(1);
     final total = _stats?['total'] ?? 0;
 
@@ -59,7 +96,29 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text('Reviews', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.textDark)),
-            const SizedBox(height: 13),
+            const SizedBox(height: 12),
+
+            BusinessSwitcherChip(app: app),
+
+            if (app.selectedLocation == null) ...[
+              NeuCard(
+                padding: const EdgeInsets.all(24), borderRadius: 20,
+                child: Column(children: [
+                  const Icon(Icons.storefront_rounded, size: 34, color: AppColors.textHint),
+                  const SizedBox(height: 10),
+                  const Text('Choose a business first',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+                  const SizedBox(height: 5),
+                  const Text(
+                    'Reviews are per business - select one to see what customers are saying.',
+                    style: TextStyle(fontSize: 12.5, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.45),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 18),
+                  NeuButton(label: 'Choose a business', onTap: () => showBusinessSwitcher(context, app)),
+                ]),
+              ),
+            ] else ...[
 
             // Rating summary
             NeuCard(
@@ -109,6 +168,32 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                 ),
               ]),
             ),
+            const SizedBox(height: 12),
+
+            if (app.selectedLocation?['funnel_slug'] != null)
+              GestureDetector(
+                onTap: () => showReviewLinkSheet(
+                  context,
+                  slug: app.selectedLocation!['funnel_slug'] as String,
+                  storeName: (app.selectedLocation!['store_name'] as String?) ?? 'Your business',
+                ),
+                child: NeuCard(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                  borderRadius: 16,
+                  child: Row(children: [
+                    Container(
+                      width: 32, height: 32,
+                      decoration: BoxDecoration(color: AppColors.accentWash, borderRadius: BorderRadius.circular(10)),
+                      child: const Icon(Icons.qr_code_rounded, size: 17, color: AppColors.accent),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Text('Get review link & QR', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+                    ),
+                    const Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.textHint),
+                  ]),
+                ),
+              ),
             const SizedBox(height: 13),
 
             // Sentiment filter chips
@@ -151,6 +236,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                 padding: const EdgeInsets.only(bottom: 11),
                 child: _ReviewCard(review: r, onReply: _load),
               )),
+            ],
           ],
         ),
       ),
