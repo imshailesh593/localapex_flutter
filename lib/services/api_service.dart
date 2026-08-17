@@ -514,14 +514,6 @@ class ApiService {
 
   // ── Reports ────────────────────────────────────────────────────────────────
 
-  /// One row per location: reviews, rating and citation health - the table on
-  /// the web's Reports page. Unrelated to getOverviewReport() above, which
-  /// feeds the dashboard's own insight tiles from a different endpoint.
-  static Future<List<dynamic>> getReportsOverview() async {
-    final r = await get('/reports/overview');
-    return r['data'] as List? ?? [];
-  }
-
   static Future<Map<String, dynamic>> getLocationReport(String locationId) =>
       get('/reports/location/$locationId');
 
