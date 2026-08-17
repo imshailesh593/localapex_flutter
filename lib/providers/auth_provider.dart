@@ -26,6 +26,28 @@ class AuthProvider extends ChangeNotifier {
   bool get needsPlan => planType == 'free';
   String get userEmail => _user?['email'] ?? '';
 
+  /// Null for a plan with no fixed term - Enterprise is quote-only, and a
+  /// trial or comped account may carry no end date at all. Absence here is
+  /// not a loading state; the UI must not read a missing date as "expiring
+  /// soon".
+  DateTime? get planValidUntil {
+    final raw = _tenant?['plan_valid_until'] as String?;
+    if (raw == null) return null;
+    return DateTime.tryParse(raw);
+  }
+
+  /// Negative once the term has passed. Whole days, so "renews tomorrow"
+  /// does not flicker to "today" and back as the clock ticks past midnight
+  /// mid-session.
+  int? get planDaysRemaining {
+    final until = planValidUntil;
+    if (until == null) return null;
+    final today = DateTime.now();
+    final untilDate = DateTime(until.year, until.month, until.day);
+    final todayDate = DateTime(today.year, today.month, today.day);
+    return untilDate.difference(todayDate).inDays;
+  }
+
   Future<void> init() async {
     // Tokens last an hour, so an app left open overnight wakes up rejected.
     // Signing out on the first 401 sends the user to the login screen instead

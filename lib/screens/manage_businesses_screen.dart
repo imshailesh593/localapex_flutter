@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/app_provider.dart';
+import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
+import 'connect_gbp_screen.dart';
 
 /// Chooses which businesses the plan covers.
 ///
@@ -78,6 +80,109 @@ class _ManageBusinessesScreenState extends State<ManageBusinessesScreen> {
       _error = err;
     });
     if (err == null) Navigator.pop(context);
+  }
+
+  /// Editing one business's own details: phone, website, and whether it is
+  /// connected to Google.
+  ///
+  /// Used to live on the Profile tab, tied to whichever business happened to
+  /// be in the first of two tabs there - a business a customer owns and has
+  /// not even chosen to manage yet still deserves a correct phone number.
+  /// Belongs here instead, next to the list every business already appears
+  /// in.
+  Future<void> _showEditDetails(BuildContext context, Map<String, dynamic> loc) async {
+    final phoneCtrl = TextEditingController(text: loc['phone'] as String? ?? '');
+    final websiteCtrl = TextEditingController(text: loc['website'] as String? ?? '');
+    bool saving = false;
+    String? error;
+
+    await showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.base,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) => Padding(
+          padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(sheetContext).viewInsets.bottom + 24),
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${loc['store_name'] ?? 'Business'}',
+                  maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+              const SizedBox(height: 16),
+
+              _napField('ADDRESS', (loc['address'] as String?) ?? '—'),
+              const SizedBox(height: 12),
+              FieldLabel('PHONE'),
+              NeuTextField(hint: 'phone', controller: phoneCtrl, keyboardType: TextInputType.phone),
+              const SizedBox(height: 12),
+              const FieldLabel('WEBSITE'),
+              NeuTextField(hint: 'website', controller: websiteCtrl, keyboardType: TextInputType.url),
+              const SizedBox(height: 14),
+
+              GestureDetector(
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => const ConnectGBPScreen()));
+                },
+                child: NeuInset(
+                  borderRadius: 14,
+                  child: Row(children: [
+                    Icon(Icons.link_rounded, size: 15,
+                        color: loc['gbp_location_id'] != null ? AppColors.green : AppColors.textFaint),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        loc['gbp_location_id'] != null ? 'Connected to Google · synced' : 'Not connected to Google · tap to connect',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700,
+                            color: loc['gbp_location_id'] != null ? AppColors.green : AppColors.textMuted),
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textHint),
+                  ]),
+                ),
+              ),
+
+              if (error != null) ...[
+                const SizedBox(height: 10),
+                Text(error!, style: const TextStyle(fontSize: 12, color: AppColors.red, fontWeight: FontWeight.w600)),
+              ],
+              const SizedBox(height: 18),
+              NeuButton(
+                label: saving ? 'Saving…' : 'Save changes',
+                loading: saving,
+                onTap: saving
+                    ? null
+                    : () async {
+                        setSheetState(() { saving = true; error = null; });
+                        try {
+                          await ApiService.patch('/locations/${loc['id']}', {
+                            'phone': phoneCtrl.text.trim(),
+                            'website': websiteCtrl.text.trim(),
+                          });
+                          if (context.mounted) await context.read<AppProvider>().refresh();
+                          if (sheetContext.mounted) Navigator.pop(sheetContext);
+                        } catch (e) {
+                          setSheetState(() { saving = false; error = e.toString().replaceAll('Exception: ', ''); });
+                        }
+                      },
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _napField(String label, String value) {
+    return NeuInset(
+      borderRadius: 14, padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: AppColors.textHint)),
+        const SizedBox(height: 2),
+        Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textMid)),
+      ]),
+    );
   }
 
   @override
@@ -231,6 +336,18 @@ class _ManageBusinessesScreenState extends State<ManageBusinessesScreen> {
                                         fontSize: 10,
                                         fontWeight: FontWeight.w800,
                                         color: AppColors.green)),
+                              const SizedBox(width: 6),
+                              // Its own tap target, nested inside the row's -
+                              // Flutter resolves a tap on this to the inner
+                              // detector, so editing details never also
+                              // toggles the row's selection.
+                              GestureDetector(
+                                onTap: () => _showEditDetails(context, Map<String, dynamic>.from(loc)),
+                                child: const Padding(
+                                  padding: EdgeInsets.all(4),
+                                  child: Icon(Icons.edit_outlined, size: 16, color: AppColors.textHint),
+                                ),
+                              ),
                             ],
                           ),
                         ),

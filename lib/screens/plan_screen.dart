@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/app_provider.dart';
+import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/wire.dart';
 import '../widgets/neu_widgets.dart';
+import '../widgets/plan_pill.dart';
 import 'payment_screen.dart';
 
 /// The plan ladder.
@@ -102,6 +104,7 @@ class _PlanScreenState extends State<PlanScreen> {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppProvider>();
+    final auth = context.watch<AuthProvider>();
     final currentPlan = app.planName;
     final sel = _selected;
 
@@ -184,6 +187,16 @@ class _PlanScreenState extends State<PlanScreen> {
             ),
           ),
           const SizedBox(height: 18),
+
+          if (currentPlan.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 22),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: PlanPill(planType: currentPlan, daysRemaining: auth.planDaysRemaining),
+              ),
+            ),
+          if (currentPlan.isNotEmpty) const SizedBox(height: 10),
 
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 22),
