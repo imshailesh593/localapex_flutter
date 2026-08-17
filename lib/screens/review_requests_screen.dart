@@ -280,9 +280,20 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
         return;
       }
 
-      final r = await ApiService.saveContacts(picked, source: 'device');
-      final saved = asInt(r['saved']);
-      final updated = asInt(r['updated']);
+      // The API caps one request at 500 rows. A single mobile contact list
+      // is one number per phone AND per landline, so a phone with a few
+      // hundred saved contacts already clears that on its own - sending it
+      // all in one request failed the import outright on every device with
+      // a real address book, on both platforms identically, since this cap
+      // has nothing to do with either one.
+      const chunkSize = 500;
+      var saved = 0, updated = 0;
+      for (var i = 0; i < picked.length; i += chunkSize) {
+        final batch = picked.sublist(i, i + chunkSize > picked.length ? picked.length : i + chunkSize);
+        final r = await ApiService.saveContacts(batch, source: 'device');
+        saved += asInt(r['saved']);
+        updated += asInt(r['updated']);
+      }
       _toast('$saved saved${updated > 0 ? ', $updated updated' : ''}');
       await _loadContacts();
     } catch (e) {
