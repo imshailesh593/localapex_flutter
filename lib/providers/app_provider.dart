@@ -63,13 +63,16 @@ class AppProvider extends ChangeNotifier {
   void selectLocation(String? id) {
     if (_selectedLocationId == id) return;
     _selectedLocationId = id;
-    // Insights belong to one listing, so switching business invalidates them.
-    // Clearing before the refetch stops the previous shop's numbers sitting
-    // under the new shop's name while the request is in flight.
+    // Insights and the audit score belong to one listing, so switching
+    // business invalidates them. Clearing before the refetch stops the
+    // previous shop's numbers sitting under the new shop's name while the
+    // request is in flight.
     _insights = null;
     _keywords = null;
+    _audit = null;
     notifyListeners();
     loadInsights();
+    loadAudit();
   }
 
   Map<String, dynamic>? _insights;
@@ -141,7 +144,26 @@ class AppProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  dynamic get primaryLocation => _locations.isNotEmpty ? _locations.first : null;
+  Map<String, dynamic>? _audit;
+  Map<String, dynamic>? get audit => _audit;
+
+  /// How complete and healthy the selected listing looks to Google - the
+  /// same score BusinessAuditScreen shows, kept centrally so the dashboard
+  /// can surface it without a second screen-owned copy of the request.
+  Future<void> loadAudit() async {
+    final loc = selectedLocation;
+    if (loc == null) {
+      _audit = null;
+      notifyListeners();
+      return;
+    }
+    try {
+      _audit = await ApiService.getSeoAudit(loc['id'] as String);
+    } catch (_) {
+      _audit = null;
+    }
+    notifyListeners();
+  }
 
   /// Whether any location is linked to a Google listing. Nothing the product
   /// promises works until this is true, so the dashboard prompts for it.
@@ -186,8 +208,8 @@ class AppProvider extends ChangeNotifier {
     _loadingDashboard = false;
     notifyListeners();
 
-    // After the selection settles, so it fetches for the right business.
-    await loadInsights();
+    // After the selection settles, so both fetch for the right business.
+    await Future.wait([loadInsights(), loadAudit()]);
   }
 
   /// Replaces the managed set. Returns null on success, or the server's reason.

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
+import '../widgets/business_switcher.dart';
 import '../providers/app_provider.dart';
 import '../services/api_service.dart';
 
@@ -42,7 +43,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppProvider>();
-    final loc = app.primaryLocation;
+    final loc = app.selectedLocation;
     final locId = loc?['id'] as String?;
     if (locId != null && locId != _currentLocationId && !_loading) {
       _currentLocationId = locId;
@@ -101,6 +102,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
               ],
             ),
             const SizedBox(height: 14),
+
+            if (loc != null) ...[BusinessSwitcherChip(app: app), const SizedBox(height: 4)],
 
             if (loc == null) ...[
               _emptyCard('📍', 'No location found', 'Add a location from the web dashboard first.'),

@@ -6,6 +6,7 @@ import '../widgets/neu_widgets.dart';
 import '../providers/auth_provider.dart';
 import '../providers/app_provider.dart';
 import 'insights_screen.dart';
+import 'business_audit_screen.dart';
 import 'autopilot_screen.dart';
 import 'review_requests_screen.dart';
 import 'citations_screen.dart';
@@ -361,6 +362,47 @@ class _Insight extends StatelessWidget {
   }
 }
 
+/// A compact version of BusinessAuditScreen's score ring, sized for a
+/// dashboard row rather than a full page.
+class _AuditBadge extends StatelessWidget {
+  final int score;
+  final String grade;
+  const _AuditBadge({required this.score, required this.grade});
+
+  Color get _color => score >= 75
+      ? AppColors.green
+      : score >= 50
+          ? AppColors.sky
+          : score >= 30
+              ? AppColors.amber
+              : AppColors.red;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 44,
+      height: 44,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          SizedBox(
+            width: 44,
+            height: 44,
+            child: CircularProgressIndicator(
+              value: score / 100,
+              strokeWidth: 4,
+              strokeCap: StrokeCap.round,
+              backgroundColor: AppColors.surfaceSunken,
+              valueColor: AlwaysStoppedAnimation(_color),
+            ),
+          ),
+          Text(grade, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: _color, height: 1)),
+        ],
+      ),
+    );
+  }
+}
+
 class _RowDivider extends StatelessWidget {
   const _RowDivider();
 
@@ -456,6 +498,8 @@ class _DashboardTab extends StatelessWidget {
     // shops told the owner nothing actionable about any single one of them.
     final selected = app.selectedLocation;
     final insights = app.insights;
+    final audit = app.audit;
+    final auditToFix = (audit?['priority_actions'] as List?)?.length ?? 0;
 
     // Google's rating, not ours.
     //
@@ -677,6 +721,41 @@ class _DashboardTab extends StatelessWidget {
               ),
               const SizedBox(height: 12),
             ],
+
+            // How complete and healthy the listing itself looks to Google -
+            // separate from what Google's own traffic numbers say above,
+            // this is about the profile's own data: hours, photos, Q&A,
+            // NAP completeness.
+            if (audit != null)
+              GestureDetector(
+                onTap: () => Navigator.push(
+                    context, MaterialPageRoute(builder: (_) => const BusinessAuditScreen())),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: NeuCard(
+                    child: Row(children: [
+                      _AuditBadge(score: asInt(audit['score']), grade: (audit['grade'] as String?) ?? '-'),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          const Text('Business audit',
+                              style: TextStyle(
+                                  fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textDark)),
+                          const SizedBox(height: 4),
+                          Text(
+                            auditToFix > 0
+                                ? '$auditToFix thing${auditToFix == 1 ? '' : 's'} to fix on your listing'
+                                : 'Nothing left to fix on your listing',
+                            style: const TextStyle(
+                                fontSize: 12, fontWeight: FontWeight.w500, color: AppColors.textMuted),
+                          ),
+                        ]),
+                      ),
+                      const Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.textHint),
+                    ]),
+                  ),
+                ),
+              ),
 
             if (unread == 0 && routed == 0)
               Padding(
