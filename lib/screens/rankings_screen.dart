@@ -9,6 +9,19 @@ import '../services/api_service.dart';
 import '../widgets/upgrade_prompt.dart';
 import 'plan_screen.dart';
 import 'find_competitors_screen.dart';
+import 'business_audit_screen.dart';
+
+// Bayesian prior: a 5.0 from three people should not outrank a 4.8 from three
+// hundred. Few reviews pull toward the prior mean; many let the rating speak.
+// Mirrors frontend/src/lib/localRank.ts exactly - the two screens must never
+// rank the same business differently because the constants drifted apart.
+const double _priorWeight = 10;
+const double _priorMean = 3.8;
+
+double _credibilityScore(double rating, int reviews) {
+  final n = reviews.toDouble();
+  return (n / (n + _priorWeight)) * rating + (_priorWeight / (n + _priorWeight)) * _priorMean;
+}
 
 /// Where a business stands, and how it compares to what is nearby.
 ///
@@ -107,24 +120,27 @@ class _RankingsScreenState extends State<RankingsScreen> {
     final myReviews = googleCount > 0 ? googleCount : asInt(selected?['total']);
     final myName = (selected?['store_name'] as String?) ?? 'Your business';
 
-    // Build combined leaderboard: this business + its competitors, sorted by rating desc
+    // Build combined leaderboard: this business + its competitors, ranked by
+    // credibility score rather than raw rating - see _credibilityScore below.
+    // A naive sort by rating alone put a 5.0 from three reviews above a 4.3
+    // from five hundred, which is not how anyone actually reads "who's ahead"
+    // and disagreed with the same ranking on the web dashboard.
     final List<Map<String, dynamic>> board = [];
     if (myRating > 0 || myReviews > 0) {
-      board.add({'name': myName, 'rating': myRating, 'reviews': myReviews, 'isYou': true});
+      board.add({'name': myName, 'rating': myRating, 'reviews': myReviews, 'isYou': true, 'score': _credibilityScore(myRating, myReviews)});
     }
     for (final c in _competitors) {
+      final rating = asDouble(c['current_rating']);
+      final reviews = asInt(c['review_count']);
       board.add({
         'name': c['competitor_name'] ?? 'Unknown',
-        'rating': asDouble(c['current_rating']),
-        'reviews': asInt(c['review_count']),
+        'rating': rating,
+        'reviews': reviews,
         'isYou': false,
+        'score': _credibilityScore(rating, reviews),
       });
     }
-    board.sort((a, b) {
-      final rDiff = (b['rating'] as double).compareTo(a['rating'] as double);
-      if (rDiff != 0) return rDiff;
-      return (b['reviews'] as int).compareTo(a['reviews'] as int);
-    });
+    board.sort((a, b) => (b['score'] as double).compareTo(a['score'] as double));
 
     final myRank = board.indexWhere((e) => e['isYou'] == true) + 1;
 
@@ -166,6 +182,34 @@ class _RankingsScreenState extends State<RankingsScreen> {
                 ]),
               ),
             ] else ...[
+              GestureDetector(
+                onTap: () => Navigator.push(
+                    context, MaterialPageRoute(builder: (_) => const BusinessAuditScreen())),
+                child: NeuCard(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  borderRadius: 16,
+                  child: Row(children: [
+                    Container(
+                      width: 34, height: 34,
+                      decoration: BoxDecoration(color: AppColors.accentWash, borderRadius: BorderRadius.circular(10)),
+                      child: const Icon(Icons.fact_check_rounded, size: 18, color: AppColors.accent),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Business audit', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+                          Text('See what to fix to rank better', style: TextStyle(fontSize: 11, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.textHint),
+                  ]),
+                ),
+              ),
+              const SizedBox(height: 14),
+
               // Every managed business at a glance, from figures already
               // fetched for the dashboard - no extra request per business.
               // Competitors below are still scoped to one at a time: a
