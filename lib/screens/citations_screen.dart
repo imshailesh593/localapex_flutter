@@ -3,7 +3,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
 import '../widgets/location_picker.dart';
+import '../widgets/upgrade_prompt.dart';
 import '../services/api_service.dart';
+import 'plan_screen.dart';
 
 /// Where the business is listed elsewhere, and whether those listings agree.
 ///
@@ -29,6 +31,7 @@ class _CitationsScreenState extends State<CitationsScreen> {
   String? _locationId;
   bool _loading = true;
   bool _saving = false;
+  bool _locked = false;
 
   @override
   void initState() {
@@ -37,7 +40,7 @@ class _CitationsScreenState extends State<CitationsScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
+    setState(() { _loading = true; _locked = false; });
     try {
       final locs = await ApiService.getLocations();
       _locationId ??= locs.isNotEmpty ? locs.first['id'] as String? : null;
@@ -46,6 +49,15 @@ class _CitationsScreenState extends State<CitationsScreen> {
         _locations = locs;
         _citations = cits;
         _loading = false;
+      });
+    } on ApiException catch (e) {
+      // Citations are a Pro-plan feature, and this is the sales moment for
+      // it rather than a fault - it used to surface as a bare error toast
+      // over an empty list, which reads as broken rather than as an offer.
+      if (mounted) setState(() {
+        _loading = false;
+        _locked = e.needsUpgrade;
+        if (!e.needsUpgrade) _toast(e.message);
       });
     } catch (e) {
       if (mounted) setState(() => _loading = false);
@@ -196,7 +208,7 @@ class _CitationsScreenState extends State<CitationsScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.bgGradientTop,
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: _locked ? null : FloatingActionButton(
         backgroundColor: AppColors.accent,
         onPressed: _openAddSheet,
         child: const Icon(Icons.add_rounded, color: Colors.white),
@@ -225,6 +237,17 @@ class _CitationsScreenState extends State<CitationsScreen> {
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 60),
                   child: Center(child: CircularProgressIndicator(color: AppColors.accent)),
+                )
+              else if (_locked)
+                UpgradePrompt(
+                  icon: Icons.fact_check_rounded,
+                  title: 'Keep your listings consistent',
+                  body: 'Track where your business is listed across the web and get told '
+                      'when the name, address or phone stops matching your Google profile.',
+                  plan: 'Pro',
+                  price: '₹999',
+                  onUpgrade: () => Navigator.push(
+                      context, MaterialPageRoute(builder: (_) => const PlanScreen())),
                 )
               else ...[
                 Row(
