@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../providers/app_provider.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
@@ -73,11 +74,12 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Add a business first.')));
       return;
     }
+    final selectedId = context.read<AppProvider>().selectedLocation?['id'] as String?;
     final created = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _CreateCampaignSheet(locations: _locations),
+      builder: (_) => _CreateCampaignSheet(locations: _locations, initialLocationId: selectedId),
     );
     if (created == true) _load();
   }
@@ -263,7 +265,8 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
 
 class _CreateCampaignSheet extends StatefulWidget {
   final List<dynamic> locations;
-  const _CreateCampaignSheet({required this.locations});
+  final String? initialLocationId;
+  const _CreateCampaignSheet({required this.locations, this.initialLocationId});
 
   @override
   State<_CreateCampaignSheet> createState() => _CreateCampaignSheetState();
@@ -280,7 +283,11 @@ class _CreateCampaignSheetState extends State<_CreateCampaignSheet> {
   @override
   void initState() {
     super.initState();
-    _locationId = widget.locations.isNotEmpty ? widget.locations.first['id'] as String? : null;
+    // Defaults to whichever business the dashboard has in focus - the owner
+    // is almost always creating a campaign for the shop they were just
+    // looking at, not the first one in the list.
+    _locationId = widget.initialLocationId ??
+        (widget.locations.isNotEmpty ? widget.locations.first['id'] as String? : null);
   }
 
   @override
