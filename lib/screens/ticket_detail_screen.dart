@@ -34,7 +34,10 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     try {
       final t = await ApiService.getTicket(widget.ticketId);
       if (!mounted) return;
-      setState(() { _ticket = t; _loading = false; });
+      setState(() {
+        _ticket = t;
+        _loading = false;
+      });
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -55,7 +58,9 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e is ApiException ? e.message : 'Could not send reply')),
+        SnackBar(
+          content: Text(e is ApiException ? e.message : 'Could not send reply'),
+        ),
       );
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -69,8 +74,14 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
         title: const Text('Close this ticket?'),
         content: const Text('You can reopen it later by replying again.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Close ticket')),
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Close ticket'),
+          ),
         ],
       ),
     );
@@ -78,7 +89,16 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     try {
       await ApiService.closeTicket(widget.ticketId);
       await _load();
-    } catch (_) {}
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            e is ApiException ? e.message : 'Could not close ticket',
+          ),
+        ),
+      );
+    }
   }
 
   @override
@@ -97,30 +117,54 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
               children: [
                 GestureDetector(
                   onTap: () => Navigator.pop(context),
-                  child: const Icon(Icons.arrow_back_ios_new, size: 18, color: AppColors.textMid),
+                  child: const Icon(
+                    Icons.arrow_back_ios_new,
+                    size: 18,
+                    color: AppColors.textMid,
+                  ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(
                     (_ticket?['ticket_number'] ?? 'Ticket') as String,
                     style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textDark),
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textDark,
+                    ),
                   ),
                 ),
                 if (!_loading && !isClosed)
                   GestureDetector(
                     onTap: _close,
-                    child: const Text('Close',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textMuted)),
+                    child: const Text(
+                      'Close',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
                   ),
               ],
             ),
           ),
 
           if (_loading)
-            const Expanded(child: Center(child: CircularProgressIndicator(color: AppColors.accent)))
+            const Expanded(
+              child: Center(
+                child: CircularProgressIndicator(color: AppColors.accent),
+              ),
+            )
           else if (_error != null)
-            Expanded(child: Center(child: Text(_error!, style: const TextStyle(color: AppColors.textSub))))
+            Expanded(
+              child: Center(
+                child: Text(
+                  _error!,
+                  style: const TextStyle(color: AppColors.textSub),
+                ),
+              ),
+            )
           else ...[
             // Subject + meta
             Padding(
@@ -129,22 +173,36 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text((_ticket!['subject'] ?? '') as String,
-                        style: const TextStyle(
-                            fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textDark)),
+                    Text(
+                      (_ticket!['subject'] ?? '') as String,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textDark,
+                      ),
+                    ),
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        _chip(status.replaceAll('_', ' ').toUpperCase(),
-                            isClosed ? const Color(0xFF6B7280) : const Color(0xFF2563EB)),
+                        _chip(
+                          status.replaceAll('_', ' ').toUpperCase(),
+                          isClosed
+                              ? const Color(0xFF6B7280)
+                              : const Color(0xFF2563EB),
+                        ),
                         if (_ticket!['type'] == 'dispute') ...[
                           const SizedBox(width: 8),
                           _chip('DISPUTE', const Color(0xFFDC2626)),
                         ],
                         if (_ticket!['invoice_number'] != null) ...[
                           const SizedBox(width: 8),
-                          Text(_ticket!['invoice_number'] as String,
-                              style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                          Text(
+                            _ticket!['invoice_number'] as String,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
                         ],
                       ],
                     ),
@@ -163,12 +221,18 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                   final m = messages[i] as Map<String, dynamic>;
                   final mine = m['author_type'] == 'customer';
                   return Align(
-                    alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+                    alignment: mine
+                        ? Alignment.centerRight
+                        : Alignment.centerLeft,
                     child: Container(
                       margin: const EdgeInsets.only(bottom: 10),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 11,
+                      ),
                       constraints: BoxConstraints(
-                          maxWidth: MediaQuery.of(context).size.width * 0.75),
+                        maxWidth: MediaQuery.of(context).size.width * 0.75,
+                      ),
                       decoration: BoxDecoration(
                         color: mine ? AppColors.accent : Colors.white,
                         borderRadius: BorderRadius.only(
@@ -187,7 +251,10 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                               child: Text(
                                 (m['author_name'] ?? 'Support') as String,
                                 style: const TextStyle(
-                                    fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.accent),
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.accent,
+                                ),
                               ),
                             ),
                           Text(
@@ -209,13 +276,19 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
             // Reply box
             Padding(
               padding: EdgeInsets.fromLTRB(
-                  20, 4, 20, MediaQuery.of(context).viewInsets.bottom + 16),
+                20,
+                4,
+                20,
+                MediaQuery.of(context).viewInsets.bottom + 16,
+              ),
               child: Row(
                 children: [
                   Expanded(
                     child: NeuTextField(
                       controller: _reply,
-                      hint: isClosed ? 'Reply to reopen this ticket…' : 'Type your reply…',
+                      hint: isClosed
+                          ? 'Reply to reopen this ticket…'
+                          : 'Type your reply…',
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -231,9 +304,16 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                       child: _sending
                           ? const Padding(
                               padding: EdgeInsets.all(14),
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
                             )
-                          : const Icon(Icons.send_rounded, color: Colors.white, size: 19),
+                          : const Icon(
+                              Icons.send_rounded,
+                              color: Colors.white,
+                              size: 19,
+                            ),
                     ),
                   ),
                 ],
@@ -246,12 +326,14 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   }
 
   static Widget _chip(String text, Color color) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(text,
-            style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: color)),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(
+      text,
+      style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: color),
+    ),
+  );
 }
