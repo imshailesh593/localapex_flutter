@@ -29,6 +29,8 @@ class _FindCompetitorsScreenState extends State<FindCompetitorsScreen> {
   String? _error;
   bool _locked = false;
 
+  static String _keyOf(dynamic s) => s['place_id'] as String? ?? s['name'] as String;
+
   @override
   void initState() {
     super.initState();
@@ -167,13 +169,39 @@ class _FindCompetitorsScreenState extends State<FindCompetitorsScreen> {
                 ),
               ),
             ] else ...[
+              GestureDetector(
+                onTap: () => setState(() {
+                  final allKeys = _suggestions.map(_keyOf).toSet();
+                  if (_picked.containsAll(allKeys)) {
+                    _picked.clear();
+                  } else {
+                    _picked
+                      ..clear()
+                      ..addAll(allKeys);
+                  }
+                }),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('${_suggestions.length} nearby',
+                          style: const TextStyle(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w600)),
+                      Text(
+                        _picked.containsAll(_suggestions.map(_keyOf).toSet()) ? 'Deselect all' : 'Select all',
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.accent),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
               Expanded(
                 child: ListView.builder(
                   physics: const BouncingScrollPhysics(),
                   itemCount: _suggestions.length,
                   itemBuilder: (_, i) {
                     final s = _suggestions[i];
-                    final key = s['place_id'] as String? ?? s['name'] as String;
+                    final key = _keyOf(s);
                     final picked = _picked.contains(key);
                     final rating = s['rating'] == null ? null : asDouble(s['rating']);
 
