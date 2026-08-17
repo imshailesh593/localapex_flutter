@@ -17,7 +17,11 @@ import 'profile_screen.dart';
 import 'connect_gbp_screen.dart';
 import 'keywords_screen.dart';
 import 'manage_businesses_screen.dart';
+import 'activity_screen.dart';
+import 'reports_screen.dart';
+import 'campaigns_screen.dart';
 import '../widgets/business_switcher.dart';
+import '../widgets/app_tour_overlay.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -32,6 +36,11 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // Tour first, GBP prompt second - both are once-off sheets, and
+      // showing them simultaneously would either fight over the same modal
+      // slot or stack one on top of the other.
+      await maybeShowAppTour(context);
+      if (!mounted) return;
       await context.read<AppProvider>().loadDashboard();
       if (mounted) _promptForGbpIfNeeded();
     });
@@ -771,6 +780,27 @@ class _DashboardTab extends StatelessWidget {
                   label: 'Questions & answers',
                   detail: 'What customers are asking',
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QaScreen())),
+                ),
+                const _RowDivider(),
+                _ActionRow(
+                  icon: Icons.campaign_rounded,
+                  label: 'Campaigns',
+                  detail: 'Schedule bulk review requests',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CampaignsScreen())),
+                ),
+                const _RowDivider(),
+                _ActionRow(
+                  icon: Icons.assessment_rounded,
+                  label: 'Reports',
+                  detail: 'Every business, side by side',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportsScreen())),
+                ),
+                const _RowDivider(),
+                _ActionRow(
+                  icon: Icons.history_rounded,
+                  label: 'Activity',
+                  detail: 'Everything recorded on your account',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ActivityScreen())),
                 ),
               ]),
             ),

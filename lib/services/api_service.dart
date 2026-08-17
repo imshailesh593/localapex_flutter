@@ -67,7 +67,23 @@ class ApiService {
     // carries a detail body, so this cannot mask a real failure.
     if (r.body.isEmpty || r.body == 'null') return {};
 
-    final body = jsonDecode(r.body);
+    // A body that isn't JSON at all only ever happens on a failure this app
+    // never generated - a proxy's own error page (Cloudflare's plain-text
+    // "error code: 502" among them) in front of a request that never reached
+    // Laravel. jsonDecode throws FormatException for that, which used to
+    // reach the caller as a raw parse error ("FormatException: Unexpected
+    // character...") instead of a message that says anything useful.
+    dynamic body;
+    try {
+      body = jsonDecode(r.body);
+    } catch (_) {
+      throw ApiException(
+        r.statusCode >= 500
+            ? 'The server had a problem. Try again in a moment.'
+            : 'Something went wrong (${r.statusCode}). Try again.',
+        r.statusCode,
+      );
+    }
     if (r.statusCode >= 400) {
       // 'detail' first: every handwritten error response in this API uses
       // that key ("Your plan covers 1 location...", "already set and cannot
@@ -191,7 +207,11 @@ class ApiService {
 
   // ── Reviews ────────────────────────────────────────────────────────────────
 
-  static Future<Map<String, dynamic>> getReviewStats() => get('/reviews/stats');
+  /// Rating and totals averaged across every business the account owns
+  /// unless [locationId] is given - a 4.9 next to a 3.1 for two different
+  /// shops means nothing blended together.
+  static Future<Map<String, dynamic>> getReviewStats({String? locationId}) =>
+      get('/reviews/stats${locationId != null ? '?location_id=$locationId' : ''}');
 
   /// How many locations the plan covers, and how many are in use. Returns null
   /// rather than throwing, so an older API that lacks the route does not take
@@ -206,10 +226,16 @@ class ApiService {
 
   static Future<Map<String, dynamic>> setManagedLocations(List<String> ids) =>
       put('/locations/managed', {'ids': ids});
-  static Future<List<dynamic>> getReviews({String? sentiment, String? status, int page = 1}) async {
+  static Future<List<dynamic>> getReviews({
+    String? sentiment,
+    String? status,
+    String? locationId,
+    int page = 1,
+  }) async {
     final q = <String>[];
     if (sentiment != null) q.add('sentiment=$sentiment');
     if (status != null) q.add('status=$status');
+    if (locationId != null) q.add('location_id=$locationId');
     q.add('page=$page');
     final r = await get('/reviews?${q.join('&')}');
     return r['data'] as List? ?? [];
@@ -260,7 +286,10 @@ class ApiService {
       get('/gbp/locations/$locationId/insights?days=$days');
 
   static Future<Map<String, dynamic>> getSeoAudit(String locationId) =>
-      get('/gbp/locations/$locationId/profile');
+      get('/gbp/locations/$locationId/seo-audit');
+
+  static Future<Map<String, dynamic>> emailSeoAudit(String locationId, {String? email}) =>
+      post('/gbp/locations/$locationId/seo-audit/email', {if (email != null) 'email': email});
 
   // ── Competitors ────────────────────────────────────────────────────────────
 
@@ -485,7 +514,32 @@ class ApiService {
 
   // ── Reports ────────────────────────────────────────────────────────────────
 
-  static Future<Map<String, dynamic>> getReportsOverview() => get('/reports/overview');
+  /// One row per location: reviews, rating and citation health - the table on
+  /// the web's Reports page. Unrelated to getOverviewReport() above, which
+  /// feeds the dashboard's own insight tiles from a different endpoint.
+  static Future<List<dynamic>> getReportsOverview() async {
+    final r = await get('/reports/overview');
+    return r['data'] as List? ?? [];
+  }
+
+  static Future<Map<String, dynamic>> getLocationReport(String locationId) =>
+      get('/reports/location/$locationId');
+
+  static Future<Map<String, dynamic>> sendReportDigest() => post('/reports/send-digest');
+
+  // ── Campaigns ─────────────────────────────────────────────────────────────
+
+  static Future<Map<String, dynamic>> createCampaign(Map<String, dynamic> data) =>
+      post('/campaigns', data);
+
+  static Future<void> cancelCampaign(String id) => delete('/campaigns/$id');
+
+  // ── Activity ───────────────────────────────────────────────────────────────
+
+  static Future<List<dynamic>> getActivity({int limit = 50}) async {
+    final r = await get('/activity?limit=$limit');
+    return r['data'] as List? ?? [];
+  }
 }
 
 class ApiException implements Exception {
