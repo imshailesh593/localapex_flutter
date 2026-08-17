@@ -116,6 +116,12 @@ class AppProvider extends ChangeNotifier {
     return asInt(o['response_rate']);
   }
 
+  /// Drafted actions waiting on the owner, across every business - not just
+  /// the one in focus, the same way the "reviews awaiting a reply" figure is
+  /// account-wide rather than scoped to the selected business.
+  int get totalPendingSuggestions => _overview.values
+      .fold<int>(0, (sum, o) => sum + asInt((o as Map<String, dynamic>)['pending_suggestions']));
+
   /// The share of people who found this business without already knowing it.
   /// Growing this is what the product is for, so it is the headline figure.
   int get discoveryPct => (_keywords?['split']?['discovery_pct'] as int?) ?? 0;

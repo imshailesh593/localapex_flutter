@@ -670,6 +670,18 @@ class _DashboardTab extends StatelessWidget {
                 onTap: () => onTabSwitch(1),
               ),
 
+            if (app.totalPendingSuggestions > 0)
+              _AttentionCard(
+                icon: Icons.auto_awesome_rounded,
+                tint: AppColors.amberWash,
+                iconColor: AppColors.amber,
+                title: app.totalPendingSuggestions == 1
+                    ? '1 thing needs your approval'
+                    : '${app.totalPendingSuggestions} things need your approval',
+                action: 'Review now',
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AutopilotScreen())),
+              ),
+
             // What Google itself saw this month. This is the number an owner
             // actually cares about - whether being found is turning into
             // someone walking in or picking up the phone.
