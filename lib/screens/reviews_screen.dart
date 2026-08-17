@@ -25,17 +25,24 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
   bool _loading = true;
   String _filter = 'all';
   String? _loadedFor;
+  late final AppProvider _app;
 
   @override
   void initState() {
     super.initState();
-    context.read<AppProvider>().addListener(_onAppChanged);
+    // Cached rather than read again in dispose(): by the time dispose() runs,
+    // the framework has already nulled this element's widget, so a fresh
+    // context.read() there throws a null-check error instead of finding the
+    // ancestor provider - caught silently, but it means removeListener never
+    // actually ran.
+    _app = context.read<AppProvider>();
+    _app.addListener(_onAppChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadIfNeeded());
   }
 
   @override
   void dispose() {
-    context.read<AppProvider>().removeListener(_onAppChanged);
+    _app.removeListener(_onAppChanged);
     super.dispose();
   }
 
