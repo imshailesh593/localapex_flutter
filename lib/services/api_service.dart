@@ -173,6 +173,8 @@ class ApiService {
     return _decode(r);
   }
 
+  static Future<void> saveFcmToken(String token) => post('/auth/fcm-token', {'token': token});
+
   // ── Tenant / Profile ───────────────────────────────────────────────────────
 
   static Future<Map<String, dynamic>> getTenant() => get('/tenant/me');

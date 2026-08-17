@@ -27,23 +27,35 @@ import '../widgets/app_tour_overlay.dart';
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  State<HomeScreen> createState() => HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+/// Public so main.dart's notification-tap handler can reach an already-
+/// mounted HomeScreen (via a GlobalKey) to switch tabs or the selected
+/// business - the tab content (ReviewsScreen, RankingsScreen) has no
+/// standalone route of its own to push to instead.
+class HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      // Tour first, GBP prompt second - both are once-off sheets, and
-      // showing them simultaneously would either fight over the same modal
-      // slot or stack one on top of the other.
+      // Each step only proceeds to the next if the one before it had
+      // nothing to show - genuinely awaiting the sheet's own dismissal
+      // (rather than firing showModalBottomSheet and moving on) is what
+      // keeps these from ever stacking, in priority order: the tour, then
+      // GBP connection (nothing else works without it), then approvals
+      // waiting on the owner, then the softest ask last.
       await maybeShowAppTour(context);
       if (!mounted) return;
       await context.read<AppProvider>().loadDashboard();
-      if (mounted) _promptForGbpIfNeeded();
+      if (!mounted) return;
+      if (await _promptForGbpIfNeeded()) return;
+      if (!mounted) return;
+      if (await _promptPendingApprovalsIfNeeded()) return;
+      if (!mounted) return;
+      await _promptUpgradeIfNeeded();
     });
   }
 
@@ -52,12 +64,12 @@ class _HomeScreenState extends State<HomeScreen> {
   /// otherwise sit on an empty dashboard wondering what they bought.
   bool _gbpPromptShown = false;
 
-  void _promptForGbpIfNeeded() {
+  Future<bool> _promptForGbpIfNeeded() async {
     final app = context.read<AppProvider>();
-    if (_gbpPromptShown || app.loadingDashboard || app.hasGbpConnected) return;
+    if (_gbpPromptShown || app.loadingDashboard || app.hasGbpConnected) return false;
     _gbpPromptShown = true;
 
-    showModalBottomSheet<void>(
+    await showModalBottomSheet<void>(
       context: context,
       isDismissible: false,
       enableDrag: false,
@@ -121,15 +133,183 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
+    return true;
   }
 
-  void _switchTab(int idx) => setState(() => _tab = idx);
+  /// Shown every launch there is something pending, deliberately not gated
+  /// by a "seen once" flag the way the app tour is - someone is waiting on
+  /// the owner, and that stays true until they act on it, not until they
+  /// dismiss a popup once.
+  bool _approvalsPromptShown = false;
+
+  Future<bool> _promptPendingApprovalsIfNeeded() async {
+    final app = context.read<AppProvider>();
+    final count = app.totalPendingSuggestions;
+    if (_approvalsPromptShown || count <= 0) return false;
+    _approvalsPromptShown = true;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isDismissible: false,
+      enableDrag: false,
+      backgroundColor: AppColors.base,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (sheetContext) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 26, 24, 30),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 60, height: 60,
+              decoration: BoxDecoration(
+                gradient: AppGradients.violet,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: AppShadows.glow(AppColors.accentLight, blur: 16, offset: 6),
+              ),
+              child: const Icon(Icons.auto_awesome_rounded, size: 28, color: Colors.white),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              count == 1 ? '1 thing needs your approval' : '$count things need your approval',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.textDark),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Autopilot has drafted replies, posts or a review push and is '
+              'waiting on your review before any of it goes live.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  fontSize: 13,
+                  color: AppColors.textMuted,
+                  fontWeight: FontWeight.w500,
+                  height: 1.55),
+            ),
+            const SizedBox(height: 22),
+            NeuButton(
+              label: 'Review now',
+              onTap: () {
+                Navigator.pop(sheetContext);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const AutopilotScreen()),
+                );
+              },
+            ),
+            const SizedBox(height: 10),
+            GestureDetector(
+              onTap: () => Navigator.pop(sheetContext),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(vertical: 10),
+                child: Text('Later',
+                    style: TextStyle(
+                        fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w700)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    return true;
+  }
+
+  /// The one popup that is meant to keep coming back - shown every launch a
+  /// tenant is on the free tier or their paid plan has lapsed, per the
+  /// explicit ask that this be a recurring nudge rather than a one-time one.
+  bool _upgradePromptShown = false;
+
+  Future<bool> _promptUpgradeIfNeeded() async {
+    final auth = context.read<AuthProvider>();
+    final daysRemaining = auth.planDaysRemaining;
+    final lapsed = daysRemaining != null && daysRemaining < 0;
+    if (_upgradePromptShown || (!auth.needsPlan && !lapsed)) return false;
+    _upgradePromptShown = true;
+
+    final title = lapsed ? 'Your plan has expired' : 'Unlock the full toolkit';
+    final body = lapsed
+        ? 'Renew to keep automatic replies, ranking checks and audits running for ${auth.tenantName}.'
+        : 'Automatic review replies, ranking tracking and listing audits are ready to turn on.';
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isDismissible: false,
+      enableDrag: false,
+      backgroundColor: AppColors.base,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (sheetContext) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 26, 24, 30),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 60, height: 60,
+              decoration: BoxDecoration(
+                gradient: AppGradients.violet,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: AppShadows.glow(AppColors.accentLight, blur: 16, offset: 6),
+              ),
+              child: const Icon(Icons.workspace_premium_rounded, size: 28, color: Colors.white),
+            ),
+            const SizedBox(height: 16),
+            Text(title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                    fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.textDark)),
+            const SizedBox(height: 8),
+            Text(body,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textMuted,
+                    fontWeight: FontWeight.w500,
+                    height: 1.55)),
+            const SizedBox(height: 22),
+            NeuButton(
+              label: lapsed ? 'Renew now' : 'See plans',
+              onTap: () {
+                Navigator.pop(sheetContext);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const PlanScreen()),
+                );
+              },
+            ),
+            const SizedBox(height: 10),
+            GestureDetector(
+              onTap: () => Navigator.pop(sheetContext),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(vertical: 10),
+                child: Text('Later',
+                    style: TextStyle(
+                        fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w700)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    return true;
+  }
+
+  /// Called from a notification tap (main.dart) to land on the reviews or
+  /// rankings tab - neither has a standalone route of its own to push to.
+  void switchTab(int idx) => setState(() => _tab = idx);
+
+  /// Called from a notification tap when the alert is about a business other
+  /// than the one currently selected, so the tab it switches to actually
+  /// shows the right data instead of whatever was last in focus.
+  void selectLocationById(String id) => context.read<AppProvider>().selectLocation(id);
 
   @override
   Widget build(BuildContext context) {
     final needsPlan = context.watch<AuthProvider>().needsPlan;
     final screens = [
-      _DashboardTab(onTabSwitch: _switchTab),
+      _DashboardTab(onTabSwitch: switchTab),
       const ReviewsScreen(),
       // Visibility needs Growth or above, so a tenant with no plan tapping it
       // would only ever see that same upgrade prompt. Showing Plans directly

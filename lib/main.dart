@@ -13,6 +13,10 @@ import 'providers/auth_provider.dart';
 import 'providers/app_provider.dart';
 import 'screens/splash_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/autopilot_screen.dart';
+import 'screens/business_audit_screen.dart';
+import 'screens/insights_screen.dart';
+import 'screens/plan_screen.dart';
 
 @pragma('vm:entry-point')
 Future<void> _firebaseBackgroundHandler(RemoteMessage message) async {
@@ -62,6 +66,8 @@ class LocalApexApp extends StatefulWidget {
 
 class _LocalApexAppState extends State<LocalApexApp> {
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
+  final _navigatorKey = GlobalKey<NavigatorState>();
+  final _homeScreenKey = GlobalKey<HomeScreenState>();
   final _appLinks = AppLinks();
   StreamSubscription<Uri>? _linkSub;
 
@@ -71,12 +77,74 @@ class _LocalApexAppState extends State<LocalApexApp> {
     // uriLinkStream also replays the link that cold-started the app, so a
     // connect that finishes while the app is not running is still handled.
     _linkSub = _appLinks.uriLinkStream.listen(_onLink, onError: (_) {});
+
+    // Foreground: FCM shows nothing on its own while the app is open, so the
+    // existing messenger key (already used for the GMB deep-link above)
+    // surfaces it as a snackbar instead of adding a second notification
+    // system just to duplicate what the OS tray would show anyway.
+    FirebaseMessaging.onMessage.listen((message) {
+      final body = message.notification?.body ?? message.notification?.title;
+      if (body == null) return;
+      _messengerKey.currentState
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          content: Text(body),
+          action: SnackBarAction(label: 'View', onPressed: () => _handleTap(message)),
+        ));
+    });
+
+    // Background (tapped from the system tray) and terminated (tapped, then
+    // the tap itself cold-starts the app) both land on the same handler.
+    FirebaseMessaging.onMessageOpenedApp.listen(_handleTap);
+    FirebaseMessaging.instance.getInitialMessage().then((message) {
+      if (message != null) _handleTap(message);
+    });
   }
 
   @override
   void dispose() {
     _linkSub?.cancel();
     super.dispose();
+  }
+
+  /// Routes a tapped notification to the screen its type is about.
+  ///
+  /// A cold-start tap can race HomeScreen not being mounted yet (auth is
+  /// still resolving) - the tab-switching cases below no-op rather than
+  /// queueing in that narrow window, since the app was about to land on the
+  /// dashboard anyway and a missed deep-link here is a minor rather than
+  /// silent-failure-shaped miss.
+  void _handleTap(RemoteMessage message) {
+    final type = message.data['type'] as String?;
+    final locationId = message.data['location_id'] as String?;
+    final navigator = _navigatorKey.currentState;
+    if (navigator == null) return;
+
+    if (locationId != null) {
+      _homeScreenKey.currentState?.selectLocationById(locationId);
+    }
+
+    switch (type) {
+      case 'autopilot_pending':
+        navigator.push(MaterialPageRoute(builder: (_) => const AutopilotScreen()));
+        break;
+      case 'new_review':
+        _homeScreenKey.currentState?.switchTab(1);
+        break;
+      case 'ranking_change':
+        _homeScreenKey.currentState?.switchTab(2);
+        break;
+      case 'audit_change':
+        navigator.push(MaterialPageRoute(builder: (_) => const BusinessAuditScreen()));
+        break;
+      case 'weekly_report':
+        navigator.push(MaterialPageRoute(builder: (_) => const InsightsScreen()));
+        break;
+      case 'plan_upgrade':
+      case 'marketing':
+        navigator.push(MaterialPageRoute(builder: (_) => const PlanScreen()));
+        break;
+    }
   }
 
   void _onLink(Uri uri) {
@@ -111,6 +179,7 @@ class _LocalApexAppState extends State<LocalApexApp> {
       title: 'LocalApex',
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: _messengerKey,
+      navigatorKey: _navigatorKey,
       theme: AppTheme.theme,
       home: Consumer<AuthProvider>(
         builder: (_, auth, __) {
@@ -121,7 +190,7 @@ class _LocalApexAppState extends State<LocalApexApp> {
             );
           }
           print('[localapex.nav] root: ' + (auth.isLoggedIn ? 'HomeScreen' : 'SplashScreen'));
-          return auth.isLoggedIn ? const HomeScreen() : const SplashScreen();
+          return auth.isLoggedIn ? HomeScreen(key: _homeScreenKey) : const SplashScreen();
         },
       ),
     );

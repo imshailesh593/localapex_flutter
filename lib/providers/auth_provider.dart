@@ -1,3 +1,4 @@
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
@@ -62,9 +63,28 @@ class AuthProvider extends ChangeNotifier {
       try {
         _tenant = await ApiService.getTenant();
       } catch (_) {}
+      await _registerFcmToken();
     }
     _loading = false;
     notifyListeners();
+
+    // Fired whenever Firebase rotates the device's push token (reinstall,
+    // token expiry) - re-sent to the backend so FcmToken never goes stale.
+    // Only relevant to an already-signed-in session; a rotation before login
+    // has nothing to attach the token to.
+    FirebaseMessaging.instance.onTokenRefresh.listen((newToken) {
+      if (isLoggedIn) ApiService.saveFcmToken(newToken).catchError((_) {});
+    });
+  }
+
+  /// Push registration is a nice-to-have alongside login, never a blocker -
+  /// a device without notification permission, or a simulator with no FCM
+  /// support, should still be able to sign in normally.
+  Future<void> _registerFcmToken() async {
+    try {
+      final token = await FirebaseMessaging.instance.getToken();
+      if (token != null) await ApiService.saveFcmToken(token);
+    } catch (_) {}
   }
 
   Future<String?> login(String email, String password) async {
@@ -74,6 +94,7 @@ class AuthProvider extends ChangeNotifier {
       _user = r['user'] as Map<String, dynamic>;
       await ApiService.saveUser(_user!);
       _tenant = await ApiService.getTenant();
+      await _registerFcmToken();
       notifyListeners();
       return null; // success
     } on ApiException catch (e) {
@@ -88,6 +109,7 @@ class AuthProvider extends ChangeNotifier {
       _user = r['user'] as Map<String, dynamic>;
       await ApiService.saveUser(_user!);
       _tenant = await ApiService.getTenant();
+      await _registerFcmToken();
       notifyListeners();
       return null;
     } on ApiException catch (e) {
@@ -107,6 +129,7 @@ class AuthProvider extends ChangeNotifier {
       // A brand new account may have no tenant details yet; the dashboard
       // loads them again on open.
     }
+    await _registerFcmToken();
     notifyListeners();
   }
 
