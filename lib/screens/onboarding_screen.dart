@@ -44,7 +44,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       gradient: AppGradients.violet,
       glow: AppColors.accentLight,
       title: 'We run your\nGoogle presence',
-      body: 'Connect your listing once. After that the work happens without you opening the app.',
+      body:
+          'Connect your listing once. After that the work happens without you opening the app.',
       points: [
         'Reviews answered within hours',
         'Your profile kept complete',
@@ -124,18 +125,33 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       scrollable: false,
       body: Column(
         children: [
-          Align(
-            alignment: Alignment.centerRight,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(0, 8, 20, 0),
-              child: GestureDetector(
-                onTap: _openLogin,
-                child: Text(
-                  last ? '' : 'Skip',
-                  style: const TextStyle(
-                      fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w700),
+          SizedBox(
+            height: 68,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: EntranceFade(child: AppIconTile(size: 48)),
                 ),
-              ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(0, 0, 20, 0),
+                    child: GestureDetector(
+                      onTap: _openLogin,
+                      child: Text(
+                        last ? '' : 'Skip',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.textMuted,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           Expanded(
@@ -174,7 +190,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     'Free audit first. No card needed to see where you stand.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                        fontSize: 11, color: AppColors.textFaint, fontWeight: FontWeight.w600),
+                      fontSize: 11,
+                      color: AppColors.textFaint,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ],
               ],
@@ -186,68 +205,94 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Widget _slideView(_Slide s) {
-    return SingleChildScrollView(
+    // Plain Center, deliberately with no scrollable wrapper: nesting a
+    // second Scrollable (SliverFillRemaining, ConstrainedBox+minHeight, all
+    // tried first) inside PageView's own per-page viewport did not centre
+    // reliably here the way the identical pattern does on LoginScreen's
+    // plain Expanded - and this copy is short and fixed, not user content,
+    // so the overflow safety net a scroll view exists for is not worth the
+    // layout fragility it introduced.
+    return Padding(
       padding: const EdgeInsets.fromLTRB(28, 12, 28, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // A gradient tile rather than an emoji in a card: the same reason
-          // as everywhere else, and it carries the slide's colour.
-          Container(
-            width: 74,
-            height: 74,
-            decoration: BoxDecoration(
-              gradient: s.gradient,
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: AppShadows.glow(s.glow, blur: 20, offset: 8),
-            ),
-            child: Icon(s.icon, size: 34, color: Colors.white),
-          ),
-          const SizedBox(height: 26),
-          Text(
-            s.title,
-            style: const TextStyle(
-                fontSize: 30, fontWeight: FontWeight.w900, color: AppColors.textDark, height: 1.15),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            s.body,
-            style: const TextStyle(
-                fontSize: 14, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.6),
-          ),
-          const SizedBox(height: 22),
-          ...s.points.map(
-            (p) => Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    margin: const EdgeInsets.only(top: 5),
-                    width: 16,
-                    height: 16,
-                    decoration: const BoxDecoration(
-                      color: AppColors.accent,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.check_rounded, size: 11, color: Colors.white),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      p,
-                      style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textSub,
-                          fontWeight: FontWeight.w600,
-                          height: 1.4),
-                    ),
-                  ),
-                ],
+      child: Center(
+        child: EntranceFade(
+          key: ValueKey(s.title),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // A gradient tile rather than an emoji in a card: the same
+              // reason as everywhere else, and it carries the slide's colour.
+              Container(
+                width: 74,
+                height: 74,
+                decoration: BoxDecoration(
+                  gradient: s.gradient,
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: AppShadows.glow(s.glow, blur: 20, offset: 8),
+                ),
+                child: Icon(s.icon, size: 34, color: Colors.white),
               ),
-            ),
+              const SizedBox(height: 26),
+              Text(
+                s.title,
+                style: const TextStyle(
+                  fontSize: 30,
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.textDark,
+                  height: 1.15,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                s.body,
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: AppColors.textMuted,
+                  fontWeight: FontWeight.w500,
+                  height: 1.6,
+                ),
+              ),
+              const SizedBox(height: 22),
+              ...s.points.map(
+                (p) => Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        margin: const EdgeInsets.only(top: 5),
+                        width: 16,
+                        height: 16,
+                        decoration: const BoxDecoration(
+                          color: AppColors.accent,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.check_rounded,
+                          size: 11,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          p,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: AppColors.textSub,
+                            fontWeight: FontWeight.w600,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

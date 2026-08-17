@@ -165,42 +165,83 @@ class _LoginScreenState extends State<LoginScreen> {
     // nothing at all rather than failing loudly.
     return NeuScaffold(
       scrollable: false,
-      body: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
+      body: SafeArea(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (_step != _Step.options)
-              GestureDetector(
-                onTap: () => setState(() {
-                  _step = _step == _Step.otp ? _Step.phone : _Step.options;
-                  _error = null;
-                }),
-                child: const Padding(
-                  padding: EdgeInsets.only(bottom: 12),
-                  child: Icon(Icons.arrow_back_ios_new_rounded,
-                      size: 18, color: AppColors.textSub),
-                ),
+            // The back control stays pinned at a fixed spot rather than
+            // travelling with the centred content below - a nav affordance
+            // that moves with the page it navigates away from is confusing.
+            SizedBox(
+              height: 40,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+                child: _step != _Step.options
+                    ? Align(
+                        alignment: Alignment.centerLeft,
+                        child: GestureDetector(
+                          onTap: () => setState(() {
+                            _step = _step == _Step.otp ? _Step.phone : _Step.options;
+                            _error = null;
+                          }),
+                          child: const Icon(Icons.arrow_back_ios_new_rounded,
+                              size: 18, color: AppColors.textSub),
+                        ),
+                      )
+                    : null,
               ),
-            const SizedBox(height: 8),
-            Text(_title,
-                style: const TextStyle(
-                    fontSize: 28, fontWeight: FontWeight.w900, color: AppColors.textDark)),
-            const SizedBox(height: 6),
-            Text(_subtitle,
-                style: const TextStyle(
-                    fontSize: 14, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.5)),
-            const SizedBox(height: 28),
-            if (_error != null) ...[
-              NeuInset(
-                borderRadius: 12,
-                child: Text(_error!,
-                    style: const TextStyle(
-                        fontSize: 12, color: AppColors.red, fontWeight: FontWeight.w600)),
+            ),
+            // Centred as a block, not pinned to the top: the strongest visual
+            // weight and the easiest reach for a thumb both sit around the
+            // screen's middle, not tucked under the status bar.
+            //
+            // SliverFillRemaining(hasScrollBody: false) is the one pattern
+            // that reliably both centres content that fits and falls back to
+            // an ordinary scroll for anything taller than the viewport (the
+            // OTP/phone steps on a small phone with the keyboard up). The
+            // ConstrainedBox+Column(mainAxisAlignment.center) version of this
+            // looks right but silently does not centre - the inner Column's
+            // own maxHeight stays unbounded, so it has no slack to
+            // distribute even though the outer box was given a minHeight.
+            Expanded(
+              child: CustomScrollView(
+                slivers: [
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Center(child: EntranceFade(child: AppIconTile(size: 60))),
+                            const SizedBox(height: 26),
+                            Text(_title,
+                                style: const TextStyle(
+                                    fontSize: 28, fontWeight: FontWeight.w900, color: AppColors.textDark)),
+                            const SizedBox(height: 6),
+                            Text(_subtitle,
+                                style: const TextStyle(
+                                    fontSize: 14, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.5)),
+                            const SizedBox(height: 28),
+                            if (_error != null) ...[
+                              NeuInset(
+                                borderRadius: 12,
+                                child: Text(_error!,
+                                    style: const TextStyle(
+                                        fontSize: 12, color: AppColors.red, fontWeight: FontWeight.w600)),
+                              ),
+                              const SizedBox(height: 16),
+                            ],
+                            _body(),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 16),
-            ],
-            Expanded(child: SingleChildScrollView(child: _body())),
+            ),
           ],
         ),
       ),

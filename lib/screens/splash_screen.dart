@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
+import '../widgets/orbiting_logos.dart';
 import 'onboarding_screen.dart';
 import 'login_screen.dart';
 
@@ -18,41 +19,7 @@ class SplashScreen extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Container(
-                  width: 96,
-                  height: 96,
-                  decoration: BoxDecoration(
-                    color: AppColors.base,
-                    borderRadius: BorderRadius.circular(32),
-                    boxShadow: AppShadows.raised(blur: 24, offset: 12),
-                  ),
-                  child: Center(
-                    child: Container(
-                      width: 50,
-                      height: 50,
-                      decoration: BoxDecoration(
-                        color: AppColors.base,
-                        shape: BoxShape.circle,
-                        boxShadow: AppShadows.raised(blur: 10, offset: 5),
-                      ),
-                      child: Center(
-                        child: Container(
-                          width: 18,
-                          height: 18,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: const LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [Color(0xFF7D84E0), Color(0xFF6A72D8)],
-                            ),
-                            boxShadow: [BoxShadow(color: AppColors.accent.withOpacity(0.55), blurRadius: 8, offset: const Offset(0, 3))],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                const OrbitingLogos(size: 84),
                 const SizedBox(height: 28),
                 const Text(
                   'LocalApex',

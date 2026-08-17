@@ -1,6 +1,130 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
+/// The app icon itself - the same 1024x1024 artwork shipped as the real
+/// launcher icon (ios/Runner/Assets.xcassets/AppIcon.appiconset), rounded to
+/// match the rest of the app's tiles rather than left hard-cornered the way
+/// an OS launcher grid would mask it. Distinct from AppLogoMark: that one is
+/// the bare pin for contexts with their own background; this is the
+/// self-contained square tile version for the onboarding walkthrough.
+class AppIconTile extends StatelessWidget {
+  final double size;
+  final double borderRadiusFactor;
+  const AppIconTile({super.key, this.size = 44, this.borderRadiusFactor = 0.28});
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size * borderRadiusFactor),
+      child: Image.asset(
+        'assets/images/app_icon.png',
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+      ),
+    );
+  }
+}
+
+/// The real LocalApex mark: a location pin with an upward chevron ("apex")
+/// traced inside it, gradient-filled. This is the same artwork as the web
+/// app's AnimatedLogo (frontend/src/components/brand/AnimatedLogo.tsx) - a
+/// pin body drawn from SVG path `M20 48 L13.5 30.4 A14 14 0 1 1 26.5 30.4 Z`
+/// on a 40x50 viewBox, hand-ported here since this app has no SVG renderer.
+/// Kept as one shared widget so Splash/Login/Onboarding never drift into
+/// three different approximations of the same brand mark.
+class AppLogoMark extends StatelessWidget {
+  final double size;
+  const AppLogoMark({super.key, this.size = 96});
+
+  @override
+  Widget build(BuildContext context) {
+    // The pin's viewBox is 40x50 - 4:5 - so height follows from width.
+    return SizedBox(
+      width: size,
+      height: size * 1.25,
+      child: CustomPaint(painter: _PinPainter()),
+    );
+  }
+}
+
+class _PinPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final sx = size.width / 40;
+    final sy = size.height / 50;
+    Offset p(double x, double y) => Offset(x * sx, y * sy);
+
+    final pin = Path()
+      ..moveTo(p(20, 48).dx, p(20, 48).dy)
+      ..lineTo(p(13.5, 30.4).dx, p(13.5, 30.4).dy)
+      ..arcToPoint(p(26.5, 30.4), radius: Radius.elliptical(14 * sx, 14 * sy), largeArc: true)
+      ..close();
+
+    // A soft shadow of the pin's own silhouette, not a generic box shadow -
+    // matches how every raised surface elsewhere in the app gets its depth.
+    canvas.drawPath(
+      pin.shift(Offset(0, size.height * 0.035)),
+      Paint()
+        ..color = AppColors.accent.withValues(alpha: 0.28)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, size.width * 0.14),
+    );
+
+    final gradient = const LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [Color(0xFF9098EA), Color(0xFF4E57BB)],
+    );
+    canvas.drawPath(
+      pin,
+      Paint()..shader = gradient.createShader(Rect.fromLTWH(0, 0, size.width, size.height)),
+    );
+
+    final chevron = Path()
+      ..moveTo(p(12, 23).dx, p(12, 23).dy)
+      ..lineTo(p(20, 12).dx, p(20, 12).dy)
+      ..lineTo(p(28, 23).dx, p(28, 23).dy);
+    canvas.drawPath(
+      chevron,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.8 * sx
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _PinPainter oldDelegate) => false;
+}
+
+/// A gentle fade-and-rise entrance, so a first-run screen doesn't just
+/// appear inert. Restarts automatically whenever the widget under it is
+/// rebuilt fresh - the useful case being PageView discarding and recreating
+/// off-screen pages, which makes each onboarding slide animate in again on
+/// every visit rather than only the first.
+class EntranceFade extends StatelessWidget {
+  final Widget child;
+  final Duration duration;
+
+  const EntranceFade({super.key, required this.child, this.duration = const Duration(milliseconds: 480)});
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: duration,
+      curve: Curves.easeOutCubic,
+      builder: (context, v, child) => Opacity(
+        opacity: v,
+        child: Transform.translate(offset: Offset(0, (1 - v) * 16), child: child),
+      ),
+      child: child,
+    );
+  }
+}
+
 /// A raised surface: white, hairline bordered, softly shadowed.
 ///
 /// Was a neumorphic extrusion in the page colour. Cards now differ from the
