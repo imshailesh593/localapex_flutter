@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
-import '../widgets/location_picker.dart';
+import '../widgets/business_switcher.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 
+import '../providers/app_provider.dart';
 import '../services/api_service.dart';
 import '../utils/wire.dart';
 
@@ -21,9 +23,6 @@ class ReviewRequestsScreen extends StatefulWidget {
 }
 
 class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
-  List<dynamic> _locations = [];
-  String? _locationId;
-
   List<dynamic> _requests = [];
   Map<String, dynamic>? _stats;
 
@@ -33,6 +32,8 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
   List<dynamic> _contacts = [];
   final Set<String> _picked = {};
   String _contactQuery = '';
+  String? _loadedFor;
+  late final AppProvider _app;
 
   final _nameCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
@@ -40,59 +41,67 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
   @override
   void initState() {
     super.initState();
-    _loadLocations();
+    // Cached rather than read again in dispose(): by then the framework has
+    // already nulled this element's widget, so context.read() there throws a
+    // null-check error instead of finding the ancestor provider - caught
+    // silently, but it means removeListener never actually ran.
+    _app = context.read<AppProvider>();
+    _app.addListener(_onAppChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadIfNeeded());
   }
 
   @override
   void dispose() {
+    _app.removeListener(_onAppChanged);
     _nameCtrl.dispose();
     _phoneCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _loadLocations() async {
-    try {
-      final locs = await ApiService.getLocations();
-      if (mounted) setState(() {
-        _locations = locs;
-        // Skip the picker entirely for the single-location businesses that are
-        // most of the customer base.
-        if (locs.length == 1) _locationId = locs.first['id'] as String?;
-      });
-      await _loadContacts();
-      if (_locationId != null) {
-        await _loadQueue();
-      } else {
-        if (mounted) setState(() => _loading = false);
-      }
-    } catch (_) {
-      if (mounted) setState(() => _loading = false);
+  void _onAppChanged() => _loadIfNeeded();
+
+  void _loadIfNeeded() {
+    final id = context.read<AppProvider>().selectedLocation?['id'] as String?;
+    if (id != _loadedFor) _load();
+  }
+
+  Future<void> _load() async {
+    final locationId = context.read<AppProvider>().selectedLocation?['id'] as String?;
+    _loadedFor = locationId;
+
+    await _loadContacts();
+    if (locationId != null) {
+      await _loadQueue();
+    } else {
+      if (mounted) setState(() { _requests = []; _stats = null; _loading = false; });
     }
   }
 
   Future<void> _loadQueue() async {
-    if (_locationId == null) return;
+    final locationId = context.read<AppProvider>().selectedLocation?['id'] as String?;
+    if (locationId == null) return;
     setState(() => _loading = true);
     try {
-      final r = await ApiService.getReviewRequests(_locationId!);
-      if (mounted) setState(() {
+      final r = await ApiService.getReviewRequests(locationId);
+      if (mounted && _loadedFor == locationId) setState(() {
         _requests = r['requests'] as List? ?? [];
         _stats = r['stats'] as Map<String, dynamic>?;
         _loading = false;
       });
     } catch (e) {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && _loadedFor == locationId) setState(() => _loading = false);
       _toast(e.toString());
     }
   }
 
   Future<void> _add() async {
     final phone = _phoneCtrl.text.trim();
-    if (phone.isEmpty || _locationId == null) return;
+    final locationId = context.read<AppProvider>().selectedLocation?['id'] as String?;
+    if (phone.isEmpty || locationId == null) return;
 
     if (mounted) setState(() => _adding = true);
     try {
-      final r = await ApiService.addReviewRequests(_locationId!, [
+      final r = await ApiService.addReviewRequests(locationId, [
         {'name': _nameCtrl.text.trim(), 'phone': phone},
       ]);
       _nameCtrl.clear();
@@ -145,6 +154,9 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final app = context.watch<AppProvider>();
+    final loc = app.selectedLocation;
+
     return NeuScaffold(
       body: Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
@@ -158,17 +170,25 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
                 style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
             const SizedBox(height: 20),
 
-            LocationPicker(
-              locations: _locations,
-              selectedId: _locationId,
-              onChanged: (v) {
-                if (mounted) setState(() => _locationId = v);
-                _loadQueue();
-              },
-            ),
+            if (loc != null) ...[BusinessSwitcherChip(app: app), const SizedBox(height: 4)],
 
-            if (_locationId == null && !_loading)
-              _empty('Choose a location', 'Requests link to that location’s Google review page.')
+            if (loc == null && !_loading)
+              NeuCard(
+                padding: const EdgeInsets.all(24),
+                borderRadius: 20,
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.storefront_rounded, size: 34, color: AppColors.textHint),
+                  const SizedBox(height: 10),
+                  const Text('Choose a business first',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+                  const SizedBox(height: 5),
+                  const Text('Requests link to that business\'s Google review page - select one to send them.',
+                      style: TextStyle(fontSize: 12.5, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.45),
+                      textAlign: TextAlign.center),
+                  const SizedBox(height: 18),
+                  NeuButton(label: 'Choose a business', onTap: () => showBusinessSwitcher(context, app)),
+                ]),
+              )
             else if (_loading)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 60),
@@ -315,7 +335,8 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
 
   /// Queues everyone ticked in the saved contact book.
   Future<void> _queueSelected() async {
-    if (_picked.isEmpty || _locationId == null) return;
+    final locationId = context.read<AppProvider>().selectedLocation?['id'] as String?;
+    if (_picked.isEmpty || locationId == null) return;
     setState(() => _adding = true);
     try {
       final chosen = _contacts
@@ -326,7 +347,7 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
               })
           .toList();
 
-      final r = await ApiService.addReviewRequests(_locationId!, chosen);
+      final r = await ApiService.addReviewRequests(locationId, chosen);
       final added = asInt(r['added']);
       final skipped = asInt(r['skipped']);
       _picked.clear();

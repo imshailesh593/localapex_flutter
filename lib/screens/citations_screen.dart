@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
-import '../widgets/location_picker.dart';
+import '../widgets/business_switcher.dart';
 import '../widgets/upgrade_prompt.dart';
+import '../providers/app_provider.dart';
 import '../services/api_service.dart';
 import 'plan_screen.dart';
 
@@ -26,27 +28,51 @@ class _CitationsScreenState extends State<CitationsScreen> {
     'Facebook', 'Bing Places', 'Apple Maps', 'Yelp', 'MagicPin',
   ];
 
-  List<dynamic> _locations = [];
   List<dynamic> _citations = [];
-  String? _locationId;
   bool _loading = true;
   bool _saving = false;
   bool _locked = false;
+  String? _loadedFor;
+  late final AppProvider _app;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    // Cached rather than read again in dispose(): by then the framework has
+    // already nulled this element's widget, so context.read() there throws a
+    // null-check error instead of finding the ancestor provider - caught
+    // silently, but it means removeListener never actually ran.
+    _app = context.read<AppProvider>();
+    _app.addListener(_onAppChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadIfNeeded());
+  }
+
+  @override
+  void dispose() {
+    _app.removeListener(_onAppChanged);
+    super.dispose();
+  }
+
+  void _onAppChanged() => _loadIfNeeded();
+
+  void _loadIfNeeded() {
+    final id = context.read<AppProvider>().selectedLocation?['id'] as String?;
+    if (id != _loadedFor) _load();
   }
 
   Future<void> _load() async {
+    final locationId = context.read<AppProvider>().selectedLocation?['id'] as String?;
+    _loadedFor = locationId;
+
+    if (locationId == null) {
+      if (mounted) setState(() { _citations = []; _loading = false; _locked = false; });
+      return;
+    }
+
     setState(() { _loading = true; _locked = false; });
     try {
-      final locs = await ApiService.getLocations();
-      _locationId ??= locs.isNotEmpty ? locs.first['id'] as String? : null;
-      final cits = await ApiService.getCitations(locationId: _locationId);
-      if (mounted) setState(() {
-        _locations = locs;
+      final cits = await ApiService.getCitations(locationId: locationId);
+      if (mounted && _loadedFor == locationId) setState(() {
         _citations = cits;
         _loading = false;
       });
@@ -54,13 +80,13 @@ class _CitationsScreenState extends State<CitationsScreen> {
       // Citations are a Pro-plan feature, and this is the sales moment for
       // it rather than a fault - it used to surface as a bare error toast
       // over an empty list, which reads as broken rather than as an offer.
-      if (mounted) setState(() {
+      if (mounted && _loadedFor == locationId) setState(() {
         _loading = false;
         _locked = e.needsUpgrade;
         if (!e.needsUpgrade) _toast(e.message);
       });
     } catch (e) {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && _loadedFor == locationId) setState(() => _loading = false);
       _toast(e.toString());
     }
   }
@@ -89,12 +115,13 @@ class _CitationsScreenState extends State<CitationsScreen> {
   }
 
   Future<void> _openAddSheet() async {
-    if (_locationId == null) {
-      _toast('Add a location first');
+    final loc = context.read<AppProvider>().selectedLocation;
+    final locationId = loc?['id'] as String?;
+    if (locationId == null) {
+      _toast('Choose a business first');
       return;
     }
 
-    final loc = _locations.firstWhere((l) => l['id'] == _locationId, orElse: () => null);
     String platform = _platforms.first;
     final urlCtrl = TextEditingController();
     final nameCtrl = TextEditingController(text: '${loc?['store_name'] ?? ''}');
@@ -163,7 +190,7 @@ class _CitationsScreenState extends State<CitationsScreen> {
                     setSheet(() => _saving = true);
                     try {
                       await ApiService.createCitation({
-                        'location_id': _locationId,
+                        'location_id': locationId,
                         'platform_name': platform,
                         'platform_url': _normaliseUrl(urlCtrl.text),
                         'listed_name': nameCtrl.text.trim(),
@@ -203,12 +230,14 @@ class _CitationsScreenState extends State<CitationsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final app = context.watch<AppProvider>();
+    final loc = app.selectedLocation;
     final consistent = _citations.where((c) => c['status'] == 'consistent').length;
     final issues = _citations.where((c) => c['status'] == 'inconsistent').length;
 
     return Scaffold(
       backgroundColor: AppColors.bgGradientTop,
-      floatingActionButton: _locked ? null : FloatingActionButton(
+      floatingActionButton: _locked || loc == null ? null : FloatingActionButton(
         backgroundColor: AppColors.accent,
         onPressed: _openAddSheet,
         child: const Icon(Icons.add_rounded, color: Colors.white),
@@ -225,15 +254,25 @@ class _CitationsScreenState extends State<CitationsScreen> {
               const Text('Where else your business appears, and whether the details match.',
                   style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
               const SizedBox(height: 20),
-              LocationPicker(
-                locations: _locations,
-                selectedId: _locationId,
-                onChanged: (v) {
-                  if (mounted) setState(() => _locationId = v);
-                  _load();
-                },
-              ),
-              if (_loading)
+              if (loc != null) ...[BusinessSwitcherChip(app: app), const SizedBox(height: 4)],
+              if (loc == null)
+                NeuCard(
+                  padding: const EdgeInsets.all(24),
+                  borderRadius: 20,
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.storefront_rounded, size: 34, color: AppColors.textHint),
+                    const SizedBox(height: 10),
+                    const Text('Choose a business first',
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+                    const SizedBox(height: 5),
+                    const Text('Listings are tracked per business - select one to see them.',
+                        style: TextStyle(fontSize: 12.5, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.45),
+                        textAlign: TextAlign.center),
+                    const SizedBox(height: 18),
+                    NeuButton(label: 'Choose a business', onTap: () => showBusinessSwitcher(context, app)),
+                  ]),
+                )
+              else if (_loading)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 60),
                   child: Center(child: CircularProgressIndicator(color: AppColors.accent)),

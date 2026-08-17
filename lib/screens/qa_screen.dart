@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
-import '../widgets/location_picker.dart';
+import '../widgets/business_switcher.dart';
+import '../providers/app_provider.dart';
 import '../services/api_service.dart';
 
 /// Questions asked on the Google listing, and the answers to them.
@@ -18,29 +20,54 @@ class QaScreen extends StatefulWidget {
 
 class _QaScreenState extends State<QaScreen> {
   List<dynamic> _items = [];
-  List<dynamic> _locations = [];
-  String? _locationId;
   bool _loading = true;
   String? _busyId;
+  String? _loadedFor;
+  late final AppProvider _app;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    // Cached rather than read again in dispose(): by then the framework has
+    // already nulled this element's widget, so context.read() there throws a
+    // null-check error instead of finding the ancestor provider - caught
+    // silently, but it means removeListener never actually ran.
+    _app = context.read<AppProvider>();
+    _app.addListener(_onAppChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadIfNeeded());
+  }
+
+  @override
+  void dispose() {
+    _app.removeListener(_onAppChanged);
+    super.dispose();
+  }
+
+  void _onAppChanged() => _loadIfNeeded();
+
+  void _loadIfNeeded() {
+    final id = context.read<AppProvider>().selectedLocation?['id'] as String?;
+    if (id != _loadedFor) _load();
   }
 
   Future<void> _load() async {
+    final locationId = context.read<AppProvider>().selectedLocation?['id'] as String?;
+    _loadedFor = locationId;
+
+    if (locationId == null) {
+      if (mounted) setState(() { _items = []; _loading = false; });
+      return;
+    }
+
     setState(() => _loading = true);
     try {
-      final locs = await ApiService.getLocations();
-      final items = await ApiService.getQa(locationId: _locationId);
-      if (mounted) setState(() {
-        _locations = locs;
+      final items = await ApiService.getQa(locationId: locationId);
+      if (mounted && _loadedFor == locationId) setState(() {
         _items = items;
         _loading = false;
       });
     } catch (e) {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && _loadedFor == locationId) setState(() => _loading = false);
       _toast(e.toString());
     }
   }
@@ -119,6 +146,8 @@ class _QaScreenState extends State<QaScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final app = context.watch<AppProvider>();
+    final loc = app.selectedLocation;
     final unanswered = _items.where((q) => (q['answer'] as String?)?.isNotEmpty != true).length;
 
     return NeuScaffold(
@@ -133,16 +162,25 @@ class _QaScreenState extends State<QaScreen> {
             const Text('Asked by people looking at your Google listing.',
                 style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
             const SizedBox(height: 20),
-            LocationPicker(
-              locations: _locations,
-              selectedId: _locationId,
-              allowAll: true,
-              onChanged: (v) {
-                if (mounted) setState(() => _locationId = v);
-                _load();
-              },
-            ),
-            if (_loading)
+            if (loc != null) ...[BusinessSwitcherChip(app: app), const SizedBox(height: 4)],
+            if (loc == null)
+              NeuCard(
+                padding: const EdgeInsets.all(24),
+                borderRadius: 20,
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.storefront_rounded, size: 34, color: AppColors.textHint),
+                  const SizedBox(height: 10),
+                  const Text('Choose a business first',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+                  const SizedBox(height: 5),
+                  const Text('Questions are asked on one business\'s listing at a time - select one to see them.',
+                      style: TextStyle(fontSize: 12.5, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.45),
+                      textAlign: TextAlign.center),
+                  const SizedBox(height: 18),
+                  NeuButton(label: 'Choose a business', onTap: () => showBusinessSwitcher(context, app)),
+                ]),
+              )
+            else if (_loading)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 60),
                 child: Center(child: CircularProgressIndicator(color: AppColors.accent)),

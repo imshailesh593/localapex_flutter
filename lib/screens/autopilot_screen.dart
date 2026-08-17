@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
-import '../widgets/location_picker.dart';
+import '../widgets/business_switcher.dart';
+import '../providers/app_provider.dart';
 import '../services/api_service.dart';
 
 /// What the service actually did, and the switches that control it.
@@ -9,6 +11,12 @@ import '../services/api_service.dart';
 /// This is the screen that earns the subscription. The owner is paying not to
 /// think about Google, so the one thing they need to see is evidence that work
 /// happened without them: replies posted, profile updates published, gaps found.
+///
+/// Used to run its own location picker that defaulted to whichever business
+/// happened to load first, independent of the business chosen on the
+/// dashboard - so turning a switch here could silently be automating a
+/// different shop than the one the owner was just looking at. Follows the
+/// dashboard's selection now, like every other per-business screen.
 class AutopilotScreen extends StatefulWidget {
   const AutopilotScreen({super.key});
 
@@ -17,65 +25,72 @@ class AutopilotScreen extends StatefulWidget {
 }
 
 class _AutopilotScreenState extends State<AutopilotScreen> {
-  List<dynamic> _locations = [];
-  String? _locationId;
-
   Map<String, dynamic>? _config;
   List<dynamic> _logs = [];
 
   bool _loading = true;
   bool _running = false;
+  String? _loadedFor;
+  late final AppProvider _app;
 
   @override
   void initState() {
     super.initState();
-    _loadLocations();
+    // Cached rather than read again in dispose(): by then the framework has
+    // already nulled this element's widget, so context.read() there throws a
+    // null-check error instead of finding the ancestor provider - caught
+    // silently, but it means removeListener never actually ran.
+    _app = context.read<AppProvider>();
+    _app.addListener(_onAppChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadIfNeeded());
   }
 
-  Future<void> _loadLocations() async {
-    try {
-      final locs = await ApiService.getLocations();
-      // Only GBP-linked locations have anything to automate.
-      final connected = locs.where((l) => l['gbp_location_id'] != null).toList();
-      if (mounted) setState(() {
-        _locations = connected.isNotEmpty ? connected : locs;
-        if (_locations.length == 1) _locationId = _locations.first['id'] as String?;
-      });
-      if (_locationId != null) {
-        await _load();
-      } else {
-        if (mounted) setState(() => _loading = false);
-      }
-    } catch (_) {
-      if (mounted) setState(() => _loading = false);
-    }
+  @override
+  void dispose() {
+    _app.removeListener(_onAppChanged);
+    super.dispose();
+  }
+
+  void _onAppChanged() => _loadIfNeeded();
+
+  void _loadIfNeeded() {
+    final id = context.read<AppProvider>().selectedLocation?['id'] as String?;
+    if (id != _loadedFor) _load();
   }
 
   Future<void> _load() async {
-    if (_locationId == null) return;
+    final locationId = context.read<AppProvider>().selectedLocation?['id'] as String?;
+    _loadedFor = locationId;
+
+    if (locationId == null) {
+      if (mounted) setState(() { _config = null; _logs = []; _loading = false; });
+      return;
+    }
+
     setState(() => _loading = true);
     try {
       final results = await Future.wait([
-        ApiService.getAutopilot(_locationId!),
-        ApiService.getAutopilotLogs(_locationId!),
+        ApiService.getAutopilot(locationId),
+        ApiService.getAutopilotLogs(locationId),
       ]);
-      if (mounted) setState(() {
+      if (mounted && _loadedFor == locationId) setState(() {
         _config = results[0] as Map<String, dynamic>;
         _logs = results[1] as List;
         _loading = false;
       });
     } catch (e) {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && _loadedFor == locationId) setState(() => _loading = false);
       _toast(e.toString());
     }
   }
 
   Future<void> _toggle(String key, bool value) async {
-    if (_locationId == null) return;
+    final locationId = context.read<AppProvider>().selectedLocation?['id'] as String?;
+    if (locationId == null) return;
     // Optimistic, so the switch does not lag behind the finger.
     if (mounted) setState(() => _config = {...?_config, key: value});
     try {
-      final r = await ApiService.updateAutopilot(_locationId!, {key: value});
+      final r = await ApiService.updateAutopilot(locationId, {key: value});
       if (mounted) setState(() => _config = r);
     } catch (e) {
       if (mounted) setState(() => _config = {...?_config, key: !value});
@@ -84,10 +99,11 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
   }
 
   Future<void> _runNow() async {
-    if (_locationId == null) return;
+    final locationId = context.read<AppProvider>().selectedLocation?['id'] as String?;
+    if (locationId == null) return;
     if (mounted) setState(() => _running = true);
     try {
-      final r = await ApiService.runAutopilotNow(_locationId!);
+      final r = await ApiService.runAutopilotNow(locationId);
       final s = (r['stats'] as Map?) ?? {};
       _toast('Replies ${s['replies'] ?? 0} · Posts ${s['posts'] ?? 0} · Answers ${s['answers'] ?? 0}');
       await _load();
@@ -105,6 +121,9 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final app = context.watch<AppProvider>();
+    final loc = app.selectedLocation;
+
     return NeuScaffold(
       body: Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
@@ -117,20 +136,30 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
             const Text('We run your Google presence. Here is what has been done.',
                 style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
             const SizedBox(height: 20),
-            LocationPicker(
-              locations: _locations,
-              selectedId: _locationId,
-              onChanged: (v) {
-                if (mounted) setState(() => _locationId = v);
-                _load();
-              },
-            ),
+            if (loc != null) ...[BusinessSwitcherChip(app: app), const SizedBox(height: 4)],
             if (_loading)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 60),
                 child: Center(child: CircularProgressIndicator(color: AppColors.accent)),
               )
-            else if (_locationId == null)
+            else if (loc == null)
+              NeuCard(
+                padding: const EdgeInsets.all(24),
+                borderRadius: 20,
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.storefront_rounded, size: 34, color: AppColors.textHint),
+                  const SizedBox(height: 10),
+                  const Text('Choose a business first',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+                  const SizedBox(height: 5),
+                  const Text('Autopilot runs per business - select one to see what it has done.',
+                      style: TextStyle(fontSize: 12.5, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.45),
+                      textAlign: TextAlign.center),
+                  const SizedBox(height: 18),
+                  NeuButton(label: 'Choose a business', onTap: () => showBusinessSwitcher(context, app)),
+                ]),
+              )
+            else if (loc['gbp_location_id'] == null)
               const GbpPendingBanner(feature: 'Autopilot')
             else ...[
               _statusCard(),
