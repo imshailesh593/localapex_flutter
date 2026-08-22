@@ -41,6 +41,19 @@ class HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // A fresh signup already has the onboarding wizard (Signup ->
+      // ConnectGBPScreen -> the two new setup steps) running on top of this
+      // screen, which mounts underneath the moment auth.isLoggedIn flips
+      // true - before this callback even runs. None of the four prompts
+      // below should also fire while that wizard is on screen: each one
+      // showed up stacked over whatever wizard step was current (the tour
+      // first, then the GBP sheet, then the upgrade nudge - all three,
+      // found by actually walking a fresh signup through it). Dashboard
+      // data still loads either way; only the unsolicited prompts skip.
+      if (context.read<AuthProvider>().onboardingInProgress) {
+        await context.read<AppProvider>().loadDashboard();
+        return;
+      }
       // Each step only proceeds to the next if the one before it had
       // nothing to show - genuinely awaiting the sheet's own dismissal
       // (rather than firing showModalBottomSheet and moving on) is what
@@ -547,7 +560,12 @@ class _Insight extends StatelessWidget {
 class _AuditBadge extends StatelessWidget {
   final int score;
   final String grade;
-  const _AuditBadge({required this.score, required this.grade});
+  // 72 on Home (a hero-weight summary worth noticing at a glance, matching
+  // how well this exact ring tested on the full Business Audit screen at
+  // 128) rather than the original 44 - a badge that small read as a minor
+  // icon, not the single clearest health signal in the app.
+  final double size;
+  const _AuditBadge({required this.score, required this.grade, this.size = 72});
 
   Color get _color => score >= 75
       ? AppColors.green
@@ -560,23 +578,30 @@ class _AuditBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 44,
-      height: 44,
+      width: size,
+      height: size,
       child: Stack(
         alignment: Alignment.center,
         children: [
           SizedBox(
-            width: 44,
-            height: 44,
+            width: size,
+            height: size,
             child: CircularProgressIndicator(
               value: score / 100,
-              strokeWidth: 4,
+              strokeWidth: size >= 60 ? 7 : 4,
               strokeCap: StrokeCap.round,
               backgroundColor: AppColors.surfaceSunken,
               valueColor: AlwaysStoppedAnimation(_color),
             ),
           ),
-          Text(grade, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: _color, height: 1)),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(grade, style: TextStyle(fontSize: size >= 60 ? 20 : 15, fontWeight: FontWeight.w900, color: _color, height: 1)),
+              if (size >= 60)
+                Text('$score/100', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: AppColors.textMuted)),
+            ],
+          ),
         ],
       ),
     );
@@ -927,12 +952,12 @@ class _DashboardTab extends StatelessWidget {
                   child: NeuCard(
                     child: Row(children: [
                       _AuditBadge(score: asInt(audit['score']), grade: (audit['grade'] as String?) ?? '-'),
-                      const SizedBox(width: 14),
+                      const SizedBox(width: 16),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           const Text('Business audit',
                               style: TextStyle(
-                                  fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textDark)),
+                                  fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textDark)),
                           const SizedBox(height: 4),
                           Text(
                             auditToFix > 0
@@ -1003,9 +1028,14 @@ class _DashboardTab extends StatelessWidget {
               const SizedBox(height: 12),
             ],
 
-            // Actions as a list, not a grid of pastel squares. A grid of
+            // Actions as two grouped lists, not one flat undifferentiated
+            // column of nine equal-weight rows. Grow = the actions that
+            // actively bring in more visibility or reviews; Manage = the
+            // administrative and reporting side of running the listing.
+            // Still plain rows, not a grid of pastel squares - a grid of
             // tinted chips is the house style of every 2018 banking app, and
             // it hides the labels behind decoration.
+            const FieldLabel('GROW'),
             NeuCard(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Column(children: [
@@ -1023,6 +1053,19 @@ class _DashboardTab extends StatelessWidget {
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReviewRequestsScreen())),
                 ),
                 const _RowDivider(),
+                _ActionRow(
+                  icon: Icons.campaign_rounded,
+                  label: 'Campaigns',
+                  detail: 'Schedule bulk review requests',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CampaignsScreen())),
+                ),
+              ]),
+            ),
+            const SizedBox(height: 16),
+            const FieldLabel('MANAGE'),
+            NeuCard(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Column(children: [
                 _ActionRow(
                   icon: Icons.insights_rounded,
                   label: 'Insights',
@@ -1051,13 +1094,6 @@ class _DashboardTab extends StatelessWidget {
                   label: 'Questions & answers',
                   detail: 'What customers are asking',
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QaScreen())),
-                ),
-                const _RowDivider(),
-                _ActionRow(
-                  icon: Icons.campaign_rounded,
-                  label: 'Campaigns',
-                  detail: 'Schedule bulk review requests',
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CampaignsScreen())),
                 ),
                 const _RowDivider(),
                 _ActionRow(

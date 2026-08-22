@@ -5,6 +5,7 @@ import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
+import '../app_nav.dart';
 
 class ConnectGBPScreen extends StatefulWidget {
   const ConnectGBPScreen({super.key});
@@ -47,6 +48,11 @@ class _ConnectGBPScreenState extends State<ConnectGBPScreen> {
     // the whole screen fails to lay out and renders blank.
     return NeuScaffold(
       scrollable: false,
+      // Absent mid-wizard: the onboarding flow is deliberately a single-focus
+      // path with no side exits (see AuthProvider.onboardingInProgress) - the
+      // other two callers (Home's launch sheet, Manage Businesses reconnecting
+      // a listing) are already inside a real tab context and get it normally.
+      bottomNav: auth.onboardingInProgress ? null : persistentBottomNav(context, currentIndex: 0),
       body: Padding(
         padding: const EdgeInsets.fromLTRB(24, 6, 24, 30),
         child: Column(

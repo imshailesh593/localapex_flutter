@@ -8,6 +8,7 @@ import '../widgets/upgrade_prompt.dart';
 import '../providers/app_provider.dart';
 import '../services/api_service.dart';
 import 'plan_screen.dart';
+import '../app_nav.dart';
 
 /// Where the business is listed elsewhere, and whether those listings agree.
 ///
@@ -237,12 +238,17 @@ class _CitationsScreenState extends State<CitationsScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.bgGradientTop,
-      floatingActionButton: _locked || loc == null ? null : FloatingActionButton(
-        backgroundColor: AppColors.accent,
-        onPressed: _openAddSheet,
-        child: const Icon(Icons.add_rounded, color: Colors.white),
+      // Lifted above the tab bar below - unpadded, it would float on top of it.
+      floatingActionButton: _locked || loc == null ? null : Padding(
+        padding: const EdgeInsets.only(bottom: 80),
+        child: FloatingActionButton(
+          backgroundColor: AppColors.accent,
+          onPressed: _openAddSheet,
+          child: const Icon(Icons.add_rounded, color: Colors.white),
+        ),
       ),
       body: NeuScaffold(
+        bottomNav: persistentBottomNav(context, currentIndex: 0),
         body: Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 90),
           child: Column(

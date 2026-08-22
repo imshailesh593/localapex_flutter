@@ -58,7 +58,12 @@ class ApiService {
   /// signs the user out, so an expired session looks like an expired session.
   static void Function()? onUnauthorized;
 
-  static Future<Map<String, dynamic>> _decode(http.Response r) async {
+  // isAuthEndpoint distinguishes "this 401 came from login/firebaseLogin
+  // itself" (wrong credentials - there was never a session to expire, so the
+  // backend's real message belongs on screen) from "this 401 came from any
+  // other authenticated call" (a token that genuinely did expire, where the
+  // generic message is correct). Only login()/firebaseLogin() pass true.
+  static Future<Map<String, dynamic>> _decode(http.Response r, {bool isAuthEndpoint = false}) async {
     // A 204, or any 2xx with a body of literal `null`, decodes to Dart null -
     // `null as Map<String, dynamic>` throws, so a genuinely successful call
     // with nothing to return (change-password included) would otherwise
@@ -96,6 +101,7 @@ class ApiService {
           ? (body['detail'] ?? body['message'] ?? body['error'] ?? 'Error ${r.statusCode}')
           : 'Error ${r.statusCode}';
       if (r.statusCode == 401) {
+        if (isAuthEndpoint) throw ApiException(msg.toString(), 401);
         onUnauthorized?.call();
         throw ApiException('Your session has expired. Please sign in again.', 401);
       }
@@ -142,7 +148,7 @@ class ApiService {
       headers: _headers(auth: false),
       body: jsonEncode({'email': email, 'password': password}),
     ).timeout(_timeout);
-    return _decode(r);
+    return _decode(r, isAuthEndpoint: true);
   }
 
   static Future<Map<String, dynamic>> register(String name, String email, String password) async {
@@ -170,7 +176,7 @@ class ApiService {
       headers: _headers(auth: false),
       body: jsonEncode({'id_token': idToken}),
     ).timeout(_timeout);
-    return _decode(r);
+    return _decode(r, isAuthEndpoint: true);
   }
 
   static Future<void> saveFcmToken(String token) => post('/auth/fcm-token', {'token': token});

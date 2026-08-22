@@ -5,6 +5,7 @@ import '../widgets/neu_widgets.dart';
 import 'invoice_detail_screen.dart';
 import 'ticket_detail_screen.dart';
 import 'raise_ticket_screen.dart';
+import '../app_nav.dart';
 
 /// Purchases hub — invoice history on one tab, support/dispute tickets on the other.
 class PurchasesScreen extends StatefulWidget {
@@ -52,6 +53,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
   Widget build(BuildContext context) {
     return NeuScaffold(
       scrollable: false,
+      bottomNav: persistentBottomNav(context, currentIndex: 3),
       body: Column(
         children: [
           // Header

@@ -8,6 +8,7 @@ import '../theme/app_theme.dart';
 import '../utils/wire.dart';
 import '../widgets/business_switcher.dart';
 import '../widgets/neu_widgets.dart';
+import '../app_nav.dart';
 import '../widgets/upgrade_prompt.dart';
 import 'plan_screen.dart';
 
@@ -108,6 +109,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
     return NeuScaffold(
       scrollable: false,
+      bottomNav: persistentBottomNav(context, currentIndex: 0),
       body: Padding(
         padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
         child: Column(
@@ -214,7 +216,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final loc = (d['location'] as Map?)?.cast<String, dynamic>() ?? {};
     final reviews = (d['reviews'] as Map?)?.cast<String, dynamic>() ?? {};
     final citations = (d['citations'] as Map?)?.cast<String, dynamic>() ?? {};
-    final insights = (d['insights'] as Map?)?.cast<String, dynamic>() ?? {};
+    // Not `(d['insights'] as Map?)`: Laravel serializes an empty pluck()
+    // result as a JSON array ([]), not an object ({}), whenever a location
+    // has zero Insight rows yet - that `as Map?` throws on a non-null List,
+    // which used to blow up build() before anything (even the back button)
+    // painted, rendering this whole screen as a blank grey box.
+    final insightsRaw = d['insights'];
+    final insights = insightsRaw is Map ? insightsRaw.cast<String, dynamic>() : <String, dynamic>{};
     final competitors = asInt((d['competitors'] as Map?)?['total']);
     final rating = reviews['avg_rating'] == null ? null : asDouble(reviews['avg_rating']);
     final health = citations['health_pct'] == null ? null : asInt(citations['health_pct']);

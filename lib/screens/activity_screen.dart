@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
+import '../app_nav.dart';
 
 /// Every recorded action across the account: reviews replied to, businesses
 /// added, citations checked, competitors tracked. A shared owner-and-staff
@@ -61,6 +62,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
   Widget build(BuildContext context) {
     return NeuScaffold(
       scrollable: false,
+      bottomNav: persistentBottomNav(context, currentIndex: 0),
       body: Padding(
         padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
         child: Column(

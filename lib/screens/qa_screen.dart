@@ -5,6 +5,7 @@ import '../widgets/neu_widgets.dart';
 import '../widgets/business_switcher.dart';
 import '../providers/app_provider.dart';
 import '../services/api_service.dart';
+import '../app_nav.dart';
 
 /// Questions asked on the Google listing, and the answers to them.
 ///
@@ -151,11 +152,21 @@ class _QaScreenState extends State<QaScreen> {
     final unanswered = _items.where((q) => (q['answer'] as String?)?.isNotEmpty != true).length;
 
     return NeuScaffold(
+      bottomNav: persistentBottomNav(context, currentIndex: 0),
       body: Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            GestureDetector(
+              onTap: () => Navigator.pop(context),
+              child: NeuCard(
+                padding: const EdgeInsets.all(10),
+                borderRadius: 13,
+                child: const Icon(Icons.arrow_back_ios_rounded, size: 18, color: AppColors.textMuted),
+              ),
+            ),
+            const SizedBox(height: 18),
             const Text('Questions',
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.textDark)),
             const SizedBox(height: 4),

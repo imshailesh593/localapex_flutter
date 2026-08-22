@@ -7,6 +7,7 @@ import '../providers/auth_provider.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
+import 'signup_screen.dart';
 
 /// Sign in by phone or Google.
 ///
@@ -426,6 +427,17 @@ class _LoginScreenState extends State<LoginScreen> {
           label: _busy ? 'Signing in…' : 'Sign in',
           loading: _busy,
           onTap: _busy ? null : _emailLogin,
+        ),
+        const SizedBox(height: 18),
+        Center(
+          child: GestureDetector(
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SignupScreen())),
+            child: RichText(text: const TextSpan(
+              text: 'New to LocalApex? ',
+              style: TextStyle(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w500),
+              children: [TextSpan(text: 'Create an account', style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w800))],
+            )),
+          ),
         ),
       ],
     );

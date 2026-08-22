@@ -8,6 +8,16 @@ class AuthProvider extends ChangeNotifier {
   Map<String, dynamic>? _tenant;
   bool _loading = true;
 
+  /// Set by SignupScreen right before it pushes ConnectGBPScreen, cleared once
+  /// the onboarding wizard's last step is reached (or abandoned). The actual
+  /// GBP connection completes asynchronously, via a browser redirect back
+  /// into the app (see main.dart's _onLink), not at the moment "Connect with
+  /// Google" is tapped - this flag is how that deep-link handler knows to
+  /// continue the wizard instead of just toasting "Google connected," and
+  /// lets ConnectGBPScreen stay unmodified for its other two callers (the
+  /// home-launch sheet, Manage Businesses) where no wizard should continue.
+  bool onboardingInProgress = false;
+
   Map<String, dynamic>? get user => _user;
   Map<String, dynamic>? get tenant => _tenant;
   bool get loading => _loading;

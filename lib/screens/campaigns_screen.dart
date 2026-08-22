@@ -9,6 +9,7 @@ import '../widgets/location_picker.dart';
 import '../widgets/neu_widgets.dart';
 import '../widgets/upgrade_prompt.dart';
 import 'plan_screen.dart';
+import '../app_nav.dart';
 
 /// Scheduled, bulk review-request emails - the same job review_requests_screen
 /// does one WhatsApp message at a time, batched and dated ahead for a list of
@@ -90,13 +91,18 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.bgGradientTop,
-      floatingActionButton: needsPlan ? null : FloatingActionButton(
-        backgroundColor: AppColors.accent,
-        onPressed: _openCreateSheet,
-        child: const Icon(Icons.add_rounded, color: Colors.white),
+      // Lifted above the tab bar below - unpadded, it would float on top of it.
+      floatingActionButton: needsPlan ? null : Padding(
+        padding: const EdgeInsets.only(bottom: 80),
+        child: FloatingActionButton(
+          backgroundColor: AppColors.accent,
+          onPressed: _openCreateSheet,
+          child: const Icon(Icons.add_rounded, color: Colors.white),
+        ),
       ),
       body: NeuScaffold(
       scrollable: false,
+      bottomNav: persistentBottomNav(context, currentIndex: 0),
       body: Padding(
         padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
         child: Column(

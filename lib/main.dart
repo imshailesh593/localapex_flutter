@@ -17,6 +17,8 @@ import 'screens/autopilot_screen.dart';
 import 'screens/business_audit_screen.dart';
 import 'screens/insights_screen.dart';
 import 'screens/plan_screen.dart';
+import 'screens/onboarding_autopilot_step.dart';
+import 'app_nav.dart';
 
 @pragma('vm:entry-point')
 Future<void> _firebaseBackgroundHandler(RemoteMessage message) async {
@@ -67,7 +69,6 @@ class LocalApexApp extends StatefulWidget {
 class _LocalApexAppState extends State<LocalApexApp> {
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
   final _navigatorKey = GlobalKey<NavigatorState>();
-  final _homeScreenKey = GlobalKey<HomeScreenState>();
   final _appLinks = AppLinks();
   StreamSubscription<Uri>? _linkSub;
 
@@ -121,7 +122,7 @@ class _LocalApexAppState extends State<LocalApexApp> {
     if (navigator == null) return;
 
     if (locationId != null) {
-      _homeScreenKey.currentState?.selectLocationById(locationId);
+      homeScreenKey.currentState?.selectLocationById(locationId);
     }
 
     switch (type) {
@@ -129,10 +130,10 @@ class _LocalApexAppState extends State<LocalApexApp> {
         navigator.push(MaterialPageRoute(builder: (_) => const AutopilotScreen()));
         break;
       case 'new_review':
-        _homeScreenKey.currentState?.switchTab(1);
+        homeScreenKey.currentState?.switchTab(1);
         break;
       case 'ranking_change':
-        _homeScreenKey.currentState?.switchTab(2);
+        homeScreenKey.currentState?.switchTab(2);
         break;
       case 'audit_change':
         navigator.push(MaterialPageRoute(builder: (_) => const BusinessAuditScreen()));
@@ -147,10 +148,12 @@ class _LocalApexAppState extends State<LocalApexApp> {
     }
   }
 
-  void _onLink(Uri uri) {
+  Future<void> _onLink(Uri uri) async {
     if (uri.scheme != 'localapex' || uri.host != 'gmb') return;
 
     final status = uri.queryParameters['gmb'];
+    final auth = context.read<AuthProvider>();
+    final onboarding = auth.onboardingInProgress;
     final String message;
 
     if (status == 'imported') {
@@ -161,11 +164,25 @@ class _LocalApexAppState extends State<LocalApexApp> {
       // The dashboard is showing the pre-connect list, so pull it again
       // rather than leaving the owner to work out that a refresh is needed.
       // MultiProvider sits above this widget, so the provider resolves here.
-      context.read<AppProvider>().refresh();
+      // Awaited (unlike before) so the onboarding continuation below has a
+      // real selectedLocation to work with, instead of racing ahead of it.
+      await context.read<AppProvider>().refresh();
+      if (onboarding && count > 0) {
+        _navigatorKey.currentState?.push(
+          MaterialPageRoute(builder: (_) => const OnboardingAutopilotStep()),
+        );
+      } else {
+        // Nothing was actually imported (e.g. the Google account has no
+        // locations) - the wizard has nothing to configure, so let it end
+        // here rather than pushing a step for a business that doesn't exist.
+        auth.onboardingInProgress = false;
+      }
     } else if (status == 'no_accounts') {
       message = 'No Google Business Profile found on that Google account.';
+      auth.onboardingInProgress = false;
     } else {
       message = 'Google connection failed: ${uri.queryParameters['reason'] ?? 'unknown error'}';
+      auth.onboardingInProgress = false;
     }
 
     _messengerKey.currentState
@@ -190,7 +207,7 @@ class _LocalApexAppState extends State<LocalApexApp> {
             );
           }
           print('[localapex.nav] root: ' + (auth.isLoggedIn ? 'HomeScreen' : 'SplashScreen'));
-          return auth.isLoggedIn ? HomeScreen(key: _homeScreenKey) : const SplashScreen();
+          return auth.isLoggedIn ? HomeScreen(key: homeScreenKey) : const SplashScreen();
         },
       ),
     );

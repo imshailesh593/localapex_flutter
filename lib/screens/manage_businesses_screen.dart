@@ -6,6 +6,7 @@ import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
 import 'connect_gbp_screen.dart';
+import '../app_nav.dart';
 
 /// Chooses which businesses the plan covers.
 ///
@@ -195,6 +196,7 @@ class _ManageBusinessesScreenState extends State<ManageBusinessesScreen> {
 
     return NeuScaffold(
       scrollable: false,
+      bottomNav: persistentBottomNav(context, currentIndex: 0),
       body: Padding(
         padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
         child: Column(

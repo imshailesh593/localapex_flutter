@@ -5,6 +5,7 @@ import '../providers/app_provider.dart';
 import '../theme/app_theme.dart';
 import '../utils/wire.dart';
 import '../widgets/neu_widgets.dart';
+import '../app_nav.dart';
 
 /// What people typed into Google to find this business.
 ///
@@ -32,6 +33,7 @@ class KeywordsScreen extends StatelessWidget {
     // counts three previous victims; this was the fourth.
     return NeuScaffold(
       scrollable: false,
+      bottomNav: persistentBottomNav(context, currentIndex: 0),
       body: Padding(
         padding: const EdgeInsets.fromLTRB(20, 6, 20, 30),
         child: Column(

@@ -8,6 +8,7 @@ import '../utils/wire.dart';
 import '../widgets/neu_widgets.dart';
 import '../widgets/upgrade_prompt.dart';
 import 'plan_screen.dart';
+import '../app_nav.dart';
 
 /// Finds nearby businesses in the same category and adds them as competitors.
 ///
@@ -111,6 +112,7 @@ class _FindCompetitorsScreenState extends State<FindCompetitorsScreen> {
 
     return NeuScaffold(
       scrollable: false,
+      bottomNav: persistentBottomNav(context, currentIndex: 2),
       body: Padding(
         padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
         child: Column(

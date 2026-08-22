@@ -6,6 +6,7 @@ import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/wire.dart';
 import '../widgets/neu_widgets.dart';
+import '../app_nav.dart';
 
 /// How complete and healthy the selected listing is, scored from data the app
 /// already holds - name, address, phone, hours, reviews, photos, Q&A - with
@@ -81,6 +82,7 @@ class _BusinessAuditScreenState extends State<BusinessAuditScreen> {
 
     return NeuScaffold(
       scrollable: false,
+      bottomNav: persistentBottomNav(context, currentIndex: 2),
       body: Padding(
         padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
         child: Column(

@@ -9,6 +9,7 @@ import 'package:flutter_contacts/flutter_contacts.dart';
 import '../providers/app_provider.dart';
 import '../services/api_service.dart';
 import '../utils/wire.dart';
+import '../app_nav.dart';
 
 /// Ask customers for a Google review over WhatsApp.
 ///
@@ -47,7 +48,11 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
     // silently, but it means removeListener never actually ran.
     _app = context.read<AppProvider>();
     _app.addListener(_onAppChanged);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadIfNeeded());
+    // The initial load must not go through _loadIfNeeded(): _loadedFor starts
+    // null, and on a zero-location tenant selectedLocation stays null too, so
+    // null != null is false and _load() would never run - the screen would
+    // spin forever instead of reaching its own "choose a business first" state.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
   @override
@@ -158,6 +163,7 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
     final loc = app.selectedLocation;
 
     return NeuScaffold(
+      bottomNav: persistentBottomNav(context, currentIndex: 0),
       body: Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
         child: Column(

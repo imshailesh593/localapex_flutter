@@ -5,11 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../theme/app_theme.dart';
 import 'neu_widgets.dart';
+import 'pin_qr_code.dart';
 
 // The public site the funnel actually lives on. Not built from the API base
 // URL: that points at /api/v1 on a host that can differ in local dev, while
@@ -182,19 +182,7 @@ class _ReviewLinkSheetState extends State<ReviewLinkSheet> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: QrImageView(
-                          data: _url,
-                          size: 200,
-                          errorCorrectionLevel: QrErrorCorrectLevel.H,
-                          padding: EdgeInsets.zero,
-                        ),
-                      ),
+                      PinQrCode(data: _url, size: 210),
                       const SizedBox(height: 12),
                       Text(
                         widget.storeName,

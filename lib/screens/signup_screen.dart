@@ -31,6 +31,7 @@ class _SignupScreenState extends State<SignupScreen> {
     if (err != null) {
       setState(() { _error = err; _loading = false; });
     } else {
+      auth.onboardingInProgress = true;
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ConnectGBPScreen()));
     }
   }
