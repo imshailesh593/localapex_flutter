@@ -23,6 +23,7 @@ import 'reports_screen.dart';
 import 'campaigns_screen.dart';
 import '../widgets/business_switcher.dart';
 import '../widgets/app_tour_overlay.dart';
+import '../app_nav.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -36,6 +37,26 @@ class HomeScreen extends StatefulWidget {
 /// standalone route of its own to push to instead.
 class HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
+  bool _connectingGbp = false;
+
+  /// The floating "Connect Google Business" button's tap handler - stays on
+  /// Home the whole time rather than pushing ConnectGBPScreen, so there's
+  /// nothing to navigate back out of once main.dart's deep-link handler
+  /// shows the "connected" toast.
+  Future<void> _connectFromFab() async {
+    setState(() => _connectingGbp = true);
+    try {
+      await openGbpConnectUrl();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString().replaceAll('Exception: ', ''))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _connectingGbp = false);
+    }
+  }
 
   @override
   void initState() {
@@ -321,6 +342,7 @@ class HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final needsPlan = context.watch<AuthProvider>().needsPlan;
+    final hasGbpConnected = context.watch<AppProvider>().hasGbpConnected;
     final screens = [
       _DashboardTab(onTabSwitch: switchTab),
       const ReviewsScreen(),
@@ -330,13 +352,35 @@ class HomeScreenState extends State<HomeScreen> {
       needsPlan ? const PlanScreen(embedded: true) : const RankingsScreen(),
       const ProfileScreen(),
     ];
-    return NeuScaffold(
-      scrollable: false,
-      body: IndexedStack(index: _tab, children: screens),
-      bottomNav: NeuBottomNav(
-        currentIndex: _tab,
-        onTap: (i) => setState(() => _tab = i),
-        needsPlan: needsPlan,
+    // Plain Scaffold wrapping NeuScaffold purely for the floatingActionButton
+    // slot - same pattern citations_screen.dart and campaigns_screen.dart
+    // already use, since NeuScaffold itself has no FAB support.
+    return Scaffold(
+      backgroundColor: AppColors.bgGradientTop,
+      floatingActionButton: (!hasGbpConnected && _tab == 0)
+          ? FloatingActionButton.extended(
+              backgroundColor: AppColors.accent,
+              onPressed: _connectingGbp ? null : _connectFromFab,
+              icon: _connectingGbp
+                  ? const SizedBox(
+                      width: 18, height: 18,
+                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                    )
+                  : const Icon(Icons.link_rounded, color: Colors.white),
+              label: Text(
+                _connectingGbp ? 'Opening…' : 'Connect Google Business',
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+              ),
+            )
+          : null,
+      body: NeuScaffold(
+        scrollable: false,
+        body: IndexedStack(index: _tab, children: screens),
+        bottomNav: NeuBottomNav(
+          currentIndex: _tab,
+          onTap: (i) => setState(() => _tab = i),
+          needsPlan: needsPlan,
+        ),
       ),
     );
   }
@@ -608,27 +652,17 @@ class _AuditBadge extends StatelessWidget {
   }
 }
 
-class _RowDivider extends StatelessWidget {
-  const _RowDivider();
-
-  @override
-  // 52 = 16 row padding + 21 icon + 15 gap, so the rule starts exactly under
-  // the label rather than floating a few pixels to its right.
-  Widget build(BuildContext context) =>
-      const Divider(height: 1, thickness: 1, indent: 52, endIndent: 16, color: AppColors.border);
-}
-
-/// A destination in the list.
-///
-/// Monochrome icon, label, and a line saying what is actually there. A tinted
-/// square with a one-word caption looks busy and says less.
-class _ActionRow extends StatelessWidget {
+/// A destination in the Grow/Manage grid - icon, label, and a line saying
+/// what is actually there, the same content _ActionRow used to show as a
+/// full-width list row, laid out as a compact tile instead so the whole
+/// section reads in less scroll.
+class _StatTile extends StatelessWidget {
   final IconData icon;
   final String label;
   final String detail;
   final VoidCallback onTap;
 
-  const _ActionRow({
+  const _StatTile({
     required this.icon,
     required this.label,
     required this.detail,
@@ -640,32 +674,54 @@ class _ActionRow extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
-        child: Row(
+      child: NeuCard(
+        padding: const EdgeInsets.all(15),
+        borderRadius: 18,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 21, color: AppColors.accent),
-            const SizedBox(width: 15),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(label,
-                      style: const TextStyle(
-                          fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textDark)),
-                  const SizedBox(height: 2),
-                  Text(detail,
-                      style: const TextStyle(
-                          fontSize: 12.5, fontWeight: FontWeight.w500, color: AppColors.textMuted)),
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_right_rounded, size: 22, color: AppColors.textHint),
+            Row(children: [
+              Icon(icon, size: 19, color: AppColors.accent),
+              const Spacer(),
+              const Icon(Icons.chevron_right_rounded, size: 16, color: AppColors.textHint),
+            ]),
+            const SizedBox(height: 13),
+            Text(label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+            const SizedBox(height: 3),
+            Text(detail,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    fontSize: 11.5, fontWeight: FontWeight.w500, color: AppColors.textMuted, height: 1.3)),
           ],
         ),
       ),
     );
   }
+}
+
+/// Two tiles per row, wrapping to as many rows as the list needs. Plain
+/// Row/Column rather than GridView - nothing in this app uses GridView, and
+/// a fixed aspect ratio fights the second line of detail text some tiles
+/// carry and others don't.
+Widget _tileGrid(List<Widget> tiles) {
+  final rows = <Widget>[];
+  for (var i = 0; i < tiles.length; i += 2) {
+    rows.add(Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: tiles[i]),
+        const SizedBox(width: 12),
+        Expanded(child: i + 1 < tiles.length ? tiles[i + 1] : const SizedBox()),
+      ],
+    ));
+    if (i + 2 < tiles.length) rows.add(const SizedBox(height: 12));
+  }
+  return Column(children: rows);
 }
 
 /// Thousands become "1.2k": four-digit counts wreck a four-column row on a
@@ -864,6 +920,41 @@ class _DashboardTab extends StatelessWidget {
             // empty dashboard rather than a reason to subscribe.
             if (auth.needsPlan) const _UpgradeBanner(),
 
+            // Score-first: how complete and healthy the listing looks to
+            // Google, leading the dashboard instead of sitting below the
+            // traffic numbers and attention cards - the one figure that
+            // answers "how am I doing" before anything else does.
+            if (audit != null)
+              GestureDetector(
+                onTap: () => Navigator.push(
+                    context, MaterialPageRoute(builder: (_) => const BusinessAuditScreen())),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: NeuCard(
+                    child: Row(children: [
+                      _AuditBadge(score: asInt(audit['score']), grade: (audit['grade'] as String?) ?? '-'),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          const Text('Business audit',
+                              style: TextStyle(
+                                  fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+                          const SizedBox(height: 4),
+                          Text(
+                            auditToFix > 0
+                                ? '$auditToFix thing${auditToFix == 1 ? '' : 's'} to fix on your listing'
+                                : 'Nothing left to fix on your listing',
+                            style: const TextStyle(
+                                fontSize: 12, fontWeight: FontWeight.w500, color: AppColors.textMuted),
+                          ),
+                        ]),
+                      ),
+                      const Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.textHint),
+                    ]),
+                  ),
+                ),
+              ),
+
             // What needs the owner, before anything else.
             if (unread > 0)
               _AttentionCard(
@@ -939,41 +1030,6 @@ class _DashboardTab extends StatelessWidget {
               const SizedBox(height: 12),
             ],
 
-            // How complete and healthy the listing itself looks to Google -
-            // separate from what Google's own traffic numbers say above,
-            // this is about the profile's own data: hours, photos, Q&A,
-            // NAP completeness.
-            if (audit != null)
-              GestureDetector(
-                onTap: () => Navigator.push(
-                    context, MaterialPageRoute(builder: (_) => const BusinessAuditScreen())),
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: NeuCard(
-                    child: Row(children: [
-                      _AuditBadge(score: asInt(audit['score']), grade: (audit['grade'] as String?) ?? '-'),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          const Text('Business audit',
-                              style: TextStyle(
-                                  fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textDark)),
-                          const SizedBox(height: 4),
-                          Text(
-                            auditToFix > 0
-                                ? '$auditToFix thing${auditToFix == 1 ? '' : 's'} to fix on your listing'
-                                : 'Nothing left to fix on your listing',
-                            style: const TextStyle(
-                                fontSize: 12, fontWeight: FontWeight.w500, color: AppColors.textMuted),
-                          ),
-                        ]),
-                      ),
-                      const Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.textHint),
-                    ]),
-                  ),
-                ),
-              ),
-
             if (unread == 0 && routed == 0)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
@@ -1036,81 +1092,74 @@ class _DashboardTab extends StatelessWidget {
             // tinted chips is the house style of every 2018 banking app, and
             // it hides the labels behind decoration.
             const FieldLabel('GROW'),
-            NeuCard(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Column(children: [
-                _ActionRow(
-                  icon: Icons.auto_awesome_rounded,
-                  label: 'Autopilot',
-                  detail: 'Replies and posts, handled',
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AutopilotScreen())),
-                ),
-                const _RowDivider(),
-                _ActionRow(
-                  icon: Icons.forum_rounded,
-                  label: 'Ask for reviews',
-                  detail: 'Send a WhatsApp request',
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReviewRequestsScreen())),
-                ),
-                const _RowDivider(),
-                _ActionRow(
-                  icon: Icons.campaign_rounded,
-                  label: 'Campaigns',
-                  detail: 'Schedule bulk review requests',
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CampaignsScreen())),
-                ),
-              ]),
-            ),
-            const SizedBox(height: 16),
+            _tileGrid([
+              _StatTile(
+                icon: Icons.auto_awesome_rounded,
+                label: 'Autopilot',
+                detail: 'Replies and posts, handled',
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AutopilotScreen())),
+              ),
+              _StatTile(
+                icon: Icons.forum_rounded,
+                label: 'Ask for reviews',
+                detail: 'Send a WhatsApp request',
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReviewRequestsScreen())),
+              ),
+              _StatTile(
+                icon: Icons.campaign_rounded,
+                label: 'Campaigns',
+                detail: 'Schedule bulk review requests',
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CampaignsScreen())),
+              ),
+            ]),
+            const SizedBox(height: 20),
             const FieldLabel('MANAGE'),
-            NeuCard(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Column(children: [
-                _ActionRow(
-                  icon: Icons.insights_rounded,
-                  label: 'Insights',
-                  detail: 'Views, calls and directions',
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InsightsScreen())),
-                ),
-                const _RowDivider(),
-                _ActionRow(
-                  icon: Icons.storefront_rounded,
-                  label: 'Your businesses',
-                  detail: app.needsLocationChoice
-                      ? '${app.managedLocations.length} managed · ${app.lockedLocations.length} locked'
-                      : '${app.managedLocations.length} managed',
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManageBusinessesScreen())),
-                ),
-                const _RowDivider(),
-                _ActionRow(
-                  icon: Icons.fact_check_rounded,
-                  label: 'Citations',
-                  detail: 'Where your details appear',
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CitationsScreen())),
-                ),
-                const _RowDivider(),
-                _ActionRow(
-                  icon: Icons.help_rounded,
-                  label: 'Questions & answers',
-                  detail: 'What customers are asking',
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QaScreen())),
-                ),
-                const _RowDivider(),
-                _ActionRow(
-                  icon: Icons.assessment_rounded,
-                  label: 'Reports',
-                  detail: 'Every business, side by side',
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportsScreen())),
-                ),
-                const _RowDivider(),
-                _ActionRow(
-                  icon: Icons.history_rounded,
-                  label: 'Activity',
-                  detail: 'Everything recorded on your account',
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ActivityScreen())),
-                ),
-              ]),
-            ),
+            _tileGrid([
+              _StatTile(
+                icon: Icons.insights_rounded,
+                label: 'Insights',
+                // A real number when it's already on hand (no extra fetch -
+                // `insights` is the same data the card above uses), rather
+                // than the generic caption every other tile without one falls
+                // back to.
+                detail: insights != null
+                    ? '${_n(insights['total_views'])} views this month'
+                    : 'Views, calls and directions',
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InsightsScreen())),
+              ),
+              _StatTile(
+                icon: Icons.storefront_rounded,
+                label: 'Your businesses',
+                detail: app.needsLocationChoice
+                    ? '${app.managedLocations.length} managed · ${app.lockedLocations.length} locked'
+                    : '${app.managedLocations.length} managed',
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManageBusinessesScreen())),
+              ),
+              _StatTile(
+                icon: Icons.fact_check_rounded,
+                label: 'Citations',
+                detail: 'Where your details appear',
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CitationsScreen())),
+              ),
+              _StatTile(
+                icon: Icons.help_rounded,
+                label: 'Questions & answers',
+                detail: 'What customers are asking',
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QaScreen())),
+              ),
+              _StatTile(
+                icon: Icons.assessment_rounded,
+                label: 'Reports',
+                detail: 'Every business, side by side',
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportsScreen())),
+              ),
+              _StatTile(
+                icon: Icons.history_rounded,
+                label: 'Activity',
+                detail: 'Everything recorded on your account',
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ActivityScreen())),
+              ),
+            ]),
 
             const SizedBox(height: 20),
           ],

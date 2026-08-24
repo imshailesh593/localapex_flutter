@@ -8,12 +8,19 @@ import 'home_screen.dart';
 class PaymentScreen extends StatefulWidget {
   final String plan, price, planKey;
   final bool isAnnual;
+  // The same list PlanScreen already reads from the real plan data (the
+  // plans table via /billing/plans) - passed through rather than guessed
+  // again here. This screen used to hardcode its own feature list keyed on
+  // nothing but "is this Pro or not", so every tier showed the same wrong
+  // four lines regardless of which plan was actually selected.
+  final List<String> features;
   const PaymentScreen({
     super.key,
     required this.plan,
     required this.price,
     required this.planKey,
     required this.isAnnual,
+    required this.features,
   });
   @override
   State<PaymentScreen> createState() => _PaymentScreenState();
@@ -116,7 +123,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textMid),
                       ),
                       const SizedBox(height: 2),
-                      const Text('14-day free trial included', style: TextStyle(fontSize: 11, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
+                      const Text('Billed immediately. Cancel any time.', style: TextStyle(fontSize: 11, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
                     ]),
                   ),
                   Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -131,7 +138,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
             // What's included
             const Text('WHAT\'S INCLUDED', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.textMuted, letterSpacing: 0.06)),
             const SizedBox(height: 10),
-            ..._features().map((f) => Padding(
+            ...widget.features.map((f) => Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Row(children: [
                 Container(
@@ -184,7 +191,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
             ),
             const SizedBox(height: 13),
             NeuButton(
-              label: _loading ? 'Connecting…' : 'Start free trial',
+              label: _loading ? 'Connecting…' : 'Subscribe to ${widget.plan}',
               loading: _loading,
               onTap: _loading ? null : _startPayment,
             ),
@@ -192,12 +199,5 @@ class _PaymentScreenState extends State<PaymentScreen> {
         ),
       ),
     );
-  }
-
-  List<String> _features() {
-    if (widget.plan == 'Pro') {
-      return ['10 locations', 'AI review responses', 'GBP sync & insights', 'Competitor tracking', 'Priority support'];
-    }
-    return ['3 locations', 'Unlimited reviews', 'Citation tracking (50)', 'Competitor tracking (5)'];
   }
 }

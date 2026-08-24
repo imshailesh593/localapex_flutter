@@ -52,7 +52,7 @@ class _SignupScreenState extends State<SignupScreen> {
             const SizedBox(height: 20),
             const Text('Create your account', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: AppColors.textDark)),
             const SizedBox(height: 6),
-            const Text('Start your 14-day free trial. No card needed.', style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
+            const Text('No card needed to get started.', style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
             const SizedBox(height: 24),
             const FieldLabel('FULL NAME'),
             NeuTextField(hint: 'Your name', controller: _name),

@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
 import 'connect_gbp_screen.dart';
 import '../app_nav.dart';
+import '../widgets/error_dialog.dart';
 
 /// Chooses which businesses the plan covers.
 ///
@@ -25,7 +26,6 @@ class ManageBusinessesScreen extends StatefulWidget {
 class _ManageBusinessesScreenState extends State<ManageBusinessesScreen> {
   late Set<String> _chosen;
   bool _saving = false;
-  String? _error;
 
   @override
   void initState() {
@@ -68,19 +68,21 @@ class _ManageBusinessesScreenState extends State<ManageBusinessesScreen> {
       if (ok != true || !mounted) return;
     }
 
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
+    setState(() => _saving = true);
 
-    final err = await context.read<AppProvider>().setManagedLocations(_chosen.toList());
-
-    if (!mounted) return;
-    setState(() {
-      _saving = false;
-      _error = err;
-    });
-    if (err == null) Navigator.pop(context);
+    try {
+      await context.read<AppProvider>().setManagedLocations(_chosen.toList());
+      if (!mounted) return;
+      Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+      // A popup here specifically, not the inline strip this used to be -
+      // this is the one save action on the whole screen, so a missed error
+      // mid-scroll left an owner thinking the save went through.
+      await showErrorDialog(context, e);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   /// Editing one business's own details: phone, website, and whether it is
@@ -251,16 +253,6 @@ class _ManageBusinessesScreenState extends State<ManageBusinessesScreen> {
                 ],
               ),
             ),
-
-            if (_error != null) ...[
-              const SizedBox(height: 12),
-              NeuInset(
-                borderRadius: 12,
-                child: Text(_error!,
-                    style: const TextStyle(
-                        fontSize: 12, color: AppColors.red, fontWeight: FontWeight.w600)),
-              ),
-            ],
 
             const SizedBox(height: 14),
             Expanded(

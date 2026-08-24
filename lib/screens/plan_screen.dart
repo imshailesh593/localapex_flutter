@@ -323,6 +323,9 @@ class _PlanScreenState extends State<PlanScreen> {
                       planKey:
                           '${sel['tier']}_${_annual ? 'annual' : 'monthly'}',
                       isAnnual: _annual,
+                      features: ((sel['features'] as List?) ?? [])
+                          .map((f) => f.toString())
+                          .toList(),
                     ),
                   ),
                 ),

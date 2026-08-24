@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/services.dart' show PlatformException, MissingPluginException;
 import 'package:google_sign_in/google_sign_in.dart';
 
 import 'api_service.dart';
@@ -123,8 +124,16 @@ class AuthService {
       return _exchange();
     } on FirebaseAuthException catch (e) {
       return AuthResult.failure(_describe(e));
+    } on MissingPluginException catch (_) {
+      return AuthResult.failure(_pluginMismatchMessage);
+    } on PlatformException catch (e) {
+      // Some failures never reach FirebaseAuth's own exception type - they
+      // surface here instead, as a bare platform-channel error whose message
+      // can be an internal pigeon channel identifier, never something meant
+      // for a reader. Same code-based translation either way.
+      return AuthResult.failure(_describeCode(e.code, e.message));
     } catch (e) {
-      return AuthResult.failure('Sign-in failed: $e');
+      return AuthResult.failure('Could not verify that code. Please try again.');
     }
   }
 
@@ -184,9 +193,15 @@ class AuthService {
       return AuthResult.failure('Google sign-in failed: ${e.description ?? e.code}');
     } on FirebaseAuthException catch (e) {
       return AuthResult.failure(_describe(e));
+    } on MissingPluginException catch (_) {
+      log('google: MissingPluginException');
+      return AuthResult.failure(_pluginMismatchMessage);
+    } on PlatformException catch (e) {
+      log('google: PlatformException ${e.code} ${e.message}');
+      return AuthResult.failure(_describeCode(e.code, e.message));
     } catch (e) {
       log('google: unexpected $e');
-      return AuthResult.failure('Google sign-in failed: $e');
+      return AuthResult.failure('Google sign-in failed. Please try again.');
     }
   }
 
@@ -222,13 +237,27 @@ class AuthService {
     }
   }
 
+  /// Shown for a MissingPluginException on signInWithCredential - the native
+  /// side does not implement a method the Dart plugin expects, which is what
+  /// happens when the app installed on a device has older native code than
+  /// the Dart/Flutter side currently ships (a stale install, not a real sign-in
+  /// failure - Firebase itself was never reached). Reinstalling a fresh build
+  /// is the actual fix; no amount of retrying in-app resolves this.
+  static const _pluginMismatchMessage =
+      'Sign-in could not start. Please reinstall the app to get the latest version and try again.';
+
   /// Firebase codes are not written for business owners, so translate them.
-  static String _describe(FirebaseAuthException e) {
+  /// Shared by FirebaseAuthException (the normal path) and PlatformException
+  /// (what some failures arrive as instead, without going through Firebase's
+  /// own exception type at all) - same codes, same friendly text either way.
+  static String _describe(FirebaseAuthException e) => _describeCode(e.code, e.message);
+
+  static String _describeCode(String code, String? message) {
     if (_testMode) {
       // Diagnostics beat politeness while the flow is being brought up.
-      return 'code=${e.code} settings=$_settingsStatus msg=${e.message ?? ''}';
+      return 'code=$code settings=$_settingsStatus msg=${message ?? ''}';
     }
-    switch (e.code) {
+    switch (code) {
       case 'invalid-phone-number':
         return 'That phone number does not look right.';
       case 'invalid-verification-code':
@@ -243,7 +272,7 @@ class AuthService {
       case 'network-request-failed':
         return 'No connection. Check your internet and try again.';
       default:
-        final raw = e.message ?? '';
+        final raw = message ?? '';
         // Phone auth proves the app is genuine with a silent push. Firebase
         // reports the absence of one as advice about app delegate swizzling,
         // which is misleading: it means no APNs token was available, whether
@@ -252,11 +281,14 @@ class AuthService {
         // than blaming the device.
         if (raw.contains('swizzling') || raw.contains('canHandleNotification') || raw.contains('APNS')) {
           return _testMode
-              ? 'Push still required. code=${e.code} settings=$_settingsStatus'
+              ? 'Push still required. code=$code settings=$_settingsStatus'
               : 'Phone sign-in needs push notifications, which are not set up for this build. '
                   'Add the APNs key in Firebase, or build with AUTH_TEST_MODE=true to use a test number.';
         }
-        return raw.isNotEmpty ? raw : 'Sign-in failed. Please try again.';
+        // Never the raw message here: an unrecognized code's message is just
+        // as likely to be an internal identifier (a pigeon channel name, a
+        // native SDK class name) as something a reader can act on.
+        return 'Sign-in failed. Please try again.';
     }
   }
 }

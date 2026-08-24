@@ -218,15 +218,13 @@ class AppProvider extends ChangeNotifier {
     await Future.wait([loadInsights(), loadAudit()]);
   }
 
-  /// Replaces the managed set. Returns null on success, or the server's reason.
-  Future<String?> setManagedLocations(List<String> ids) async {
-    try {
-      _allowance = await ApiService.setManagedLocations(ids);
-      await loadDashboard();
-      return null;
-    } catch (e) {
-      return e.toString().replaceAll('Exception: ', '');
-    }
+  /// Replaces the managed set. Throws the caught ApiException on failure -
+  /// deliberately not swallowed to a plain String here, since the caller
+  /// needs the real status code to tell a plan-limit error (402, gets an
+  /// Upgrade button) apart from anything else.
+  Future<void> setManagedLocations(List<String> ids) async {
+    _allowance = await ApiService.setManagedLocations(ids);
+    await loadDashboard();
   }
 
   Future<void> refresh() => loadDashboard();

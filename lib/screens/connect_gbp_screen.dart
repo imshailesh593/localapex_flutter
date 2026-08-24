@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
 import '../providers/auth_provider.dart';
-import '../services/api_service.dart';
 import '../app_nav.dart';
 
 class ConnectGBPScreen extends StatefulWidget {
@@ -20,17 +18,7 @@ class _ConnectGBPScreenState extends State<ConnectGBPScreen> {
   Future<void> _openGBPConnect() async {
     setState(() { _launching = true; _error = null; });
     try {
-      final url = await ApiService.getGmbConnectUrl();
-      // Only reachable when the server answered but sent no URL, meaning its
-      // Google credentials are missing. Every other failure now arrives as an
-      // exception carrying its own reason.
-      if (url == null) {
-        throw Exception('Google sign-in is not configured on the server yet.');
-      }
-      final uri = Uri.parse(url);
-      if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-        throw Exception('Could not open browser');
-      }
+      await openGbpConnectUrl();
     } catch (e) {
       if (mounted) setState(() { _error = e.toString().replaceAll('Exception: ', ''); });
     } finally {

@@ -159,8 +159,8 @@ class _LocalApexAppState extends State<LocalApexApp> {
     if (status == 'imported') {
       final count = int.tryParse(uri.queryParameters['count'] ?? '') ?? 0;
       message = count > 0
-          ? 'Imported $count location${count == 1 ? '' : 's'} from Google'
-          : 'Google connected. No new locations to import.';
+          ? 'Connected $count business${count == 1 ? '' : 'es'} from Google'
+          : 'Google connected. No new businesses to import.';
       // The dashboard is showing the pre-connect list, so pull it again
       // rather than leaving the owner to work out that a refresh is needed.
       // MultiProvider sits above this widget, so the provider resolves here.
@@ -176,6 +176,11 @@ class _LocalApexAppState extends State<LocalApexApp> {
         // locations) - the wizard has nothing to configure, so let it end
         // here rather than pushing a step for a business that doesn't exist.
         auth.onboardingInProgress = false;
+        // Whatever screen started this (the Home FAB, or "Connect another
+        // business" from Manage Businesses) has nothing left to do once the
+        // connection finishes - land back on Home so the toast below reads
+        // against the dashboard, not a now-pointless connect screen.
+        _navigatorKey.currentState?.popUntil((route) => route.isFirst);
       }
     } else if (status == 'no_accounts') {
       message = 'No Google Business Profile found on that Google account.';
