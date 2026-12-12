@@ -1,5 +1,22 @@
-Notifications now show properly even while the app is open, with sound
-Fixed the notification icon showing incorrectly on some devices
-Bottom navigation is now available from every screen, not just Home
+Google Play (What's new, max 500 characters)
+--------------------------------------------
+Subscribe to a plan in the app, billed through Google Play
+Manage or restore your subscription from Plan & billing
+Delete your account any time from Profile
+Choose which phone contacts to import for review requests
+Notifications now show while the app is open, with sound and the right icon
+Bottom navigation on every screen, not just Home
 Fixed the "Connect Google Business" button overlapping the navigation bar
-General stability improvements
+Stability improvements
+
+App Store (What's New)
+----------------------
+Subscribe to a plan in the app, billed through the App Store
+Manage or restore your subscription from Plan & billing
+Sign in with Apple
+Delete your account any time from Profile
+Choose which phone contacts to import for review requests
+Notifications now show while the app is open, with sound
+Bottom navigation on every screen, not just Home
+Fixed the "Connect Google Business" button overlapping the navigation bar
+Stability improvements
