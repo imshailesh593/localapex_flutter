@@ -10,6 +10,7 @@ import '../widgets/app_tour_overlay.dart';
 import '../widgets/plan_pill.dart';
 import 'plan_screen.dart';
 import 'purchases_screen.dart';
+import 'delete_account_screen.dart';
 
 /// The signed-in person's account: identity, security, plan and billing.
 ///
@@ -67,7 +68,9 @@ class ProfileScreen extends StatelessWidget {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (sheetContext) => StatefulBuilder(
         builder: (sheetContext, setSheetState) => Padding(
-          padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(sheetContext).viewInsets.bottom + 24),
+          padding: EdgeInsets.fromLTRB(20, 20, 20,
+              MediaQuery.of(sheetContext).viewInsets.bottom
+                  + MediaQuery.of(sheetContext).padding.bottom + 24),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('Change password',
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.textDark)),
@@ -183,6 +186,27 @@ class ProfileScreen extends StatelessWidget {
                 child: Text('Sign out',
                     style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.red)),
               ),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 10),
+        // Required by the App Store for any app that lets people sign up.
+        GestureDetector(
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const DeleteAccountScreen()),
+          ),
+          child: NeuCard(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+            borderRadius: 16, blurRadius: 11, offset: 5,
+            child: Row(children: [
+              NeuCard(padding: const EdgeInsets.all(10), borderRadius: 11, blurRadius: 6, offset: 3,
+                  child: const Icon(Icons.delete_forever_rounded, size: 14, color: AppColors.textMuted)),
+              const SizedBox(width: 11),
+              const Expanded(
+                child: Text('Delete account',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.textMuted)),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.textHint),
             ]),
           ),
         ),

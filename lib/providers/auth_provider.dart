@@ -2,6 +2,9 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
+import '../services/install_referrer_service.dart';
+import '../services/integrity_service.dart';
+import '../services/subscription_service.dart';
 
 class AuthProvider extends ChangeNotifier {
   Map<String, dynamic>? _user;
@@ -66,6 +69,9 @@ class AuthProvider extends ChangeNotifier {
     ApiService.onUnauthorized = () {
       if (_user != null) logout();
     };
+    SubscriptionService.onSubscriptionChanged = () {
+      if (isLoggedIn) syncStorePlan();
+    };
 
     final token = await ApiService.loadToken();
     if (token != null) {
@@ -73,7 +79,9 @@ class AuthProvider extends ChangeNotifier {
       try {
         _tenant = await ApiService.getTenant();
       } catch (_) {}
+      await SubscriptionService.logIn(_tenantId);
       await _registerFcmToken();
+      IntegrityService.checkAndReport(token);
     }
     _loading = false;
     notifyListeners();
@@ -104,7 +112,9 @@ class AuthProvider extends ChangeNotifier {
       _user = r['user'] as Map<String, dynamic>;
       await ApiService.saveUser(_user!);
       _tenant = await ApiService.getTenant();
+      await SubscriptionService.logIn(_tenantId);
       await _registerFcmToken();
+      IntegrityService.checkAndReport(r['access_token']);
       notifyListeners();
       return null; // success
     } on ApiException catch (e) {
@@ -114,12 +124,15 @@ class AuthProvider extends ChangeNotifier {
 
   Future<String?> register(String name, String email, String password) async {
     try {
-      final r = await ApiService.register(name, email, password);
+      final referrer = await InstallReferrerService.fetch();
+      final r = await ApiService.register(name, email, password, installReferrer: referrer);
       await ApiService.saveToken(r['access_token']);
       _user = r['user'] as Map<String, dynamic>;
       await ApiService.saveUser(_user!);
       _tenant = await ApiService.getTenant();
+      await SubscriptionService.logIn(_tenantId);
       await _registerFcmToken();
+      IntegrityService.checkAndReport(r['access_token']);
       notifyListeners();
       return null;
     } on ApiException catch (e) {
@@ -139,11 +152,36 @@ class AuthProvider extends ChangeNotifier {
       // A brand new account may have no tenant details yet; the dashboard
       // loads them again on open.
     }
+    await SubscriptionService.logIn(_tenantId);
     await _registerFcmToken();
+    IntegrityService.checkAndReport(token);
     notifyListeners();
   }
 
+  /// RevenueCat's app user id: the business, so one purchase covers the team.
+  String? get _tenantId =>
+      (_tenant?['id'] ?? _user?['tenant_id'])?.toString();
+
+  /// Whose billing the plan is on: razorpay, app_store, play_store, or null.
+  String? get billingProvider => _tenant?['billing_provider'] as String?;
+
+  bool get billedByStore =>
+      billingProvider == 'app_store' || billingProvider == 'play_store';
+
+  /// After a purchase or restore: the backend reads the subscription from
+  /// RevenueCat and sets the plan; this then picks up the result.
+  Future<void> syncStorePlan() async {
+    try {
+      await ApiService.syncStoreSubscription();
+      _tenant = await ApiService.getTenant();
+      notifyListeners();
+    } catch (_) {
+      // The webhook delivers the same result shortly; nothing to show here.
+    }
+  }
+
   Future<void> logout() async {
+    await SubscriptionService.logOut();
     await AuthService.signOut();
     await ApiService.clearToken();
     _user = null;

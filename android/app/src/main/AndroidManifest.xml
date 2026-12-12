@@ -49,6 +49,17 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Without these, FCM/flutter_local_notifications falls back to an
+             auto-created default channel and the launcher icon, which some
+             Android versions render as a flat white blob in the status bar
+             rather than a proper monochrome icon. Channel id matches the
+             one created in main.dart. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="alerts" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@mipmap/ic_launcher" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

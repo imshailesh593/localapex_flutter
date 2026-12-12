@@ -141,7 +141,10 @@ class _CitationsScreenState extends State<CitationsScreen> {
       builder: (sheetContext) => Padding(
         padding: EdgeInsets.only(
           left: 20, right: 20, top: 20,
-          bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 20,
+          // Keyboard inset when the field is focused, or the persistent
+          // system nav bar's inset when it isn't - whichever applies.
+          bottom: MediaQuery.of(sheetContext).viewInsets.bottom
+              + MediaQuery.of(sheetContext).padding.bottom + 20,
         ),
         child: StatefulBuilder(
           builder: (ctx, setSheet) => SingleChildScrollView(

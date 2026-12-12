@@ -9,11 +9,13 @@ class AppProvider extends ChangeNotifier {
   Map<String, dynamic>? _allowance;
   bool _loadingDashboard = false;
   String? _selectedLocationId;
+  int _unreadNotifications = 0;
 
   List<dynamic> get locations => _locations;
   Map<String, dynamic>? get reviewStats => _reviewStats;
   Map<String, dynamic>? get report => _report;
   bool get loadingDashboard => _loadingDashboard;
+  int get unreadNotifications => _unreadNotifications;
 
   /// Locations the plan actually covers. Everything else is imported but held
   /// back, so the owner can see what they would get by upgrading.
@@ -26,6 +28,7 @@ class AppProvider extends ChangeNotifier {
   int get locationLimit => (_allowance?['limit'] as int?) ?? 0;
   int get locationsUsed => (_allowance?['used'] as int?) ?? managedLocations.length;
   String get planName => (_allowance?['plan'] as String?) ?? '';
+  bool hasFeature(String key) => _allowance?['features']?[key] == true;
 
   /// Whether the choice of managed businesses has already been confirmed.
   ///
@@ -215,7 +218,18 @@ class AppProvider extends ChangeNotifier {
     notifyListeners();
 
     // After the selection settles, so both fetch for the right business.
-    await Future.wait([loadInsights(), loadAudit()]);
+    await Future.wait([loadInsights(), loadAudit(), loadUnreadCount()]);
+  }
+
+  /// The bell badge on Home - kept separate from loadDashboard's own fields
+  /// so the inbox screen can refresh just this after marking something read,
+  /// instead of re-fetching locations/insights/audit to update one number.
+  Future<void> loadUnreadCount() async {
+    try {
+      final items = await ApiService.getNotifications();
+      _unreadNotifications = items.where((n) => n is Map && n['is_read'] != true).length;
+      notifyListeners();
+    } catch (_) {}
   }
 
   /// Replaces the managed set. Throws the caught ApiException on failure -

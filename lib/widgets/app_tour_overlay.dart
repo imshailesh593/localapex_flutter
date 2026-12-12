@@ -49,9 +49,9 @@ const _steps = <_TourStep>[
     icon: Icons.trending_up_rounded,
     gradient: AppGradients.emerald,
     glow: AppColors.green,
-    title: 'Visibility',
-    body: 'Where you rank against nearby competitors, and a full listing audit '
-        'showing exactly what to fix.',
+    title: 'Competition Tracker',
+    body: 'Where you rank against nearby competitors, why you\'re behind if '
+        'you are, and a full listing audit showing exactly what to fix.',
   ),
   _TourStep(
     icon: Icons.store_rounded,
@@ -113,7 +113,9 @@ class _AppTourSheetState extends State<_AppTourSheet> {
   Widget build(BuildContext context) {
     final last = _page == _steps.length - 1;
 
-    return Padding(
+    return SafeArea(
+      top: false,
+      child: Padding(
       padding: const EdgeInsets.fromLTRB(0, 20, 0, 24),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -162,6 +164,7 @@ class _AppTourSheetState extends State<_AppTourSheet> {
             child: NeuButton(label: last ? 'Got it' : 'Next', onTap: _next),
           ),
         ],
+      ),
       ),
     );
   }

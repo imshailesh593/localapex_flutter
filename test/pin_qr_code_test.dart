@@ -17,7 +17,7 @@ void main() {
         home: Scaffold(
           body: Center(
             child: PinQrCode(
-              data: 'https://localapex.mavericinfotech.in/r/some-business-slug',
+              data: 'https://localapex.online/r/some-business-slug',
               size: 210,
             ),
           ),
@@ -34,8 +34,8 @@ void main() {
     tester,
   ) async {
     for (final url in [
-      'https://localapex.mavericinfotech.in/r/a',
-      'https://localapex.mavericinfotech.in/r/a-very-long-business-name-slug-indeed-2026',
+      'https://localapex.online/r/a',
+      'https://localapex.online/r/a-very-long-business-name-slug-indeed-2026',
     ]) {
       await tester.pumpWidget(
         MaterialApp(

@@ -8,7 +8,7 @@ import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/wire.dart';
 import '../widgets/neu_widgets.dart';
-import 'payment_screen.dart';
+import '../services/subscription_service.dart';
 import '../app_nav.dart';
 
 /// The plan ladder.
@@ -37,11 +37,12 @@ class PlanScreen extends StatefulWidget {
 }
 
 class _PlanScreenState extends State<PlanScreen> {
-  bool _annual = false;
   String? _selectedTier;
   List<dynamic> _plans = [];
   Map<String, dynamic>? _usage;
+  int _videoCredits = 0;
   bool _loading = true;
+  bool _purchasing = false;
   String? _error;
 
   /// Only the numeric allowances can be metered. The rest of a limits row is
@@ -50,6 +51,8 @@ class _PlanScreenState extends State<PlanScreen> {
     ('locations', 'Locations'),
     ('users', 'Team members'),
     ('reviews', 'Reviews this month'),
+    ('graphics_per_month', 'AI graphics this month'),
+    ('video_scripts_per_month', 'Video scripts this month'),
   ];
 
   @override
@@ -63,12 +66,15 @@ class _PlanScreenState extends State<PlanScreen> {
       final results = await Future.wait([
         ApiService.getAllPlans(),
         ApiService.getBillingUsage(),
+        ApiService.getVideoAddons().catchError((_) => <String, dynamic>{}),
       ]);
       final plans = results[0] as List<dynamic>;
+      final addons = results[2] as Map<String, dynamic>;
       if (!mounted) return;
       setState(() {
         _plans = plans;
         _usage = results[1] as Map<String, dynamic>?;
+        _videoCredits = asInt(addons['video_credits'] ?? _usage?['video_credits']);
         _loading = false;
         // Default to the plan the tenant is already on, so the screen opens on
         // something recognisable rather than on whatever we would like to sell.
@@ -88,6 +94,77 @@ class _PlanScreenState extends State<PlanScreen> {
     }
   }
 
+  /// Opens the RevenueCat Paywall for [tier]. Apple and Google both require
+  /// their own billing for a subscription bought inside the app, so this is
+  /// the only way to buy here; the website keeps Razorpay.
+  Future<void> _subscribe(String tier) async {
+    if (_purchasing) return;
+    setState(() => _purchasing = true);
+    try {
+      final bought = await SubscriptionService.presentPaywall(tier);
+      if (bought) await _afterStoreChange('Your plan is active.');
+    } catch (e) {
+      _snack(e.toString().replaceAll('Exception: ', ''), error: true);
+    } finally {
+      if (mounted) setState(() => _purchasing = false);
+    }
+  }
+
+  /// RevenueCat's Customer Center: change plan, cancel, restore, refunds.
+  Future<void> _manageSubscription() async {
+    await SubscriptionService.presentCustomerCenter();
+    await _afterStoreChange(null);
+  }
+
+  /// Apple requires a way to restore purchases in any app that sells them.
+  Future<void> _restore() async {
+    if (_purchasing) return;
+    setState(() => _purchasing = true);
+    try {
+      final restored = await SubscriptionService.restore();
+      if (restored) {
+        await _afterStoreChange('Purchases restored.');
+      } else {
+        _snack('No active subscription found for this store account.');
+      }
+    } catch (e) {
+      _snack(e.toString().replaceAll('Exception: ', ''), error: true);
+    } finally {
+      if (mounted) setState(() => _purchasing = false);
+    }
+  }
+
+  /// The backend reads the subscription from RevenueCat and sets the plan;
+  /// every screen showing the plan then reloads.
+  Future<void> _afterStoreChange(String? message) async {
+    if (!mounted) return;
+    final auth = context.read<AuthProvider>();
+    final app = context.read<AppProvider>();
+    await auth.syncStorePlan();
+    await app.refresh();
+    await _load();
+    if (message != null) _snack(message);
+  }
+
+  void _snack(String message, {bool error = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: error ? AppColors.red : AppColors.green,
+      ),
+    );
+  }
+
+  /// Paying for a plan some other way (the website, Enterprise, a comped
+  /// account). Selling a store subscription on top would charge the business
+  /// twice; the backend refuses to apply it in that case too.
+  bool _billedElsewhere(AuthProvider auth) {
+    if (auth.billedByStore || auth.planType == 'free') return false;
+    final until = auth.planValidUntil;
+    return until == null || until.isAfter(DateTime.now());
+  }
+
   Map<String, dynamic>? get _selected {
     if (_selectedTier == null) return null;
     for (final p in _plans) {
@@ -95,14 +172,6 @@ class _PlanScreenState extends State<PlanScreen> {
         return Map<String, dynamic>.from(p as Map);
     }
     return null;
-  }
-
-  String _money(num v) {
-    // 1,999 rather than 1999. Indian grouping past a thousand is 1,99,999, but
-    // no plan reaches that, so the simple case is the honest one to implement.
-    final s = v.toInt().toString();
-    if (s.length <= 3) return s;
-    return '${s.substring(0, s.length - 3)},${s.substring(s.length - 3)}';
   }
 
   @override
@@ -169,23 +238,18 @@ class _PlanScreenState extends State<PlanScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 12),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 22),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: _billingSwitcher(),
-          ),
-        ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
+        // Store prices come from Apple or Google in the buyer's own currency
+        // and are shown on the paywall; quoting the website's rupee prices
+        // here would show a figure the store does not charge.
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 22),
           child: Align(
             alignment: Alignment.centerLeft,
             child: Text(
-              _annual
-                  ? 'Billed once a year. Two months free.'
-                  : 'Switch to annual for two months free.',
+              'Monthly and yearly options, with prices from '
+              '${Theme.of(context).platform == TargetPlatform.iOS ? 'the App Store' : 'Google Play'}, '
+              'appear when you choose a plan.',
               style: const TextStyle(
                 fontSize: 12.5,
                 color: AppColors.textMuted,
@@ -247,7 +311,7 @@ class _PlanScreenState extends State<PlanScreen> {
               physics: const BouncingScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(22, 6, 22, 12),
               // One leading row for the usage card.
-              itemCount: _plans.length + 1,
+              itemCount: _plans.length + 2,
               itemBuilder: (_, rawIndex) {
                 if (rawIndex == 0) {
                   return _usage == null
@@ -258,15 +322,22 @@ class _PlanScreenState extends State<PlanScreen> {
                         );
                 }
 
+                if (rawIndex == _plans.length + 1) {
+                  return _StoreFooter(
+                    videoCredits: _videoCredits,
+                    canRestore: SubscriptionService.available,
+                    busy: _purchasing,
+                    onRestore: _restore,
+                  );
+                }
+
                 final i = rawIndex - 1;
                 final p = Map<String, dynamic>.from(_plans[i] as Map);
                 final tier = p['tier'] as String?;
                 return _PlanCard(
                   plan: p,
-                  annual: _annual,
                   selected: _selectedTier == tier,
                   isCurrent: currentPlan == tier,
-                  money: _money,
                   onTap: () => setState(() => _selectedTier = tier),
                 );
               },
@@ -279,19 +350,39 @@ class _PlanScreenState extends State<PlanScreen> {
         ? null
         : Builder(
             builder: (_) {
-              final isCurrent = currentPlan == sel['tier'];
-              final quoteOnly = sel['quote_only'] == true;
+              final tier = sel['tier'] as String?;
+              final isCurrent = currentPlan == tier;
 
+              if (isCurrent && auth.billedByStore) {
+                return NeuButton(
+                  label: 'Manage subscription',
+                  onTap: _purchasing ? null : _manageSubscription,
+                );
+              }
               if (isCurrent) {
                 return NeuButton(label: 'Your current plan', onTap: null);
               }
 
-              // Enterprise has no self-serve price. Sending someone to a
-              // checkout for a plan that is quoted would charge them zero.
-              if (quoteOnly) {
+              // Enterprise is set up with the sales team, not sold in a store.
+              if (sel['quote_only'] == true ||
+                  !SubscriptionService.storeTiers.contains(tier)) {
                 return NeuButton(
                   label: 'Talk to us about ${sel['name']}',
                   onTap: () => _showEnterpriseNote(context),
+                );
+              }
+
+              if (_billedElsewhere(auth)) {
+                return NeuButton(
+                  label: 'Your plan is billed outside the app',
+                  onTap: null,
+                );
+              }
+
+              if (!SubscriptionService.available) {
+                return NeuButton(
+                  label: 'Purchases are unavailable on this device',
+                  onTap: null,
                 );
               }
 
@@ -302,7 +393,7 @@ class _PlanScreenState extends State<PlanScreen> {
               final currentIdx = _plans.indexWhere(
                 (p) => p['tier'] == currentPlan,
               );
-              final selIdx = _plans.indexWhere((p) => p['tier'] == sel['tier']);
+              final selIdx = _plans.indexWhere((p) => p['tier'] == tier);
               final known = currentIdx >= 0 && selIdx >= 0;
               final label = !known
                   ? 'Subscribe to ${sel['name']}'
@@ -310,25 +401,9 @@ class _PlanScreenState extends State<PlanScreen> {
                   ? 'Upgrade to ${sel['name']}'
                   : 'Switch to ${sel['name']}';
 
-              final price = asInt(
-                _annual ? sel['price_yearly'] : sel['price_monthly'],
-              );
               return NeuButton(
-                label: label,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => PaymentScreen(
-                      plan: sel['name'] as String? ?? '',
-                      price: '₹${_money(price)}',
-                      planKey:
-                          '${sel['tier']}_${_annual ? 'annual' : 'monthly'}',
-                      isAnnual: _annual,
-                      features: ((sel['features'] as List?) ?? [])
-                          .map((f) => f.toString())
-                          .toList(),
-                    ),
-                  ),
-                ),
+                label: _purchasing ? 'Opening…' : label,
+                onTap: _purchasing ? null : () => _subscribe(tier!),
               );
             },
           );
@@ -366,78 +441,6 @@ class _PlanScreenState extends State<PlanScreen> {
             ),
           persistentBottomNav(context, currentIndex: 3),
         ],
-      ),
-    );
-  }
-
-  Widget _billingSwitcher() {
-    return NeuInset(
-      borderRadius: 13,
-      padding: const EdgeInsets.all(4),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: ['Monthly', 'Annual'].asMap().entries.map((e) {
-          final isAnnual = e.key == 1;
-          final active = _annual == isAnnual;
-          return GestureDetector(
-            onTap: () => setState(() => _annual = isAnnual),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(10),
-                gradient: active ? AppGradients.violet : null,
-                boxShadow: active
-                    ? [
-                        BoxShadow(
-                          color: AppColors.accent.withValues(alpha: 0.4),
-                          blurRadius: 5,
-                          offset: const Offset(0, 2),
-                        ),
-                      ]
-                    : null,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    e.value,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: active ? Colors.white : AppColors.textFaint,
-                    ),
-                  ),
-                  // The old badge here read "−25%", which no plan offers:
-                  // annual is twelve months for the price of ten, about 17%.
-                  // Naming the terms avoids quoting a discount that does not
-                  // exist.
-                  if (isAnnual && !active) ...[
-                    const SizedBox(width: 5),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 1,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.greenWash,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: const Text(
-                        '2 months free',
-                        style: TextStyle(
-                          fontSize: 8,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.green,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          );
-        }).toList(),
       ),
     );
   }
@@ -577,7 +580,9 @@ class _PlanScreenState extends State<PlanScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (_) => Padding(
+      builder: (_) => SafeArea(
+        top: false,
+        child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 22, 24, 34),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -597,7 +602,7 @@ class _PlanScreenState extends State<PlanScreen> {
             ),
             const SizedBox(height: 14),
             const Text(
-              'Enterprise is quoted',
+              'Enterprise is set up with our team',
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
@@ -607,7 +612,7 @@ class _PlanScreenState extends State<PlanScreen> {
             const SizedBox(height: 8),
             const Text(
               'Agencies and chains are priced on how many listings they run. '
-              'Email sales@localapex.com and we will put a number together.',
+              'Email contact@mavericinfotech.in and we will put a number together.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
@@ -619,6 +624,7 @@ class _PlanScreenState extends State<PlanScreen> {
             const SizedBox(height: 18),
             NeuButton(label: 'Close', onTap: () => Navigator.pop(context)),
           ],
+        ),
         ),
       ),
     );
@@ -736,31 +742,25 @@ class _UsageCard extends StatelessWidget {
   }
 }
 
+/// What a plan includes. No price: in the app the price comes from the store,
+/// in the buyer's currency, on the paywall that opens when a plan is chosen.
 class _PlanCard extends StatelessWidget {
   final Map<String, dynamic> plan;
-  final bool annual;
   final bool selected;
   final bool isCurrent;
-  final String Function(num) money;
   final VoidCallback onTap;
 
   const _PlanCard({
     required this.plan,
-    required this.annual,
     required this.selected,
     required this.isCurrent,
-    required this.money,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final quoteOnly = plan['quote_only'] == true;
-    final price = asInt(annual ? plan['price_yearly'] : plan['price_monthly']);
-    final monthly = asInt(plan['price_monthly']);
-    final yearly = asInt(plan['price_yearly']);
     final features = (plan['features'] as List?) ?? [];
-    final saving = monthly * 12 - yearly;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -826,44 +826,9 @@ class _PlanCard extends StatelessWidget {
                                 ? AppColors.accent
                                 : AppColors.textMid,
                           ),
-                        )
-                      else
-                        RichText(
-                          text: TextSpan(
-                            text: '₹${money(price)}',
-                            style: TextStyle(
-                              fontSize: 21,
-                              fontWeight: FontWeight.w800,
-                              color: selected
-                                  ? AppColors.accent
-                                  : AppColors.textMid,
-                            ),
-                            children: [
-                              TextSpan(
-                                text: annual ? '/yr' : '/mo',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textFaint,
-                                ),
-                              ),
-                            ],
-                          ),
                         ),
                     ],
                   ),
-
-                  if (!quoteOnly && annual && saving > 0) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      'Saves ₹${money(saving)} a year',
-                      style: const TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.green,
-                      ),
-                    ),
-                  ],
 
                   // Every feature, not the first four. Truncating the list hid
                   // exactly the lines that justify the higher tiers - Pro's
@@ -941,6 +906,65 @@ class _PlanCard extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Restore (Apple requires it wherever subscriptions are sold) and the video
+/// credit balance. Credit packs are not sold in the app: like subscriptions,
+/// they would need store billing.
+class _StoreFooter extends StatelessWidget {
+  final int videoCredits;
+  final bool canRestore;
+  final bool busy;
+  final VoidCallback onRestore;
+
+  const _StoreFooter({
+    required this.videoCredits,
+    required this.canRestore,
+    required this.busy,
+    required this.onRestore,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 6, bottom: 16),
+      child: Column(
+        children: [
+          if (videoCredits > 0)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: NeuCard(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    const Icon(Icons.movie_creation_outlined, size: 18, color: AppColors.accent),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Text(
+                        'Video generation credits',
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textDark),
+                      ),
+                    ),
+                    Text(
+                      '$videoCredits',
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.accent),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          if (canRestore)
+            TextButton(
+              onPressed: busy ? null : onRestore,
+              child: const Text(
+                'Restore purchases',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.accent),
+              ),
+            ),
+        ],
       ),
     );
   }

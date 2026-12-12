@@ -140,10 +140,10 @@ class NeuCard extends StatelessWidget {
   const NeuCard({
     super.key,
     required this.child,
-    this.borderRadius = 20,
-    this.padding = const EdgeInsets.all(18),
-    this.blurRadius = 14,
-    this.offset = 7,
+    this.borderRadius = 16,
+    this.padding = const EdgeInsets.all(16),
+    this.blurRadius = 6,
+    this.offset = 2,
   });
 
   @override
@@ -153,7 +153,14 @@ class NeuCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(borderRadius),
-        boxShadow: AppShadows.raised(),
+        border: Border.all(color: AppColors.border),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.textDark.withValues(alpha: 0.03),
+            blurRadius: blurRadius,
+            offset: Offset(0, offset),
+          ),
+        ],
       ),
       child: child,
     );
@@ -398,7 +405,7 @@ class NeuBottomNav extends StatelessWidget {
   /// either way.
   final bool needsPlan;
 
-  static const _labels = ['Home', 'Reviews', 'Visibility', 'Profile'];
+  static const _labels = ['Home', 'Reviews', 'Competition Tracker', 'Profile'];
   static const _icons = [
     Icons.home_rounded,
     Icons.star_rounded,
@@ -426,11 +433,15 @@ class NeuBottomNav extends StatelessWidget {
     final icons = needsPlan ? _planIcons : _icons;
 
     return Container(
-      decoration: const BoxDecoration(gradient: AppGradients.shell),
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
       child: SafeArea(
         top: false,
+        bottom: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
           child: Row(
             children: List.generate(4, (i) {
               final active = i == currentIndex;
@@ -439,33 +450,37 @@ class NeuBottomNav extends StatelessWidget {
                   behavior: HitTestBehavior.opaque,
                   onTap: () => onTap(i),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 5),
+                          duration: const Duration(milliseconds: 180),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
                           decoration: BoxDecoration(
-                            gradient: active ? AppGradients.violet : null,
-                            borderRadius: BorderRadius.circular(13),
-                            boxShadow: active
-                                ? AppShadows.glow(AppColors.accentLight, blur: 12, offset: 4)
-                                : null,
+                            color: active ? AppColors.accentWash : Colors.transparent,
+                            borderRadius: BorderRadius.circular(12),
                           ),
                           child: Icon(
                             icons[i],
                             size: 21,
-                            color: active ? Colors.white : AppColors.onShellMuted,
+                            color: active ? AppColors.accent : AppColors.textMuted,
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          labels[i],
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                            color: active ? AppColors.onShell : AppColors.onShellMuted,
+                        const SizedBox(height: 3),
+                        SizedBox(
+                          height: 18,
+                          child: Text(
+                            labels[i],
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              height: 1.15,
+                              fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                              color: active ? AppColors.accent : AppColors.textMuted,
+                            ),
                           ),
                         ),
                       ],
@@ -563,8 +578,17 @@ class NeuScaffold extends StatelessWidget {
             colors: [AppColors.bgGradientTop, AppColors.bgGradientBottom],
           ),
         ),
+        // bottom: true (not false) - this is the one place that protects the
+        // trailing edge of EVERY screen from a device's persistent 3-button
+        // nav bar, whether that's NeuBottomNav, a screen's own bottomNav
+        // widget (e.g. payment_screen.dart's checkout button), or a screen
+        // with no bottomNav at all whose body ends in its own button
+        // (signup_screen.dart, invoice_detail_screen.dart). NeuBottomNav
+        // explicitly turns off its own bottom SafeArea so this is the only
+        // place consuming the inset - two nested SafeAreas both claiming it
+        // previously pushed the nav bar up with an empty gap beneath it.
         child: SafeArea(
-          bottom: false,
+          bottom: true,
           child: Column(
             children: [
               Expanded(
@@ -572,8 +596,6 @@ class NeuScaffold extends StatelessWidget {
                     ? SingleChildScrollView(physics: const BouncingScrollPhysics(), child: body)
                     : body,
               ),
-              // No SafeArea wrapper here: the nav bar applies its own, and
-              // doubling it inset the bar off the bottom edge.
               if (bottomNav != null) bottomNav!,
             ],
           ),

@@ -10,6 +10,7 @@ import 'business_audit_screen.dart';
 import 'autopilot_screen.dart';
 import 'review_requests_screen.dart';
 import 'citations_screen.dart';
+import 'creative_studio_screen.dart';
 import 'qa_screen.dart';
 import 'reviews_screen.dart';
 import 'rankings_screen.dart';
@@ -21,6 +22,7 @@ import 'manage_businesses_screen.dart';
 import 'activity_screen.dart';
 import 'reports_screen.dart';
 import 'campaigns_screen.dart';
+import 'notifications_screen.dart';
 import '../widgets/business_switcher.dart';
 import '../widgets/app_tour_overlay.dart';
 import '../app_nav.dart';
@@ -111,7 +113,9 @@ class HomeScreenState extends State<HomeScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
-      builder: (sheetContext) => Padding(
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 26, 24, 30),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -165,6 +169,7 @@ class HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
+        ),
       ),
     );
     return true;
@@ -190,7 +195,9 @@ class HomeScreenState extends State<HomeScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
-      builder: (sheetContext) => Padding(
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 26, 24, 30),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -245,6 +252,7 @@ class HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
+        ),
       ),
     );
     return true;
@@ -275,7 +283,9 @@ class HomeScreenState extends State<HomeScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
-      builder: (sheetContext) => Padding(
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 26, 24, 30),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -325,6 +335,7 @@ class HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
+        ),
       ),
     );
     return true;
@@ -357,19 +368,25 @@ class HomeScreenState extends State<HomeScreen> {
     // already use, since NeuScaffold itself has no FAB support.
     return Scaffold(
       backgroundColor: AppColors.bgGradientTop,
+      // Lifted above the tab bar below - unpadded, it would float on top of
+      // it and swallow taps meant for Reviews/Profile (same fix already used
+      // in citations_screen.dart and campaigns_screen.dart).
       floatingActionButton: (!hasGbpConnected && _tab == 0)
-          ? FloatingActionButton.extended(
-              backgroundColor: AppColors.accent,
-              onPressed: _connectingGbp ? null : _connectFromFab,
-              icon: _connectingGbp
-                  ? const SizedBox(
-                      width: 18, height: 18,
-                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                    )
-                  : const Icon(Icons.link_rounded, color: Colors.white),
-              label: Text(
-                _connectingGbp ? 'Opening…' : 'Connect Google Business',
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+          ? Padding(
+              padding: const EdgeInsets.only(bottom: 80),
+              child: FloatingActionButton.extended(
+                backgroundColor: AppColors.accent,
+                onPressed: _connectingGbp ? null : _connectFromFab,
+                icon: _connectingGbp
+                    ? const SizedBox(
+                        width: 18, height: 18,
+                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                      )
+                    : const Icon(Icons.link_rounded, color: Colors.white),
+                label: Text(
+                  _connectingGbp ? 'Opening…' : 'Connect Google Business',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                ),
               ),
             )
           : null,
@@ -787,132 +804,157 @@ class _DashboardTab extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Dark hero band: the chrome that makes the app read as a
-            // product rather than a form. Content below stays light, because
-            // that is what gets read standing in a shop doorway at noon.
-            Container(
-              margin: const EdgeInsets.only(bottom: 18),
-              padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
-              decoration: BoxDecoration(
-                gradient: AppGradients.shell,
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: AppShadows.glow(AppColors.shell, blur: 22, offset: 10),
-              ),
+            // Clean minimal light header
+            Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 14),
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(
+                      auth.tenantName.isNotEmpty ? auth.tenantName : 'LocalApex',
+                      style: const TextStyle(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Hi, ${auth.userName}',
+                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.textDark, letterSpacing: -0.4),
+                    ),
+                  ]),
+                ),
+                GestureDetector(
+                  onTap: () async {
+                    await Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+                    if (context.mounted) context.read<AppProvider>().loadUnreadCount();
+                  },
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    margin: const EdgeInsets.only(right: 10),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.surface,
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      alignment: Alignment.center,
+                      children: [
+                        const Icon(Icons.notifications_none_rounded, size: 20, color: AppColors.textDark),
+                        if (app.unreadNotifications > 0)
+                          Positioned(
+                            top: 8,
+                            right: 9,
+                            child: Container(
+                              width: 8,
+                              height: 8,
+                              decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.red),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                GestureDetector(
+                  onTap: () => _showLogout(context, auth),
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.accent,
+                    ),
+                    child: Center(
+                      child: Text(
+                        auth.userInitial,
+                        style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.white, fontSize: 15),
+                      ),
+                    ),
+                  ),
+                ),
+              ]),
+            ),
+
+            // Business switcher + key standing in one clean white card
+            NeuCard(
+              padding: const EdgeInsets.all(15),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(children: [
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('Good morning',
-                            style: TextStyle(
-                                fontSize: 12, color: AppColors.onShellMuted, fontWeight: FontWeight.w600)),
-                        const SizedBox(height: 2),
-                        Text(auth.userName,
-                            style: const TextStyle(
-                                fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.onShell)),
-                      ]),
-                    ),
-                    GestureDetector(
-                      onTap: () => _showLogout(context, auth),
-                      child: Container(
-                        width: 44, height: 44,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: AppGradients.violet,
-                          boxShadow: AppShadows.glow(AppColors.accentLight, blur: 12, offset: 4),
-                        ),
-                        child: Center(
-                          child: Text(auth.userInitial,
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.w800, color: Colors.white, fontSize: 16)),
-                        ),
-                      ),
-                    ),
-                  ]),
-                  const SizedBox(height: 16),
 
                   // Which business everything below reports on.
                   GestureDetector(
                     onTap: () => showBusinessSwitcher(context, app),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.10),
-                        borderRadius: BorderRadius.circular(13),
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
-                      ),
-                      child: Row(children: [
-                        const Icon(Icons.storefront_rounded, size: 16, color: AppColors.onShellMuted),
-                        const SizedBox(width: 9),
-                        Expanded(
-                          child: Text(
-                            selected != null ? '${selected['store_name']}' : 'No business selected',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.onShell),
-                          ),
+                    child: Row(children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: AppColors.accentWash,
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                        const SizedBox(width: 6),
-                        const Icon(Icons.expand_more_rounded, size: 18, color: AppColors.onShellMuted),
-                      ]),
-                    ),
-                  ),
-                  // This business's own standing, next to its name. Averaged
-                  // across fifteen shops it answered nobody's question; here it
-                  // is about the shop actually in focus.
-                  if (selected != null) ...[
-                    const SizedBox(height: 12),
-                    Row(children: [
-                      const Icon(Icons.star_rounded, size: 16, color: Color(0xFFFBBF24)),
-                      const SizedBox(width: 5),
-                      Text(selectedRating,
-                          style: const TextStyle(
-                              fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.onShell)),
-                      const SizedBox(width: 6),
-                      Text('· $selectedReviews review${selectedReviews == 1 ? '' : 's'}',
-                          style: const TextStyle(
-                              fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.onShellMuted)),
-                      if (selected['city'] != null) ...[
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text('· ${selected['city']}',
+                        child: const Icon(Icons.storefront_rounded, size: 18, color: AppColors.accent),
+                      ),
+                      const SizedBox(width: 11),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              selected != null ? '${selected['store_name']}' : 'No business selected',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                  fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.onShellMuted)),
+                                  fontSize: 14.5, fontWeight: FontWeight.w800, color: AppColors.textDark),
+                            ),
+                            if (selected != null)
+                              Text(
+                                '★ $selectedRating · $selectedReviews review${selectedReviews == 1 ? '' : 's'}${selected['city'] != null ? ' · ${selected['city']}' : ''}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    fontSize: 12, fontWeight: FontWeight.w500, color: AppColors.textMuted),
+                              ),
+                          ],
                         ),
-                      ],
+                      ),
+                      const Icon(Icons.expand_more_rounded, size: 20, color: AppColors.textHint),
                     ]),
-
-                    // Where this business comes up, and how much of its
-                    // feedback has been answered. Both are absent unless there
-                    // is a real figure behind them: an untracked listing shown
-                    // "#0" or a shop with no reviews shown "0% answered" reads
-                    // as failure rather than as nothing to report.
-                    if (app.selectedRank != null || app.selectedResponseRate != null) ...[
-                      const SizedBox(height: 10),
-                      Row(children: [
-                        if (app.selectedRank != null)
-                          _ShellChip(
-                            icon: Icons.trending_up_rounded,
-                            label: '#${app.selectedRank} locally',
-                            sub: app.selectedRankKeyword,
+                  ),
+                  if (selected != null && (app.selectedRank != null || app.selectedResponseRate != null)) ...[
+                    const SizedBox(height: 12),
+                    const Divider(height: 1, color: AppColors.border),
+                    const SizedBox(height: 10),
+                    Row(children: [
+                      if (app.selectedRank != null)
+                        Expanded(
+                          child: Row(children: [
+                            const Icon(Icons.trending_up_rounded, size: 15, color: AppColors.accent),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                '#${app.selectedRank} locally${app.selectedRankKeyword != null ? ' · ${app.selectedRankKeyword}' : ''}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textMid),
+                              ),
+                            ),
+                          ]),
+                        ),
+                      if (app.selectedResponseRate != null)
+                        Row(children: [
+                          const Icon(Icons.reply_rounded, size: 15, color: AppColors.green),
+                          const SizedBox(width: 5),
+                          Text(
+                            '${app.selectedResponseRate}% answered',
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textMid),
                           ),
-                        if (app.selectedRank != null && app.selectedResponseRate != null)
-                          const SizedBox(width: 8),
-                        if (app.selectedResponseRate != null)
-                          _ShellChip(
-                            icon: Icons.reply_rounded,
-                            label: '${app.selectedResponseRate}% answered',
-                          ),
-                      ]),
-                    ],
+                        ]),
+                    ]),
                   ],
                 ],
               ),
             ),
+            const SizedBox(height: 14),
 
             // The first thing a new signup should see. The free tier grants
             // nothing at all - no managed location, no funnel, no insights -
@@ -1084,48 +1126,49 @@ class _DashboardTab extends StatelessWidget {
               const SizedBox(height: 12),
             ],
 
-            // Actions as two grouped lists, not one flat undifferentiated
-            // column of nine equal-weight rows. Grow = the actions that
-            // actively bring in more visibility or reviews; Manage = the
-            // administrative and reporting side of running the listing.
-            // Still plain rows, not a grid of pastel squares - a grid of
-            // tinted chips is the house style of every 2018 banking app, and
-            // it hides the labels behind decoration.
-            const FieldLabel('GROW'),
+            const FieldLabel('QUICK ACTIONS'),
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 1.55,
+              children: [
+                _QuickCard(
+                  icon: Icons.auto_awesome_rounded,
+                  label: 'Creative Studio',
+                  sub: 'Graphics & scripts',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CreativeStudioScreen())),
+                ),
+                _QuickCard(
+                  icon: Icons.forum_rounded,
+                  label: 'Ask for reviews',
+                  sub: 'WhatsApp request',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReviewRequestsScreen())),
+                ),
+                _QuickCard(
+                  icon: Icons.bolt_rounded,
+                  label: 'Autopilot',
+                  sub: 'Replies & posts',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AutopilotScreen())),
+                ),
+                _QuickCard(
+                  icon: Icons.insights_rounded,
+                  label: 'Insights',
+                  sub: insights != null ? '${_n(insights['total_views'])} views' : 'Views & calls',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InsightsScreen())),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            const FieldLabel('MORE TOOLS'),
             _tileGrid([
-              _StatTile(
-                icon: Icons.auto_awesome_rounded,
-                label: 'Autopilot',
-                detail: 'Replies and posts, handled',
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AutopilotScreen())),
-              ),
-              _StatTile(
-                icon: Icons.forum_rounded,
-                label: 'Ask for reviews',
-                detail: 'Send a WhatsApp request',
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReviewRequestsScreen())),
-              ),
               _StatTile(
                 icon: Icons.campaign_rounded,
                 label: 'Campaigns',
-                detail: 'Schedule bulk review requests',
+                detail: 'Bulk review requests',
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CampaignsScreen())),
-              ),
-            ]),
-            const SizedBox(height: 20),
-            const FieldLabel('MANAGE'),
-            _tileGrid([
-              _StatTile(
-                icon: Icons.insights_rounded,
-                label: 'Insights',
-                // A real number when it's already on hand (no extra fetch -
-                // `insights` is the same data the card above uses), rather
-                // than the generic caption every other tile without one falls
-                // back to.
-                detail: insights != null
-                    ? '${_n(insights['total_views'])} views this month'
-                    : 'Views, calls and directions',
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InsightsScreen())),
               ),
               _StatTile(
                 icon: Icons.storefront_rounded,
@@ -1138,26 +1181,20 @@ class _DashboardTab extends StatelessWidget {
               _StatTile(
                 icon: Icons.fact_check_rounded,
                 label: 'Citations',
-                detail: 'Where your details appear',
+                detail: 'Directory listings',
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CitationsScreen())),
               ),
               _StatTile(
-                icon: Icons.help_rounded,
+                icon: Icons.help_outline_rounded,
                 label: 'Questions & answers',
-                detail: 'What customers are asking',
+                detail: 'Customer Q&A',
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QaScreen())),
               ),
               _StatTile(
                 icon: Icons.assessment_rounded,
-                label: 'Reports',
-                detail: 'Every business, side by side',
+                label: 'Reports & activity',
+                detail: 'Performance & logs',
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportsScreen())),
-              ),
-              _StatTile(
-                icon: Icons.history_rounded,
-                label: 'Activity',
-                detail: 'Everything recorded on your account',
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ActivityScreen())),
               ),
             ]),
 
@@ -1204,7 +1241,9 @@ class _DashboardTab extends StatelessWidget {
       context: context,
       backgroundColor: AppColors.base,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (_) => Padding(
+      builder: (_) => SafeArea(
+        top: false,
+        child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(auth.userName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.textDark)),
@@ -1212,6 +1251,63 @@ class _DashboardTab extends StatelessWidget {
           const SizedBox(height: 20),
           NeuButton(label: 'Sign out', onTap: () { Navigator.pop(context); auth.logout(); }),
         ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickCard extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String sub;
+  final VoidCallback onTap;
+
+  const _QuickCard({
+    required this.icon,
+    required this.label,
+    required this.sub,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: NeuCard(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: AppColors.accentWash,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, size: 18, color: AppColors.accent),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.textDark),
+                ),
+                Text(
+                  sub,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

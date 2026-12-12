@@ -3,7 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 // Override for local dev: flutter run --dart-define=BASE_URL=http://10.0.2.2:8000/api/v1
-const _baseUrl = String.fromEnvironment('BASE_URL', defaultValue: 'https://localapex.mavericinfotech.in/api/v1');
+const _baseUrl = String.fromEnvironment('BASE_URL', defaultValue: 'https://localapex.online/api/v1');
 
 class ApiService {
   static final _storage = const FlutterSecureStorage();
@@ -68,19 +68,24 @@ class ApiService {
     // `null as Map<String, dynamic>` throws, so a genuinely successful call
     // with nothing to return (change-password included) would otherwise
     // surface to the caller as a crash instead of the success it actually
-    // was. Empty responses only ever come back on success; an error always
-    // carries a detail body, so this cannot mask a real failure.
-    if (r.body.isEmpty || r.body == 'null') return {};
+    // was. Gated on status now - a fatal error before Laravel even
+    // bootstraps (a stale path in the PHP bridge file, once for real) skips
+    // its own error rendering entirely and produces a genuinely empty 500,
+    // which this used to read as "success, nothing to return" and hand the
+    // caller a bare {} - a login that silently never returned an access
+    // token, crashing one layer further in with a much less useful error.
+    if (r.statusCode < 400 && (r.body.isEmpty || r.body == 'null')) return {};
 
-    // A body that isn't JSON at all only ever happens on a failure this app
-    // never generated - a proxy's own error page (Cloudflare's plain-text
+    // A body that isn't JSON at all - empty (server never got far enough to
+    // render one) or a proxy's own error page (Cloudflare's plain-text
     // "error code: 502" among them) in front of a request that never reached
-    // Laravel. jsonDecode throws FormatException for that, which used to
+    // Laravel. jsonDecode throws FormatException for both, which used to
     // reach the caller as a raw parse error ("FormatException: Unexpected
     // character...") instead of a message that says anything useful.
     dynamic body;
     try {
-      body = jsonDecode(r.body);
+      body = r.body.isEmpty ? null : jsonDecode(r.body);
+      if (body == null) throw const FormatException('empty body on an error response');
     } catch (_) {
       throw ApiException(
         r.statusCode >= 500
@@ -151,11 +156,17 @@ class ApiService {
     return _decode(r, isAuthEndpoint: true);
   }
 
-  static Future<Map<String, dynamic>> register(String name, String email, String password) async {
+  static Future<Map<String, dynamic>> register(
+    String name, String email, String password, {
+    Map<String, dynamic>? installReferrer,
+  }) async {
     final r = await http.post(
       Uri.parse('$_baseUrl/auth/register'),
       headers: _headers(auth: false),
-      body: jsonEncode({'name': name, 'email': email, 'password': password}),
+      body: jsonEncode({
+        'name': name, 'email': email, 'password': password,
+        ...?installReferrer,
+      }),
     ).timeout(_timeout);
     return _decode(r);
   }
@@ -360,6 +371,8 @@ class ApiService {
 
   static Future<void> markAllRead() => post('/notifications/mark-all-read');
 
+  static Future<void> markNotificationRead(String id) => patch('/notifications/$id/read', {});
+
   // ── Billing ────────────────────────────────────────────────────────────────
 
   /// The plan ladder as the `plans` table defines it.
@@ -382,6 +395,67 @@ class ApiService {
       return null;
     }
   }
+
+  static Future<Map<String, dynamic>> getVideoAddons() =>
+      get('/billing/video-addons');
+
+  /// Has the backend re-read this tenant's App Store / Google Play
+  /// subscription from RevenueCat and set the plan from it. Called right after
+  /// a purchase or restore, so the plan unlocks without waiting for the
+  /// webhook.
+  static Future<Map<String, dynamic>> syncStoreSubscription() =>
+      post('/billing/store/sync');
+
+  // ── Account deletion ───────────────────────────────────────────────────────
+
+  /// What deleting this account would do: whether it takes the whole business
+  /// with it, and whether a store subscription needs cancelling separately.
+  static Future<Map<String, dynamic>> getAccountDeletionPreview() =>
+      get('/auth/account/deletion-preview');
+
+  /// Unlike [delete], this reads the response: a deletion that did not happen
+  /// must not look like one that did.
+  static Future<Map<String, dynamic>> deleteAccount() async {
+    await loadToken();
+    final r = await http
+        .delete(
+          Uri.parse('$_baseUrl/auth/account'),
+          headers: _headers(),
+          body: jsonEncode({'confirm': 'DELETE'}),
+        )
+        .timeout(_timeout);
+    return _decode(r);
+  }
+
+  // ── Creative Studio ────────────────────────────────────────────────────────
+
+  static Future<Map<String, dynamic>> getCreatives({String? type, String? locationId}) {
+    final params = <String, String>{};
+    if (type != null && type.isNotEmpty) params['type'] = type;
+    if (locationId != null && locationId.isNotEmpty) params['location_id'] = locationId;
+    final qs = params.isEmpty ? '' : '?${Uri(queryParameters: params).query}';
+    return get('/creatives$qs');
+  }
+
+  static Future<Map<String, dynamic>> getCreativeSuggestions({String? locationId}) {
+    final qs = (locationId != null && locationId.isNotEmpty) ? '?location_id=$locationId' : '';
+    return get('/creatives/suggestions$qs');
+  }
+
+  static Future<Map<String, dynamic>> saveCreativeContext(Map<String, dynamic> body) =>
+      patch('/creatives/context', body);
+
+  static Future<Map<String, dynamic>> generateGraphic(Map<String, dynamic> body) =>
+      post('/creatives/graphics', body);
+
+  static Future<Map<String, dynamic>> generateVideoScript(Map<String, dynamic> body) =>
+      post('/creatives/video-scripts', body);
+
+  static Future<Map<String, dynamic>> requestVideoGeneration(Map<String, dynamic> body) =>
+      post('/creatives/videos', body);
+
+  static Future<void> deleteCreative(String id) =>
+      delete('/creatives/$id');
 
   // ── Invoices / purchases ───────────────────────────────────────────────────
 

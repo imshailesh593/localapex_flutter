@@ -15,7 +15,7 @@ import 'pin_qr_code.dart';
 // URL: that points at /api/v1 on a host that can differ in local dev, while
 // this link is meant for a real customer's phone and must always be the
 // production site, matching the fallback the web dashboard itself uses.
-const _reviewFunnelOrigin = 'https://localapex.mavericinfotech.in';
+const _reviewFunnelOrigin = 'https://localapex.online';
 
 Future<void> showReviewLinkSheet(
   BuildContext context, {
@@ -124,7 +124,8 @@ class _ReviewLinkSheetState extends State<ReviewLinkSheet> {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
+        bottom: MediaQuery.of(context).viewInsets.bottom
+            + MediaQuery.of(context).padding.bottom,
       ),
       child: Container(
         decoration: const BoxDecoration(

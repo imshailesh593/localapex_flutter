@@ -10,6 +10,7 @@ import '../widgets/upgrade_prompt.dart';
 import 'plan_screen.dart';
 import 'find_competitors_screen.dart';
 import 'business_audit_screen.dart';
+import 'review_requests_screen.dart';
 
 // Bayesian prior: a 5.0 from three people should not outrank a 4.8 from three
 // hundred. Few reviews pull toward the prior mean; many let the rating speak.
@@ -193,7 +194,7 @@ class _RankingsScreenState extends State<RankingsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Visibility',
+              'Competition Tracker',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
@@ -230,7 +231,7 @@ class _RankingsScreenState extends State<RankingsScreen> {
                     ),
                     const SizedBox(height: 5),
                     const Text(
-                      'Visibility is measured per business - select one to see where it ranks.',
+                      'Ranking is measured per business - select one to see where it stands.',
                       style: TextStyle(
                         fontSize: 12.5,
                         color: AppColors.textMuted,
@@ -560,6 +561,11 @@ class _RankingsScreenState extends State<RankingsScreen> {
                   const SizedBox(height: 14),
                 ],
 
+                if (myRank > 1) ...[
+                  _gapInsightCard(board: board, myRank: myRank),
+                  const SizedBox(height: 14),
+                ],
+
                 Text(
                   'LEADERBOARD · ${myName == 'Your business' ? 'NEARBY' : myName.toUpperCase()}',
                   style: const TextStyle(
@@ -594,6 +600,132 @@ class _RankingsScreenState extends State<RankingsScreen> {
             ],
           ],
         ),
+      ),
+    );
+  }
+
+  /// Concrete reasons the business is behind, from the same rating/review
+  /// numbers already on screen - not a guess, a comparison against whoever
+  /// currently leads the board. Only meaningful gaps are surfaced: a rival
+  /// one review or 0.1 star ahead is noise, not an explanation.
+  List<String> _gapReasons(List<Map<String, dynamic>> board, int myRank) {
+    final me = board.firstWhere(
+      (e) => e['isYou'] == true,
+      orElse: () => const {},
+    );
+    if (me.isEmpty) return [];
+
+    final rival = board.first; // highest-scoring - the one actually leading.
+    final myReviews = me['reviews'] as int;
+    final myRating = me['rating'] as double;
+    final rivalReviews = rival['reviews'] as int;
+    final rivalRating = rival['rating'] as double;
+    final rivalName = rival['name'] as String;
+
+    final reviewGap = rivalReviews - myReviews;
+    final ratingGap = rivalRating - myRating;
+
+    final reasons = <String>[];
+    if (reviewGap >= 5) {
+      reasons.add(
+        '$rivalName has $reviewGap more review${reviewGap == 1 ? '' : 's'} '
+        'than you ($rivalReviews vs $myReviews).',
+      );
+    }
+    if (ratingGap >= 0.15) {
+      reasons.add(
+        'Their average rating is ${rivalRating.toStringAsFixed(1)}★ vs '
+        'your ${myRating.toStringAsFixed(1)}★.',
+      );
+    }
+    if (reasons.isEmpty) {
+      reasons.add(
+        'The gap to $rivalName is small - a handful of new 5★ reviews '
+        'could put you ahead.',
+      );
+    }
+    return reasons;
+  }
+
+  Widget _gapInsightCard({
+    required List<Map<String, dynamic>> board,
+    required int myRank,
+  }) {
+    final reasons = _gapReasons(board, myRank);
+    if (reasons.isEmpty) return const SizedBox.shrink();
+
+    return NeuCard(
+      padding: const EdgeInsets.all(16),
+      borderRadius: 18,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: AppColors.amber.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: const Icon(
+                  Icons.insights_rounded,
+                  size: 16,
+                  color: AppColors.amber,
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Text(
+                'Why you\'re behind',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textDark,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ...reasons.map(
+            (r) => Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 5),
+                    child: Icon(
+                      Icons.circle,
+                      size: 4,
+                      color: AppColors.textHint,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      r,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.textMuted,
+                        fontWeight: FontWeight.w500,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          NeuButtonSecondary(
+            label: 'Ask for more reviews',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ReviewRequestsScreen()),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -106,7 +106,9 @@ class _ManageBusinessesScreenState extends State<ManageBusinessesScreen> {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (sheetContext) => StatefulBuilder(
         builder: (sheetContext, setSheetState) => Padding(
-          padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(sheetContext).viewInsets.bottom + 24),
+          padding: EdgeInsets.fromLTRB(20, 20, 20,
+              MediaQuery.of(sheetContext).viewInsets.bottom
+                  + MediaQuery.of(sheetContext).padding.bottom + 24),
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${loc['store_name'] ?? 'Business'}',

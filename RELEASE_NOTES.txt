@@ -1,0 +1,5 @@
+Notifications now show properly even while the app is open, with sound
+Fixed the notification icon showing incorrectly on some devices
+Bottom navigation is now available from every screen, not just Home
+Fixed the "Connect Google Business" button overlapping the navigation bar
+General stability improvements

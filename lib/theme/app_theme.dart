@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Design tokens: dark chrome, light content, saturated colour.
 ///
@@ -135,29 +134,32 @@ class AppTheme {
           seedColor: AppColors.accent,
           surface: AppColors.surface,
         ),
-        textTheme: GoogleFonts.plusJakartaSansTextTheme().copyWith(
-          displayLarge: GoogleFonts.plusJakartaSans(
-            fontSize: 30, fontWeight: FontWeight.w800, color: AppColors.textDark,
+        // Bundled locally (see pubspec.yaml) rather than via GoogleFonts.*,
+        // which fetches over the network on first use and crashed the app
+        // when that fetch failed - see the comment there for the full story.
+        textTheme: ThemeData.light().textTheme.apply(fontFamily: 'PlusJakartaSans').copyWith(
+          displayLarge: const TextStyle(
+            fontFamily: 'PlusJakartaSans', fontSize: 30, fontWeight: FontWeight.w800, color: AppColors.textDark,
           ),
-          headlineMedium: GoogleFonts.plusJakartaSans(
-            fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.textDark,
+          headlineMedium: const TextStyle(
+            fontFamily: 'PlusJakartaSans', fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.textDark,
           ),
-          titleLarge: GoogleFonts.plusJakartaSans(
-            fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.textDark,
+          titleLarge: const TextStyle(
+            fontFamily: 'PlusJakartaSans', fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.textDark,
           ),
-          bodyMedium: GoogleFonts.plusJakartaSans(
-            fontSize: 14, fontWeight: FontWeight.w500, color: AppColors.textSub,
+          bodyMedium: const TextStyle(
+            fontFamily: 'PlusJakartaSans', fontSize: 14, fontWeight: FontWeight.w500, color: AppColors.textSub,
           ),
-          labelSmall: GoogleFonts.plusJakartaSans(
-            fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textMuted,
+          labelSmall: const TextStyle(
+            fontFamily: 'PlusJakartaSans', fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textMuted,
             letterSpacing: 0.04,
           ),
         ),
-        appBarTheme: AppBarTheme(
+        appBarTheme: const AppBarTheme(
           backgroundColor: AppColors.base,
           elevation: 0,
-          titleTextStyle: GoogleFonts.plusJakartaSans(
-            fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.textDark,
+          titleTextStyle: TextStyle(
+            fontFamily: 'PlusJakartaSans', fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.textDark,
           ),
         ),
       );

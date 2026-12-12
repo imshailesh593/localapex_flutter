@@ -3,6 +3,17 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'providers/auth_provider.dart';
 import 'screens/home_screen.dart';
+import 'screens/autopilot_screen.dart';
+import 'screens/business_audit_screen.dart';
+import 'screens/insights_screen.dart';
+import 'screens/plan_screen.dart';
+import 'screens/purchases_screen.dart';
+import 'screens/connect_gbp_screen.dart';
+import 'screens/campaigns_screen.dart';
+import 'screens/creative_studio_screen.dart';
+import 'screens/qa_screen.dart';
+import 'screens/citations_screen.dart';
+import 'screens/manage_businesses_screen.dart';
 import 'services/api_service.dart';
 import 'widgets/neu_widgets.dart';
 
@@ -37,6 +48,106 @@ Future<void> openGbpConnectUrl() async {
   final uri = Uri.parse(url);
   if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
     throw Exception('Could not open browser');
+  }
+}
+
+/// Where an admin-picked "redirect to" screen (BroadcastSenderService::
+/// TARGET_SCREENS on the backend) leads - kept in sync with that list by
+/// hand, since an admin picking a key with no case here is a silent no-op
+/// tap on the device. 'plan' is also the fallback when a marketing/offer
+/// push carries no explicit screen at all, matching the old hardcoded
+/// behavior so existing sends that predate this field don't change.
+void _openTargetScreen(NavigatorState navigator, String screen) {
+  switch (screen) {
+    case 'campaigns':
+      navigator.push(MaterialPageRoute(builder: (_) => const CampaignsScreen()));
+      break;
+    case 'creatives':
+      navigator.push(MaterialPageRoute(builder: (_) => const CreativeStudioScreen()));
+      break;
+    case 'citations':
+      navigator.push(MaterialPageRoute(builder: (_) => const CitationsScreen()));
+      break;
+    case 'qa':
+      navigator.push(MaterialPageRoute(builder: (_) => const QaScreen()));
+      break;
+    case 'reviews':
+      homeScreenKey.currentState?.switchTab(1);
+      break;
+    case 'visibility':
+      homeScreenKey.currentState?.switchTab(2);
+      break;
+    case 'locations':
+      navigator.push(MaterialPageRoute(builder: (_) => const ManageBusinessesScreen()));
+      break;
+    case 'home':
+      navigator.popUntil((route) => route.isFirst);
+      homeScreenKey.currentState?.switchTab(0);
+      break;
+    case 'plan':
+    default:
+      navigator.push(MaterialPageRoute(builder: (_) => const PlanScreen()));
+      break;
+  }
+}
+
+/// Where a notification of a given type leads, on tap - shared by main.dart's
+/// FCM tap handler and NotificationsScreen (the in-app inbox), so a push
+/// tapped from the system tray and the same alert tapped from the inbox land
+/// in the same place. Was previously duplicated in main.dart alone, and that
+/// copy had no case for 'billing' at all - the tap did nothing.
+///
+/// [screen] is the admin-picked destination for a 'marketing' broadcast/offer
+/// (data['screen'] in the push payload) - every other type's destination is
+/// fixed by what it's about, not admin-configurable.
+void openNotificationTarget(NavigatorState navigator, String? type, {String? locationId, String? screen}) {
+  if (locationId != null) {
+    homeScreenKey.currentState?.selectLocationById(locationId);
+  }
+
+  switch (type) {
+    case 'autopilot_pending':
+      navigator.push(MaterialPageRoute(builder: (_) => const AutopilotScreen()));
+      break;
+    case 'new_review':
+      homeScreenKey.currentState?.switchTab(1);
+      break;
+    case 'ranking_change':
+      homeScreenKey.currentState?.switchTab(2);
+      break;
+    case 'audit_change':
+      navigator.push(MaterialPageRoute(builder: (_) => const BusinessAuditScreen()));
+      break;
+    case 'weekly_report':
+      navigator.push(MaterialPageRoute(builder: (_) => const InsightsScreen()));
+      break;
+    case 'plan_upgrade':
+      navigator.push(MaterialPageRoute(builder: (_) => const PlanScreen()));
+      break;
+    case 'marketing':
+      _openTargetScreen(navigator, screen ?? 'plan');
+      break;
+    case 'billing':
+      navigator.push(MaterialPageRoute(builder: (_) => const PurchasesScreen()));
+      break;
+    case 'gbp_disconnected':
+      navigator.push(MaterialPageRoute(builder: (_) => const ConnectGBPScreen()));
+      break;
+    case 'security_alert':
+      homeScreenKey.currentState?.switchTab(3);
+      break;
+    case 'campaign_sent':
+      navigator.push(MaterialPageRoute(builder: (_) => const CampaignsScreen()));
+      break;
+    case 'review_reply':
+      homeScreenKey.currentState?.switchTab(1);
+      break;
+    case 'new_qa_question':
+      navigator.push(MaterialPageRoute(builder: (_) => const QaScreen()));
+      break;
+    case 'citation_issue':
+      navigator.push(MaterialPageRoute(builder: (_) => const CitationsScreen()));
+      break;
   }
 }
 
