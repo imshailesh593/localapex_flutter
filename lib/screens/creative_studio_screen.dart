@@ -49,7 +49,7 @@ class _CreativeStudioScreenState extends State<CreativeStudioScreen> {
 
   // Video addon form
   String _vAspect = '9:16';
-  int _vDuration = 30;
+  int _vDuration = 8;
   String? _vScriptId;
   final _vTitleCtrl = TextEditingController();
   final _vPromptCtrl = TextEditingController();
@@ -289,7 +289,7 @@ class _CreativeStudioScreenState extends State<CreativeStudioScreen> {
       _vTitleCtrl.clear();
       _vPromptCtrl.clear();
       _vScriptId = null;
-      _snack('Video generation queued (1 credit used).');
+      _snack('Video is being made. It usually takes a few minutes.');
       await _load();
     } catch (e) {
       _snack(e.toString().replaceAll('Exception: ', ''), isError: true);
@@ -982,8 +982,9 @@ class _CreativeStudioScreenState extends State<CreativeStudioScreen> {
                           onPressed: () {
                             _vTitleCtrl.text = (s['title'] as String? ?? 'Promo Video').replaceAll('Promo Script', 'Promo Video');
                             _vPromptCtrl.text = scenes.map((sc) => '[${sc['time']}] ${sc['visual']} — "${sc['voiceover']}"').join('\n');
-                            final d = asInt(s['duration_seconds']);
-                            _vDuration = d > 0 ? d : 30;
+                            // One credit buys a clip of up to 8 seconds,
+                            // so a 30s script is condensed, not matched.
+                            _vDuration = 8;
                             _vScriptId = s['id'] as String?;
                             setState(() => _tab = 2);
                           },
@@ -1044,7 +1045,6 @@ class _CreativeStudioScreenState extends State<CreativeStudioScreen> {
                       items: const [
                         DropdownMenuItem(value: '9:16', child: Text('9:16 Vertical')),
                         DropdownMenuItem(value: '16:9', child: Text('16:9 Landscape')),
-                        DropdownMenuItem(value: '1:1', child: Text('1:1 Square')),
                       ],
                       onChanged: (v) => setState(() => _vAspect = v ?? '9:16'),
                     ),
@@ -1054,10 +1054,10 @@ class _CreativeStudioScreenState extends State<CreativeStudioScreen> {
                     child: DropdownButtonFormField<int>(
                       initialValue: _vDuration,
                       decoration: const InputDecoration(labelText: 'Duration', isDense: true),
-                      items: const [15, 30, 45, 60]
-                          .map((d) => DropdownMenuItem(value: d, child: Text('${d}s')))
+                      items: const [5, 8]
+                          .map((d) => DropdownMenuItem(value: d, child: Text('$d seconds')))
                           .toList(),
-                      onChanged: (v) => setState(() => _vDuration = v ?? 30),
+                      onChanged: (v) => setState(() => _vDuration = v ?? 8),
                     ),
                   ),
                 ],
@@ -1070,13 +1070,18 @@ class _CreativeStudioScreenState extends State<CreativeStudioScreen> {
                 maxLines: 4,
                 decoration: const InputDecoration(
                   labelText: 'Video Brief / Script',
-                  hintText: 'Paste a promo script or describe scenes…',
+                  hintText: 'Describe what the video should show…',
                   isDense: true,
                 ),
               ),
+              const SizedBox(height: 8),
+              const Text(
+                'Videos are made with AI and take a few minutes. If one can\'t be made, your credit is returned.',
+                style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+              ),
               const SizedBox(height: 14),
               NeuButton(
-                label: _submitting ? 'Queueing…' : 'Queue Video Generation (1 Credit)',
+                label: _submitting ? 'Submitting…' : 'Make Video (1 Credit)',
                 onTap: (_submitting || credits < 1) ? null : _queueVideo,
               ),
             ],
@@ -1103,12 +1108,22 @@ class _CreativeStudioScreenState extends State<CreativeStudioScreen> {
                             Text(v['title'] as String? ?? 'Video', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                             const SizedBox(height: 4),
                             Text(
-                              '${v['aspect_ratio']} · ${v['duration_seconds']}s · ${(v['status'] ?? 'queued').toString().toUpperCase()}',
-                              style: const TextStyle(fontSize: 11, color: AppColors.amber, fontWeight: FontWeight.w700),
+                              '${v['aspect_ratio']} · ${v['duration_seconds']}s · ${_videoStatus(v['status'] as String?)}',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: v['status'] == 'failed' ? AppColors.red : AppColors.amber,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ],
                         ),
                       ),
+                      if (v['video_url'] is String)
+                        IconButton(
+                          tooltip: 'Watch or download',
+                          icon: const Icon(Icons.play_circle_outline, color: AppColors.accent),
+                          onPressed: () => launchUrl(Uri.parse(v['video_url'] as String), mode: LaunchMode.externalApplication),
+                        ),
                       IconButton(
                         icon: const Icon(Icons.delete_outline, color: AppColors.red),
                         onPressed: () => _deleteAsset(v['id'] as String),
@@ -1119,5 +1134,18 @@ class _CreativeStudioScreenState extends State<CreativeStudioScreen> {
               )),
       ],
     );
+  }
+
+  static String _videoStatus(String? status) {
+    switch (status) {
+      case 'processing':
+        return 'MAKING…';
+      case 'completed':
+        return 'READY';
+      case 'failed':
+        return 'FAILED · CREDIT RETURNED';
+      default:
+        return 'WAITING';
+    }
   }
 }
