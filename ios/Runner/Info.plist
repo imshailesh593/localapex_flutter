@@ -22,8 +22,6 @@
 	<string>$(FLUTTER_BUILD_NAME)</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
-	<key>GIDClientID</key>
-	<string>1074506745592-3go5mt3anae9bhl5u8l71mo1pprrt0b0.apps.googleusercontent.com</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -61,17 +59,14 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>FirebaseAppDelegateProxyEnabled</key>
 	<false/>
-	<key>LSRequiresIPhoneOS</key>
-	<true/>
-	<!-- Firebase Analytics without the advertising id (IDFA) or ad
-	     personalisation, so analytics is not tracking under Apple's rules and
-	     no App Tracking Transparency prompt is needed. -->
+	<key>GIDClientID</key>
+	<string>1074506745592-3go5mt3anae9bhl5u8l71mo1pprrt0b0.apps.googleusercontent.com</string>
 	<key>GOOGLE_ANALYTICS_ADID_COLLECTION_ENABLED</key>
 	<false/>
 	<key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS</key>
 	<false/>
-	<key>NSContactsUsageDescription</key>
-	<string>LocalApex reads your contacts' names and phone numbers so you can pick who to send a review request to over WhatsApp. Only the contacts you pick are saved to your account, and nothing else about a contact is read.</string>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>
@@ -90,6 +85,8 @@
 			</dict>
 		</dict>
 	</dict>
+	<key>NSContactsUsageDescription</key>
+	<string>LocalApex reads your contacts' names and phone numbers so you can pick who to send a review request to over WhatsApp. Only the contacts you pick are saved to your account, and nothing else about a contact is read.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
