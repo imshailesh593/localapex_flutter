@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/app_provider.dart';
 import '../providers/auth_provider.dart';
+import '../services/analytics_service.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/wire.dart';
@@ -101,8 +102,12 @@ class _PlanScreenState extends State<PlanScreen> {
     if (_purchasing) return;
     setState(() => _purchasing = true);
     try {
+      AnalyticsService.logPaywallShown(tier);
       final bought = await SubscriptionService.presentPaywall(tier);
-      if (bought) await _afterStoreChange('Your plan is active.');
+      if (bought) {
+        AnalyticsService.logSubscribed(tier);
+        await _afterStoreChange('Your plan is active.');
+      }
     } catch (e) {
       _snack(e.toString().replaceAll('Exception: ', ''), error: true);
     } finally {

@@ -1,5 +1,6 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import '../services/analytics_service.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
 import '../services/install_referrer_service.dart';
@@ -80,6 +81,7 @@ class AuthProvider extends ChangeNotifier {
         _tenant = await ApiService.getTenant();
       } catch (_) {}
       await SubscriptionService.logIn(_tenantId);
+      await AnalyticsService.identify(_user, _tenant);
       await _registerFcmToken();
       IntegrityService.checkAndReport(token);
     }
@@ -113,6 +115,8 @@ class AuthProvider extends ChangeNotifier {
       await ApiService.saveUser(_user!);
       _tenant = await ApiService.getTenant();
       await SubscriptionService.logIn(_tenantId);
+      await AnalyticsService.identify(_user, _tenant);
+      AnalyticsService.logLogin('email');
       await _registerFcmToken();
       IntegrityService.checkAndReport(r['access_token']);
       notifyListeners();
@@ -131,6 +135,8 @@ class AuthProvider extends ChangeNotifier {
       await ApiService.saveUser(_user!);
       _tenant = await ApiService.getTenant();
       await SubscriptionService.logIn(_tenantId);
+      await AnalyticsService.identify(_user, _tenant);
+      AnalyticsService.logSignUp('email');
       await _registerFcmToken();
       IntegrityService.checkAndReport(r['access_token']);
       notifyListeners();
@@ -142,7 +148,10 @@ class AuthProvider extends ChangeNotifier {
 
   /// Takes a session issued by Firebase sign-in, which arrives already
   /// exchanged for a LocalApex token rather than through email and password.
-  Future<void> adoptSession(String token, Map<String, dynamic> user) async {
+  ///
+  /// [method] is phone, google or apple; [isNewUser] picks sign_up over login.
+  Future<void> adoptSession(String token, Map<String, dynamic> user,
+      {String? method, bool isNewUser = false}) async {
     await ApiService.saveToken(token);
     _user = user;
     await ApiService.saveUser(user);
@@ -153,6 +162,10 @@ class AuthProvider extends ChangeNotifier {
       // loads them again on open.
     }
     await SubscriptionService.logIn(_tenantId);
+    await AnalyticsService.identify(_user, _tenant);
+    if (method != null) {
+      isNewUser ? AnalyticsService.logSignUp(method) : AnalyticsService.logLogin(method);
+    }
     await _registerFcmToken();
     IntegrityService.checkAndReport(token);
     notifyListeners();
@@ -174,6 +187,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       await ApiService.syncStoreSubscription();
       _tenant = await ApiService.getTenant();
+      AnalyticsService.identify(_user, _tenant);
       notifyListeners();
     } catch (_) {
       // The webhook delivers the same result shortly; nothing to show here.
@@ -182,6 +196,7 @@ class AuthProvider extends ChangeNotifier {
 
   Future<void> logout() async {
     await SubscriptionService.logOut();
+    await AnalyticsService.clear();
     await AuthService.signOut();
     await ApiService.clearToken();
     _user = null;
@@ -191,6 +206,7 @@ class AuthProvider extends ChangeNotifier {
 
   void setTenant(Map<String, dynamic> t) {
     _tenant = t;
+    AnalyticsService.identify(_user, _tenant);
     notifyListeners();
   }
 }

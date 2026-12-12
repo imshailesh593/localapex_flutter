@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
+import '../services/analytics_service.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
 import '../services/subscription_service.dart';
@@ -71,6 +72,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
 
     try {
       await ApiService.deleteAccount();
+      await AnalyticsService.logAccountDeleted();
     } on ApiException catch (e) {
       if (mounted) setState(() { _deleting = false; _error = e.message; });
       return;

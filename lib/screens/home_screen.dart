@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../services/analytics_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/wire.dart';
 import '../widgets/neu_widgets.dart';
@@ -63,6 +64,7 @@ class HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    _logTab(_tab);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       // A fresh signup already has the onboarding wizard (Signup ->
       // ConnectGBPScreen -> the two new setup steps) running on top of this
@@ -343,7 +345,17 @@ class HomeScreenState extends State<HomeScreen> {
 
   /// Called from a notification tap (main.dart) to land on the reviews or
   /// rankings tab - neither has a standalone route of its own to push to.
-  void switchTab(int idx) => setState(() => _tab = idx);
+  void switchTab(int idx) {
+    setState(() => _tab = idx);
+    _logTab(idx);
+  }
+
+  /// The tabs live in an IndexedStack, not on the navigator, so the screen
+  /// observer never sees them change.
+  void _logTab(int idx) {
+    const names = ['DashboardTab', 'ReviewsScreen', 'VisibilityTab', 'ProfileScreen'];
+    if (idx >= 0 && idx < names.length) AnalyticsService.logScreen(names[idx]);
+  }
 
   /// Called from a notification tap when the alert is about a business other
   /// than the one currently selected, so the tab it switches to actually
@@ -395,7 +407,7 @@ class HomeScreenState extends State<HomeScreen> {
         body: IndexedStack(index: _tab, children: screens),
         bottomNav: NeuBottomNav(
           currentIndex: _tab,
-          onTap: (i) => setState(() => _tab = i),
+          onTap: switchTab,
           needsPlan: needsPlan,
         ),
       ),

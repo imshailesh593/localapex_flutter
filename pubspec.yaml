@@ -60,6 +60,7 @@ dependencies:
   crypto: ^3.0.7
   purchases_flutter: ^12.2.0
   purchases_ui_flutter: ^12.2.0
+  firebase_analytics: ^11.6.0
 
 dev_dependencies:
   flutter_test:

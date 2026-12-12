@@ -18,6 +18,7 @@ import 'providers/app_provider.dart';
 import 'screens/splash_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/onboarding_autopilot_step.dart';
+import 'services/analytics_service.dart';
 import 'services/subscription_service.dart';
 import 'services/integrity_service.dart';
 import 'app_nav.dart';
@@ -56,6 +57,7 @@ Future<void> main() async {
   // the same dashboard as a real user's - on for profile/release builds,
   // which is everything actually installed on someone's phone.
   await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(!kDebugMode);
+  await AnalyticsService.init();
   FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
   PlatformDispatcher.instance.onError = (error, stack) {
     FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
@@ -126,6 +128,9 @@ class LocalApexApp extends StatefulWidget {
   /// of its own.
   static final navigatorKey = GlobalKey<NavigatorState>();
 
+  /// One instance: a navigator observer can only be attached once.
+  static final screenObserver = ScreenObserver();
+
   @override
   State<LocalApexApp> createState() => _LocalApexAppState();
 }
@@ -133,6 +138,7 @@ class LocalApexApp extends StatefulWidget {
 class _LocalApexAppState extends State<LocalApexApp> {
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
   GlobalKey<NavigatorState> get _navigatorKey => LocalApexApp.navigatorKey;
+  ScreenObserver get _screenObserver => LocalApexApp.screenObserver;
   final _appLinks = AppLinks();
   StreamSubscription<Uri>? _linkSub;
 
@@ -259,6 +265,7 @@ class _LocalApexAppState extends State<LocalApexApp> {
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: _messengerKey,
       navigatorKey: _navigatorKey,
+      navigatorObservers: [_screenObserver],
       theme: AppTheme.theme,
       home: Consumer<AuthProvider>(
         builder: (_, auth, __) {

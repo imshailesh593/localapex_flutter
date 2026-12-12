@@ -62,6 +62,14 @@ class AuthService {
     }
   }
 
+  /// Whether the account Android auto-verified was new to Firebase.
+  static bool _autoVerifiedNewUser = false;
+
+  /// After [sendOtp]'s onAutoVerified: Firebase is already signed in, so only
+  /// the exchange is left. Verifying an empty code here instead would fail.
+  static Future<AuthResult> finishAutoVerified() =>
+      _exchange(method: 'phone', isNewUser: _autoVerifiedNewUser);
+
   /// Held between sending the code and verifying it.
   static String? _verificationId;
   static int? _resendToken;
@@ -90,7 +98,8 @@ class AuthService {
       verificationCompleted: (PhoneAuthCredential credential) async {
         // Android can retrieve the code by itself; take the free win.
         try {
-          await _auth.signInWithCredential(credential);
+          final cred = await _auth.signInWithCredential(credential);
+          _autoVerifiedNewUser = cred.additionalUserInfo?.isNewUser ?? false;
           onAutoVerified();
         } catch (_) {
           // The user can still type the code manually.
@@ -121,8 +130,8 @@ class AuthService {
 
     try {
       final credential = PhoneAuthProvider.credential(verificationId: id, smsCode: smsCode);
-      await _auth.signInWithCredential(credential);
-      return _exchange();
+      final cred = await _auth.signInWithCredential(credential);
+      return _exchange(method: 'phone', isNewUser: cred.additionalUserInfo?.isNewUser ?? false);
     } on FirebaseAuthException catch (e) {
       return AuthResult.failure(_describe(e));
     } on MissingPluginException catch (_) {
@@ -179,11 +188,11 @@ class AuthService {
         return AuthResult.failure('Google did not return a usable token.');
       }
 
-      await _auth.signInWithCredential(
+      final cred = await _auth.signInWithCredential(
         GoogleAuthProvider.credential(idToken: idToken),
       );
       log('google: firebase signed in, exchanging with backend');
-      final r = await _exchange();
+      final r = await _exchange(method: 'google', isNewUser: cred.additionalUserInfo?.isNewUser ?? false);
       log('google: exchange ok=${r.ok} err=${r.error}');
       return r;
     } on GoogleSignInException catch (e) {
@@ -223,8 +232,8 @@ class AuthService {
   /// as the display name, which the backend uses for a new account.
   static Future<AuthResult> signInWithApple() async {
     try {
-      await _auth.signInWithProvider(_appleProvider());
-      return _exchange();
+      final cred = await _auth.signInWithProvider(_appleProvider());
+      return _exchange(method: 'apple', isNewUser: cred.additionalUserInfo?.isNewUser ?? false);
     } on FirebaseAuthException catch (e) {
       if (_isAppleCancel(e.code, e.message)) return AuthResult.cancelled();
       return AuthResult.failure(_describe(e));
@@ -280,7 +289,10 @@ class AuthService {
   // ── Shared ─────────────────────────────────────────────────────────────────
 
   /// Trades the Firebase credential for our own token.
-  static Future<AuthResult> _exchange() async {
+  ///
+  /// [isNewUser] is Firebase's view: someone who signed up by email on the
+  /// website and now uses Google for the first time counts as new here.
+  static Future<AuthResult> _exchange({required String method, bool isNewUser = false}) async {
     final idToken = await _auth.currentUser?.getIdToken();
     if (idToken == null) {
       return AuthResult.failure('Sign-in did not complete. Please try again.');
@@ -293,7 +305,7 @@ class AuthService {
       if (token is! String || user is! Map<String, dynamic>) {
         return AuthResult.failure('Unexpected response from the server.');
       }
-      return AuthResult.success(token: token, user: user);
+      return AuthResult.success(token: token, user: user, method: method, isNewUser: isNewUser);
     } on ApiException catch (e) {
       return AuthResult.failure(e.message);
     } catch (e) {
@@ -373,10 +385,26 @@ class AuthResult {
   final String? error;
   final bool wasCancelled;
 
-  const AuthResult._({this.token, this.user, this.error, this.wasCancelled = false});
+  /// phone, google or apple, for analytics.
+  final String? method;
+  final bool isNewUser;
 
-  factory AuthResult.success({required String token, required Map<String, dynamic> user}) =>
-      AuthResult._(token: token, user: user);
+  const AuthResult._({
+    this.token,
+    this.user,
+    this.error,
+    this.wasCancelled = false,
+    this.method,
+    this.isNewUser = false,
+  });
+
+  factory AuthResult.success({
+    required String token,
+    required Map<String, dynamic> user,
+    String? method,
+    bool isNewUser = false,
+  }) =>
+      AuthResult._(token: token, user: user, method: method, isNewUser: isNewUser);
 
   factory AuthResult.failure(String message) => AuthResult._(error: message);
 

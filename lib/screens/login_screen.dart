@@ -70,7 +70,9 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
     try {
-      await context.read<AuthProvider>().adoptSession(r.token!, r.user!);
+      await context
+          .read<AuthProvider>()
+          .adoptSession(r.token!, r.user!, method: r.method, isNewUser: r.isNewUser);
       // The root swaps to HomeScreen on its own, but this screen was pushed on
       // top of it from the splash screen, so it would keep covering the app and
       // look as though nothing happened. Clear back to the root.
@@ -132,7 +134,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _e164,
       resend: resend,
       onAutoVerified: () async {
-        final r = await AuthService.verifyOtp('');
+        final r = await AuthService.finishAutoVerified();
         if (mounted) await _finish(r);
       },
     );
