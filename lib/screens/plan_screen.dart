@@ -194,7 +194,7 @@ class _PlanScreenState extends State<PlanScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(22, 6, 22, 0),
           child: widget.embedded
-              ? const Text(
+              ? Text(
                   'Plans',
                   style: TextStyle(
                     fontSize: 20,
@@ -209,7 +209,7 @@ class _PlanScreenState extends State<PlanScreen> {
                     child: NeuCard(
                       padding: const EdgeInsets.all(10),
                       borderRadius: 13,
-                      child: const Icon(
+                      child: Icon(
                         Icons.arrow_back_ios_rounded,
                         size: 18,
                         color: AppColors.textMuted,
@@ -232,7 +232,7 @@ class _PlanScreenState extends State<PlanScreen> {
           const SizedBox(height: 20),
         ],
 
-        const Padding(
+        Padding(
           padding: EdgeInsets.symmetric(horizontal: 22),
           child: Align(
             alignment: Alignment.centerLeft,
@@ -261,7 +261,7 @@ class _PlanScreenState extends State<PlanScreen> {
                   : 'Monthly and yearly options, with prices from '
                       '${Theme.of(context).platform == TargetPlatform.iOS ? 'the App Store' : 'Google Play'}, '
                       'appear when you choose a plan.',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
                 color: AppColors.textMuted,
                 fontWeight: FontWeight.w500,
@@ -272,7 +272,7 @@ class _PlanScreenState extends State<PlanScreen> {
         const SizedBox(height: 16),
 
         if (_loading)
-          const Expanded(
+          Expanded(
             child: Center(
               child: CircularProgressIndicator(color: AppColors.accent),
             ),
@@ -285,7 +285,7 @@ class _PlanScreenState extends State<PlanScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.cloud_off_rounded,
                       size: 34,
                       color: AppColors.textHint,
@@ -294,7 +294,7 @@ class _PlanScreenState extends State<PlanScreen> {
                     Text(
                       _error!,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         color: AppColors.textMuted,
                         fontWeight: FontWeight.w500,
@@ -451,7 +451,7 @@ class _PlanScreenState extends State<PlanScreen> {
               padding: const EdgeInsets.fromLTRB(22, 0, 22, 16),
               child: checkoutBar,
             ),
-          persistentBottomNav(context, currentIndex: 3),
+          persistentBottomNav(context, currentIndex: 0),
         ],
       ),
     );
@@ -472,7 +472,7 @@ class _PlanScreenState extends State<PlanScreen> {
 
     if (daysRemaining != null) {
       if (daysRemaining < 0) {
-        gradient = const LinearGradient(
+        gradient = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [AppColors.red, Color(0xFFB91C1C)],
@@ -613,7 +613,7 @@ class _PlanScreenState extends State<PlanScreen> {
               ),
             ),
             const SizedBox(height: 14),
-            const Text(
+            Text(
               'Enterprise is set up with our team',
               style: TextStyle(
                 fontSize: 17,
@@ -622,7 +622,7 @@ class _PlanScreenState extends State<PlanScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Agencies and chains are priced on how many listings they run. '
               'Email contact@mavericinfotech.in and we will put a number together.',
               textAlign: TextAlign.center,
@@ -666,7 +666,7 @@ class _UsageCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Your usage',
             style: TextStyle(
               fontSize: 13.5,
@@ -698,7 +698,7 @@ class _UsageCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           label,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: AppColors.textMuted,
@@ -737,7 +737,7 @@ class _UsageCard extends StatelessWidget {
                       limit != null && u >= limit
                           ? 'Limit reached'
                           : 'Nearly at your limit',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w700,
                         color: AppColors.red,
@@ -820,7 +820,7 @@ class _PlanCard extends StatelessWidget {
                             const SizedBox(height: 2),
                             Text(
                               '${plan['description'] ?? ''}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
                                 color: AppColors.textMuted,
                                 fontWeight: FontWeight.w500,
@@ -873,7 +873,7 @@ class _PlanCard extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 '$f',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
                                   color: AppColors.textSub,
@@ -953,7 +953,7 @@ class _PriceBlock extends StatelessWidget {
               ),
               TextSpan(
                 text: per,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                   color: AppColors.textMuted,
@@ -966,7 +966,7 @@ class _PriceBlock extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             'or ${prices.yearly}/yr',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
               color: AppColors.textMuted,
@@ -1024,9 +1024,9 @@ class _StoreFooter extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
                 child: Row(
                   children: [
-                    const Icon(Icons.movie_creation_outlined, size: 18, color: AppColors.accent),
+                    Icon(Icons.movie_creation_outlined, size: 18, color: AppColors.accent),
                     const SizedBox(width: 10),
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Video generation credits',
                         style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textDark),
@@ -1034,7 +1034,7 @@ class _StoreFooter extends StatelessWidget {
                     ),
                     Text(
                       '$videoCredits',
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.accent),
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.accent),
                     ),
                   ],
                 ),
@@ -1043,7 +1043,7 @@ class _StoreFooter extends StatelessWidget {
           if (canRestore)
             TextButton(
               onPressed: busy ? null : onRestore,
-              child: const Text(
+              child: Text(
                 'Restore purchases',
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.accent),
               ),

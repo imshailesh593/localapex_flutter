@@ -21,12 +21,12 @@ class SplashScreen extends StatelessWidget {
               children: [
                 const OrbitingLogos(size: 84),
                 const SizedBox(height: 28),
-                const Text(
+                Text(
                   'LocalApex',
                   style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.textDark, letterSpacing: -0.5),
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'Own your local search.\nRank higher on Google Maps.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 13.5, color: AppColors.textMuted, fontWeight: FontWeight.w600, height: 1.5),

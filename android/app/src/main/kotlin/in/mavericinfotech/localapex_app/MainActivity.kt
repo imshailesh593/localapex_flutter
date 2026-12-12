@@ -6,6 +6,7 @@ import com.google.android.play.core.integrity.StandardIntegrityManager.PrepareIn
 import com.google.android.play.core.integrity.StandardIntegrityManager.StandardIntegrityToken
 import com.google.android.play.core.integrity.StandardIntegrityManager.StandardIntegrityTokenProvider
 import com.google.android.play.core.integrity.StandardIntegrityManager.StandardIntegrityTokenRequest
+import android.os.Build
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -24,6 +25,30 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterFragmentActivity() {
     private val channelName = "in.mavericinfotech.localapex/play_integrity"
     private var tokenProvider: StandardIntegrityTokenProvider? = null
+
+    override fun onResume() {
+        super.onResume()
+        useFastestRefreshRate()
+    }
+
+    /**
+     * Many Android phones run an app at 60 Hz until it asks for more. This
+     * picks the highest rate the screen offers at its current resolution, so
+     * scrolling runs at 90 or 120 where the phone can. The system can still
+     * lower it, in battery saver for example. Nothing is drawn while the app
+     * is still, so it does not cost battery when nobody is touching it.
+     */
+    private fun useFastestRefreshRate() {
+        val screen = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) display
+            else @Suppress("DEPRECATION") windowManager.defaultDisplay) ?: return
+        val now = screen.mode
+        val best = screen.supportedModes
+            .filter { it.physicalWidth == now.physicalWidth && it.physicalHeight == now.physicalHeight }
+            .maxByOrNull { it.refreshRate } ?: return
+        if (window.attributes.preferredDisplayModeId != best.modeId) {
+            window.attributes = window.attributes.apply { preferredDisplayModeId = best.modeId }
+        }
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)

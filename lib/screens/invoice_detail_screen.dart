@@ -68,17 +68,17 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
               children: [
                 GestureDetector(
                   onTap: () => Navigator.pop(context),
-                  child: const Icon(Icons.arrow_back_ios_new, size: 18, color: AppColors.textMid),
+                  child: Icon(Icons.arrow_back_ios_new, size: 18, color: AppColors.textMid),
                 ),
                 const SizedBox(width: 14),
-                const Text('Invoice',
+                Text('Invoice',
                     style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.textDark)),
               ],
             ),
             const SizedBox(height: 20),
 
             if (_loading)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 80),
                 child: Center(child: CircularProgressIndicator(color: AppColors.accent)),
               )
@@ -86,7 +86,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
               Center(
                 child: Padding(
                   padding: const EdgeInsets.only(top: 60),
-                  child: Text(_error!, style: const TextStyle(color: AppColors.textSub)),
+                  child: Text(_error!, style: TextStyle(color: AppColors.textSub)),
                 ),
               )
             else
@@ -111,7 +111,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text((inv['invoice_number'] ?? '') as String,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textMid)),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -132,11 +132,11 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             ),
             const SizedBox(height: 18),
             Text((inv['total_display'] ?? '') as String,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 32, fontWeight: FontWeight.w800, color: AppColors.textDark)),
             const SizedBox(height: 4),
             Text((inv['plan_name'] ?? '') as String,
-                style: const TextStyle(fontSize: 14, color: AppColors.textSub)),
+                style: TextStyle(fontSize: 14, color: AppColors.textSub)),
           ],
         ),
       ),
@@ -176,7 +176,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
         },
       ),
       const SizedBox(height: 12),
-      const Text(
+      Text(
         'Something wrong with this charge? Raise a dispute and our team will look into it.',
         style: TextStyle(fontSize: 12, color: AppColors.textMuted, height: 1.5),
       ),
@@ -188,7 +188,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: const TextStyle(fontSize: 13, color: AppColors.textMuted)),
+            Text(label, style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
             const Spacer(),
             Flexible(
               child: Text(

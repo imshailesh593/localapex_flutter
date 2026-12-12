@@ -73,9 +73,12 @@ class AppProvider extends ChangeNotifier {
     _insights = null;
     _keywords = null;
     _audit = null;
+    _business = null;
     notifyListeners();
     loadInsights();
     loadAudit();
+    loadBusiness();
+    loadRanks();
   }
 
   Map<String, dynamic>? _insights;
@@ -153,6 +156,79 @@ class AppProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ---- Rank tracking --------------------------------------------------------
+
+  List<Map<String, dynamic>>? _trackers;
+  final Map<String, List<int?>> _positions = {};
+
+  /// Keywords tracked for the business in focus, or null before the first
+  /// answer. Null and "none" need different screens.
+  List<Map<String, dynamic>>? get trackers {
+    final id = selectedLocation?['id'];
+    return _trackers?.where((t) => t['location_id'] == id).toList();
+  }
+
+  /// Keywords across every business, which is what the plan's limit counts.
+  int get trackerCount => _trackers?.length ?? 0;
+  int get trackerLimit => asInt(_allowance?['limits']?['rank_keywords']);
+
+  /// One keyword's positions, oldest first. Null marks a check that did not
+  /// find the business in the first 20 results.
+  List<int?> positionsFor(String trackerId) => _positions[trackerId] ?? const [];
+
+  static int? latestPosition(Map<String, dynamic> tracker) {
+    final v = (tracker['latest_rank'] as Map?)?['rank_position'];
+    return v == null ? null : asInt(v);
+  }
+
+  Future<void> loadRanks() async {
+    try {
+      _trackers = [for (final t in await ApiService.getRankTrackers()) Map<String, dynamic>.from(t as Map)];
+    } catch (_) {
+      // Keep what is on screen. A failed refresh must not read as "no keywords".
+      _trackers ??= [];
+    }
+    notifyListeners();
+    await Future.wait([for (final t in trackers ?? const []) loadPositions(t['id'] as String)]);
+  }
+
+  Future<void> loadPositions(String trackerId) async {
+    try {
+      final rows = await ApiService.getRankHistory(trackerId);
+      // Checked more than once in a day, only the last one is a stop on the route.
+      final byDay = <String, int?>{};
+      for (final r in rows.reversed) {
+        final day = '${r['checked_at']}'.split('T').first;
+        byDay.remove(day);
+        byDay[day] = r['rank_position'] == null ? null : asInt(r['rank_position']);
+      }
+      final all = byDay.values.toList();
+      _positions[trackerId] = all.length > 8 ? all.sublist(all.length - 8) : all;
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  // ---- Business details ------------------------------------------------------
+
+  Map<String, dynamic>? _business;
+
+  /// Name, logo, services, address and phone printed on this business's graphics.
+  Map<String, dynamic>? get business => _business;
+
+  void setBusiness(Map<String, dynamic> profile) {
+    if (profile['location_id'] != selectedLocation?['id']) return;
+    _business = profile;
+    notifyListeners();
+  }
+
+  Future<void> loadBusiness() async {
+    final id = selectedLocation?['id'] as String?;
+    if (id == null) return;
+    try {
+      setBusiness(await ApiService.getBusinessProfile(id));
+    } catch (_) {}
+  }
+
   Map<String, dynamic>? _audit;
   Map<String, dynamic>? get audit => _audit;
 
@@ -218,7 +294,15 @@ class AppProvider extends ChangeNotifier {
     notifyListeners();
 
     // After the selection settles, so both fetch for the right business.
-    await Future.wait([loadInsights(), loadAudit(), loadUnreadCount()]);
+    await Future.wait([loadInsights(), loadAudit(), loadUnreadCount(), loadRanks(), loadBusiness()]);
+  }
+
+  /// After a reply: the count of reviews still waiting, and nothing else.
+  Future<void> refreshReviewStats() async {
+    try {
+      _reviewStats = await ApiService.getReviewStats();
+      notifyListeners();
+    } catch (_) {}
   }
 
   /// The bell badge on Home - kept separate from loadDashboard's own fields

@@ -88,13 +88,13 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
         builder: (ctx) => AlertDialog(
           backgroundColor: AppColors.base,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Text('Account deleted',
+          title: Text('Account deleted',
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.textDark)),
           content: Text(
             _storeName != null
                 ? 'Your account has been deleted. Remember to cancel your subscription in $_storeName, or it will keep renewing.'
                 : 'Your account has been deleted.',
-            style: const TextStyle(fontSize: 13, color: AppColors.textMuted, height: 1.5),
+            style: TextStyle(fontSize: 13, color: AppColors.textMuted, height: 1.5),
           ),
           actions: [
             TextButton(
@@ -138,11 +138,11 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                 child: Padding(
                   padding: const EdgeInsets.all(24),
                   child: Text(_loadError!, textAlign: TextAlign.center,
-                      style: const TextStyle(color: AppColors.textMuted)),
+                      style: TextStyle(color: AppColors.textMuted)),
                 ),
               )
             : p == null
-                ? const Center(child: CircularProgressIndicator(color: AppColors.accent))
+                ? Center(child: CircularProgressIndicator(color: AppColors.accent))
                 : ListView(
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
                     children: [
@@ -150,7 +150,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                         deletesBusiness
                             ? 'This permanently deletes $business and everything in it.'
                             : 'This permanently deletes your account. $business stays as it is for the rest of the team.',
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textDark, height: 1.4),
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textDark, height: 1.4),
                       ),
                       const SizedBox(height: 12),
                       if (deletesBusiness) ...[
@@ -164,7 +164,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                         const _Bullet('Your notification settings and devices'),
                       ],
                       const SizedBox(height: 8),
-                      const Text(
+                      Text(
                         'Invoices are kept, as tax law requires. This cannot be undone.',
                         style: TextStyle(fontSize: 12.5, color: AppColors.textMuted, height: 1.5),
                       ),
@@ -180,7 +180,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                             const SizedBox(height: 6),
                             Text(
                               'Deleting your account does not cancel it. Cancel it in $_storeName first, or it will keep renewing.',
-                              style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted, height: 1.5),
+                              style: TextStyle(fontSize: 12.5, color: AppColors.textMuted, height: 1.5),
                             ),
                             if (SubscriptionService.available) ...[
                               const SizedBox(height: 10),
@@ -197,7 +197,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                       NeuTextField(hint: 'DELETE', controller: _confirmCtrl),
                       if (_error != null) ...[
                         const SizedBox(height: 10),
-                        Text(_error!, style: const TextStyle(fontSize: 12.5, color: AppColors.red, fontWeight: FontWeight.w600)),
+                        Text(_error!, style: TextStyle(fontSize: 12.5, color: AppColors.red, fontWeight: FontWeight.w600)),
                       ],
                       const SizedBox(height: 18),
                       NeuButton(
@@ -221,12 +221,12 @@ class _Bullet extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(top: 2),
           child: Icon(Icons.remove_circle_outline_rounded, size: 14, color: AppColors.red),
         ),
         const SizedBox(width: 8),
-        Expanded(child: Text(text, style: const TextStyle(fontSize: 12.5, color: AppColors.textSub, height: 1.4))),
+        Expanded(child: Text(text, style: TextStyle(fontSize: 12.5, color: AppColors.textSub, height: 1.4))),
       ]),
     );
   }

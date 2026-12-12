@@ -112,10 +112,10 @@ class _QaScreenState extends State<QaScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Review the answer',
+            Text('Review the answer',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppColors.textDark)),
             const SizedBox(height: 4),
-            const Text('This appears publicly on your listing. Edit anything that is not right.',
+            Text('This appears publicly on your listing. Edit anything that is not right.',
                 style: TextStyle(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
             const SizedBox(height: 16),
             NeuTextField(hint: 'Answer', controller: ctrl, maxLines: 5),
@@ -164,14 +164,14 @@ class _QaScreenState extends State<QaScreen> {
               child: NeuCard(
                 padding: const EdgeInsets.all(10),
                 borderRadius: 13,
-                child: const Icon(Icons.arrow_back_ios_rounded, size: 18, color: AppColors.textMuted),
+                child: Icon(Icons.arrow_back_ios_rounded, size: 18, color: AppColors.textMuted),
               ),
             ),
             const SizedBox(height: 18),
-            const Text('Questions',
+            Text('Questions',
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.textDark)),
             const SizedBox(height: 4),
-            const Text('Asked by people looking at your Google listing.',
+            Text('Asked by people looking at your Google listing.',
                 style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
             const SizedBox(height: 20),
             if (loc != null) ...[BusinessSwitcherChip(app: app), const SizedBox(height: 4)],
@@ -180,12 +180,12 @@ class _QaScreenState extends State<QaScreen> {
                 padding: const EdgeInsets.all(24),
                 borderRadius: 20,
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.storefront_rounded, size: 34, color: AppColors.textHint),
+                  Icon(Icons.storefront_rounded, size: 34, color: AppColors.textHint),
                   const SizedBox(height: 10),
-                  const Text('Choose a business first',
+                  Text('Choose a business first',
                       style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textDark)),
                   const SizedBox(height: 5),
-                  const Text('Questions are asked on one business\'s listing at a time - select one to see them.',
+                  Text('Questions are asked on one business\'s listing at a time - select one to see them.',
                       style: TextStyle(fontSize: 12.5, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.45),
                       textAlign: TextAlign.center),
                   const SizedBox(height: 18),
@@ -193,7 +193,7 @@ class _QaScreenState extends State<QaScreen> {
                 ]),
               )
             else if (_loading)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 60),
                 child: Center(child: CircularProgressIndicator(color: AppColors.accent)),
               )
@@ -202,7 +202,7 @@ class _QaScreenState extends State<QaScreen> {
                 padding: const EdgeInsets.all(24),
                 borderRadius: 20,
                 child: Column(
-                  children: const [
+                  children: [
                     Text('\u{2753}', style: TextStyle(fontSize: 34)),
                     SizedBox(height: 10),
                     Text('No questions yet',
@@ -251,14 +251,14 @@ class _QaScreenState extends State<QaScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('${q['question']}',
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textDark, height: 1.4)),
             if (answered) ...[
               const SizedBox(height: 8),
               NeuInset(
                 borderRadius: 12,
                 child: Text(answer,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 12, color: AppColors.textSub, fontWeight: FontWeight.w500, height: 1.5)),
               ),
             ],
@@ -273,14 +273,14 @@ class _QaScreenState extends State<QaScreen> {
                         : answered
                             ? 'Redraft with AI'
                             : 'Draft an answer',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 12, color: AppColors.accent, fontWeight: FontWeight.w700),
                   ),
                 ),
                 const SizedBox(width: 16),
                 GestureDetector(
                   onTap: () => _editAnswer(id, answer),
-                  child: const Text('Write it myself',
+                  child: Text('Write it myself',
                       style: TextStyle(
                           fontSize: 12, color: AppColors.textSub, fontWeight: FontWeight.w700)),
                 ),

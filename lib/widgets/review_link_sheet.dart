@@ -128,7 +128,7 @@ class _ReviewLinkSheetState extends State<ReviewLinkSheet> {
             + MediaQuery.of(context).padding.bottom,
       ),
       child: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.base,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
@@ -148,7 +148,7 @@ class _ReviewLinkSheetState extends State<ReviewLinkSheet> {
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Review link',
               style: TextStyle(
                 fontSize: 17,
@@ -157,7 +157,7 @@ class _ReviewLinkSheetState extends State<ReviewLinkSheet> {
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Print the QR at your counter, or send the link directly.',
               style: TextStyle(
                 fontSize: 12.5,
@@ -173,7 +173,7 @@ class _ReviewLinkSheetState extends State<ReviewLinkSheet> {
                 child: Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                       colors: [AppColors.accentLight, AppColors.accentDark],
@@ -221,7 +221,7 @@ class _ReviewLinkSheetState extends State<ReviewLinkSheet> {
                       _url,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: AppColors.textMuted,

@@ -117,7 +117,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
               children: [
                 GestureDetector(
                   onTap: () => Navigator.pop(context),
-                  child: const Icon(
+                  child: Icon(
                     Icons.arrow_back_ios_new,
                     size: 18,
                     color: AppColors.textMid,
@@ -127,7 +127,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                 Expanded(
                   child: Text(
                     (_ticket?['ticket_number'] ?? 'Ticket') as String,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
                       color: AppColors.textDark,
@@ -137,7 +137,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                 if (!_loading && !isClosed)
                   GestureDetector(
                     onTap: _close,
-                    child: const Text(
+                    child: Text(
                       'Close',
                       style: TextStyle(
                         fontSize: 13,
@@ -151,7 +151,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
           ),
 
           if (_loading)
-            const Expanded(
+            Expanded(
               child: Center(
                 child: CircularProgressIndicator(color: AppColors.accent),
               ),
@@ -161,7 +161,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
               child: Center(
                 child: Text(
                   _error!,
-                  style: const TextStyle(color: AppColors.textSub),
+                  style: TextStyle(color: AppColors.textSub),
                 ),
               ),
             )
@@ -175,7 +175,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                   children: [
                     Text(
                       (_ticket!['subject'] ?? '') as String,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: AppColors.textDark,
@@ -198,7 +198,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                           const SizedBox(width: 8),
                           Text(
                             _ticket!['invoice_number'] as String,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
                               color: AppColors.textMuted,
                             ),
@@ -250,7 +250,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                               padding: const EdgeInsets.only(bottom: 3),
                               child: Text(
                                 (m['author_name'] ?? 'Support') as String,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,
                                   color: AppColors.accent,

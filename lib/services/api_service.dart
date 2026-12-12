@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -84,7 +85,11 @@ class ApiService {
     // character...") instead of a message that says anything useful.
     dynamic body;
     try {
-      body = r.body.isEmpty ? null : jsonDecode(r.body);
+      body = r.body.isEmpty
+          ? null
+          : r.bodyBytes.length > 50 * 1024
+              ? await compute(jsonDecode, r.body)
+              : jsonDecode(r.body);
       if (body == null) throw const FormatException('empty body on an error response');
     } catch (_) {
       throw ApiException(
@@ -122,9 +127,9 @@ class ApiService {
     return _decode(r);
   }
 
-  static Future<Map<String, dynamic>> post(String path, [Map<String, dynamic>? body]) async {
+  static Future<Map<String, dynamic>> post(String path, [Map<String, dynamic>? body, Duration timeout = _timeout]) async {
     await loadToken();
-    final r = await http.post(Uri.parse('$_baseUrl$path'), headers: _headers(), body: body != null ? jsonEncode(body) : null).timeout(_timeout);
+    final r = await http.post(Uri.parse('$_baseUrl$path'), headers: _headers(), body: body != null ? jsonEncode(body) : null).timeout(timeout);
     return _decode(r);
   }
 
@@ -250,8 +255,9 @@ class ApiService {
     String? status,
     String? locationId,
     int page = 1,
+    int perPage = 20,
   }) async {
-    final q = <String>[];
+    final q = <String>['per_page=$perPage'];
     if (sentiment != null) q.add('sentiment=$sentiment');
     if (status != null) q.add('status=$status');
     if (locationId != null) q.add('location_id=$locationId');
@@ -427,6 +433,52 @@ class ApiService {
     return _decode(r);
   }
 
+  // ── Rank tracking ──────────────────────────────────────────────────────────
+
+  /// Every keyword the account tracks, each with its latest check.
+  static Future<List<dynamic>> getRankTrackers() async => (await get('/rank-tracker'))['data'] as List? ?? [];
+
+  /// Newest first, up to 30 checks.
+  static Future<List<dynamic>> getRankHistory(String trackerId) async =>
+      (await get('/rank-tracker/$trackerId/history'))['data'] as List? ?? [];
+
+  static Future<Map<String, dynamic>> addRankTracker(String locationId, String keyword) =>
+      post('/rank-tracker', {'location_id': locationId, 'keyword': keyword});
+
+  /// Counts against the plan's monthly checks; the weekly ones do not.
+  static Future<Map<String, dynamic>> checkRank(String trackerId) => post('/rank-tracker/$trackerId/check');
+
+  static Future<void> deleteRankTracker(String trackerId) => delete('/rank-tracker/$trackerId');
+
+  // ── Business details printed on graphics ───────────────────────────────────
+
+  static Future<Map<String, dynamic>> _profile(Future<Map<String, dynamic>> request) async =>
+      Map<String, dynamic>.from((await request)['profile'] as Map);
+
+  static Future<Map<String, dynamic>> getBusinessProfile(String locationId) =>
+      _profile(get('/creatives/business/$locationId'));
+
+  static Future<Map<String, dynamic>> saveBusinessProfile(String locationId, Map<String, dynamic> data) =>
+      _profile(put('/creatives/business/$locationId', data));
+
+  /// `profile`, and `found`: what the Google listing had.
+  static Future<Map<String, dynamic>> importBusinessProfile(String locationId) =>
+      post('/creatives/business/$locationId/import');
+
+  static Future<Map<String, dynamic>> uploadBusinessLogo(String locationId, Uint8List bytes, String fileName) async {
+    await loadToken();
+    final request = http.MultipartRequest('POST', Uri.parse('$_baseUrl/creatives/business/$locationId/logo'))
+      ..headers.addAll({'Accept': 'application/json', if (_token != null) 'Authorization': 'Bearer $_token'})
+      ..files.add(http.MultipartFile.fromBytes('logo', bytes, filename: fileName));
+    final sent = await request.send().timeout(const Duration(seconds: 60));
+    return _profile(_decode(await http.Response.fromStream(sent)));
+  }
+
+  static Future<Map<String, dynamic>> deleteBusinessLogo(String locationId) async {
+    await delete('/creatives/business/$locationId/logo');
+    return getBusinessProfile(locationId);
+  }
+
   // ── Creative Studio ────────────────────────────────────────────────────────
 
   static Future<Map<String, dynamic>> getCreatives({String? type, String? locationId}) {
@@ -446,7 +498,7 @@ class ApiService {
       patch('/creatives/context', body);
 
   static Future<Map<String, dynamic>> generateGraphic(Map<String, dynamic> body) =>
-      post('/creatives/graphics', body);
+      post('/creatives/graphics', body, const Duration(seconds: 120));
 
   static Future<Map<String, dynamic>> generateVideoScript(Map<String, dynamic> body) =>
       post('/creatives/video-scripts', body);

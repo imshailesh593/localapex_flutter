@@ -70,11 +70,11 @@ class _RaiseTicketScreenState extends State<RaiseTicketScreen> {
               children: [
                 GestureDetector(
                   onTap: () => Navigator.pop(context),
-                  child: const Icon(Icons.arrow_back_ios_new, size: 18, color: AppColors.textMid),
+                  child: Icon(Icons.arrow_back_ios_new, size: 18, color: AppColors.textMid),
                 ),
                 const SizedBox(width: 14),
                 Text(_isDispute ? 'Raise a dispute' : 'New ticket',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.textDark)),
               ],
             ),
@@ -85,12 +85,12 @@ class _RaiseTicketScreenState extends State<RaiseTicketScreen> {
                 padding: const EdgeInsets.all(14),
                 child: Row(
                   children: [
-                    const Icon(Icons.receipt_long_outlined, size: 18, color: AppColors.accent),
+                    Icon(Icons.receipt_long_outlined, size: 18, color: AppColors.accent),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         'Disputing invoice ${widget.invoiceNumber ?? ''}',
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textMid),
                       ),
                     ),

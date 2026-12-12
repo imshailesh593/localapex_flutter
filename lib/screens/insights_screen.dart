@@ -1,200 +1,154 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import 'package:fl_chart/fl_chart.dart';
-import '../theme/app_theme.dart';
-import '../widgets/neu_widgets.dart';
-import '../widgets/business_switcher.dart';
+
 import '../providers/app_provider.dart';
 import '../services/api_service.dart';
-import '../app_nav.dart';
+import '../theme/app_theme.dart';
+import '../utils/insights_math.dart';
+import '../utils/wire.dart';
+import '../widgets/apex_widgets.dart';
+import '../widgets/business_switcher.dart';
+import 'connect_gbp_screen.dart';
 
+/// How people find the business on Google, and what they do next.
 class InsightsScreen extends StatefulWidget {
   const InsightsScreen({super.key});
+
   @override
   State<InsightsScreen> createState() => _InsightsScreenState();
 }
 
 class _InsightsScreenState extends State<InsightsScreen> {
-  int _period = 1; // 0=7d, 1=30d, 2=90d
-  static const _periodDays = [7, 30, 90];
-  static const _periods = ['7d', '30d', '90d'];
+  static const _days = [7, 30, 90];
 
-  bool _loading = false;
+  int _period = 1;
   Map<String, dynamic>? _data;
   String? _error;
-  String? _currentLocationId;
+  bool _loading = true;
+  int? _bar;
 
-  Future<void> _fetch(String locationId) async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    try {
-      final result = await ApiService.getGbpInsights(
-        locationId,
-        days: _periodDays[_period],
-      );
-      if (mounted)
-        setState(() {
-          _data = result;
-        });
-    } catch (e) {
-      if (mounted)
-        setState(() {
-          _error = e.toString().replaceAll('Exception: ', '');
-        });
-    } finally {
-      if (mounted)
-        setState(() {
-          _loading = false;
-        });
-    }
+  /// What the answer on screen, or on its way, is for. An answer to an older
+  /// question is dropped, so tapping quickly never shows the wrong period.
+  String? _asked;
+
+  /// Periods already fetched, so going back to one is instant.
+  final _seen = <String, Map<String, dynamic>>{};
+  late final AppProvider _app;
+
+  @override
+  void initState() {
+    super.initState();
+    _app = context.read<AppProvider>()..addListener(_loadIfNeeded);
+    _load();
   }
 
-  void _changePeriod(int idx) {
-    setState(() => _period = idx);
-    if (_currentLocationId != null) _fetch(_currentLocationId!);
+  @override
+  void dispose() {
+    _app.removeListener(_loadIfNeeded);
+    super.dispose();
+  }
+
+  String? get _key {
+    final loc = _app.selectedLocation;
+    return loc == null || loc['gbp_location_id'] == null ? null : '${loc['id']}|${_days[_period]}';
+  }
+
+  void _loadIfNeeded() {
+    if (mounted && _key != _asked) _load();
+  }
+
+  Future<void> _load({bool fresh = false}) async {
+    final key = _asked = _key;
+    if (key == null) {
+      setState(() => _loading = false);
+      return;
+    }
+    final known = fresh ? null : _seen[key];
+    setState(() {
+      _bar = null;
+      _error = null;
+      _data = known ?? (fresh ? _data : null);
+      _loading = _data == null;
+    });
+    if (known != null) return;
+    try {
+      final result = await ApiService.getGbpInsights(key.split('|').first, days: _days[_period]);
+      if (!mounted || _asked != key) return;
+      setState(() {
+        _data = _seen[key] = result;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted || _asked != key) return;
+      setState(() {
+        _loading = false;
+        if (_data == null) _error = errorText(e);
+      });
+      if (_data != null) showNote(context, errorText(e), error: true);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppProvider>();
     final loc = app.selectedLocation;
-    final locId = loc?['id'] as String?;
-    if (locId != null && locId != _currentLocationId && !_loading) {
-      _currentLocationId = locId;
-      Future.microtask(() => _fetch(locId));
-    }
 
     return Scaffold(
       backgroundColor: AppColors.base,
-      appBar: AppBar(
-        backgroundColor: AppColors.base,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: AppColors.textDark,
-            size: 18,
-          ),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'Insights',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textDark,
-          ),
-        ),
-      ),
-      bottomNavigationBar: persistentBottomNav(context, currentIndex: 0),
-      body: RefreshIndicator(
-        color: AppColors.accent,
-        backgroundColor: AppColors.base,
-        onRefresh: () async {
-          if (_currentLocationId != null) await _fetch(_currentLocationId!);
-        },
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(
-            parent: BouncingScrollPhysics(),
-          ),
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      appBar: const ApexBar(),
+      body: SafeArea(
+        top: false,
+        child: RefreshIndicator(
+          color: AppColors.accent,
+          backgroundColor: AppColors.surface,
+          onRefresh: () => _load(fresh: true),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 28),
             children: [
-              // Period selector
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  NeuInset(
-                    borderRadius: 12,
-                    padding: const EdgeInsets.all(3),
-                    child: Row(
-                      children: List.generate(_periods.length, (i) {
-                        final active = i == _period;
-                        return GestureDetector(
-                          onTap: () => _changePeriod(i),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 9,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(9),
-                              gradient: active
-                                  ? const LinearGradient(
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                      colors: [
-                                        Color(0xFF7D84E0),
-                                        Color(0xFF6A72D8),
-                                      ],
-                                    )
-                                  : null,
-                              boxShadow: active
-                                  ? [
-                                      BoxShadow(
-                                        color: AppColors.accent.withOpacity(
-                                          0.4,
-                                        ),
-                                        blurRadius: 5,
-                                        offset: const Offset(0, 2),
-                                      ),
-                                    ]
-                                  : null,
-                            ),
-                            child: Text(
-                              _periods[i],
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                color: active
-                                    ? Colors.white
-                                    : AppColors.textFaint,
-                              ),
-                            ),
-                          ),
-                        );
-                      }),
-                    ),
-                  ),
-                ],
-              ),
+              const PageTitle('Insights'),
+              const SizedBox(height: 5),
+              Text('How people find you on Google, and what they do next.',
+                  style: TextStyle(fontSize: 14, height: 1.45, fontWeight: FontWeight.w500, color: AppColors.textSub)),
               const SizedBox(height: 14),
-
-              if (loc != null) ...[
-                BusinessSwitcherChip(app: app),
-                const SizedBox(height: 4),
-              ],
-
-              if (loc == null) ...[
-                _emptyCard(
-                  '📍',
-                  'No location found',
-                  'Add a location from the web dashboard first.',
-                ),
-              ] else if (loc['gbp_location_id'] == null) ...[
-                _emptyCard(
-                  '🔗',
-                  'GBP not connected',
-                  'Connect your Google Business Profile to see insights.',
-                ),
-              ] else if (_loading) ...[
-                const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(40),
-                    child: CircularProgressIndicator(
-                      color: AppColors.accent,
-                      strokeWidth: 2,
-                    ),
-                  ),
-                ),
-              ] else if (_error != null) ...[
-                _emptyCard('⚠️', 'Could not load insights', _error!),
-              ] else if (_data != null) ...[
-                _buildContent(),
+              BusinessSwitcherChip(app: app),
+              if (loc == null)
+                EmptyNote(
+                    icon: Icons.storefront_rounded,
+                    title: 'Choose a business first',
+                    body: 'Insights are for one business at a time.',
+                    action: 'Choose a business',
+                    onAction: () => showBusinessSwitcher(context, app))
+              else if (loc['gbp_location_id'] == null)
+                EmptyNote(
+                    icon: Icons.link_rounded,
+                    title: 'Connect Google first',
+                    body: 'These numbers come from your Google listing.',
+                    action: 'Connect Google',
+                    onAction: () =>
+                        Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const ConnectGBPScreen())))
+              else ...[
+                ApexSegments(
+                    labels: const ['7 days', '30 days', '3 months'],
+                    index: _period,
+                    onChanged: (i) {
+                      if (i == _period) return;
+                      _period = i;
+                      _load();
+                    }),
+                const SizedBox(height: 13),
+                if (_loading)
+                  ...const [LoadingBlock(270), LoadingBlock(130), LoadingBlock(190)]
+                else if (_error != null)
+                  EmptyNote(
+                      icon: Icons.cloud_off_rounded,
+                      title: 'Insights could not load',
+                      body: _error!,
+                      action: 'Try again',
+                      onAction: () => _load(fresh: true))
+                else if (_data != null)
+                  ..._content(_data!),
               ],
             ],
           ),
@@ -203,455 +157,243 @@ class _InsightsScreenState extends State<InsightsScreen> {
     );
   }
 
-  Widget _buildContent() {
-    final summary = (_data!['summary'] as Map<String, dynamic>?) ?? {};
-    final totalViews = (summary['total_views'] as num?)?.toInt() ?? 0;
-    final totalSearches = (summary['total_searches'] as num?)?.toInt() ?? 0;
-    final totalMapViews = (summary['total_map_views'] as num?)?.toInt() ?? 0;
-    final totalCalls = (summary['total_calls'] as num?)?.toInt() ?? 0;
-    final totalWebsite =
-        (summary['total_website_clicks'] as num?)?.toInt() ?? 0;
-    final totalDirections = (summary['total_directions'] as num?)?.toInt() ?? 0;
+  List<Widget> _content(Map<String, dynamic> data) {
+    final s = Map<String, dynamic>.from(data['summary'] as Map? ?? {});
+    final search = asInt(s['total_searches']);
+    final total = asInt(s['total_views']);
+    // Views are Search plus Maps. An older answer may not carry the Maps part.
+    final maps = s['total_map_views'] == null ? (total - search).clamp(0, total) : asInt(s['total_map_views']);
+    final split = shares(search, maps);
+    final bars = viewsBars(data['metrics'] as List? ?? const [], periodDays: _days[_period]);
+    final quiet = TextStyle(fontSize: 13, height: 1.4, fontWeight: FontWeight.w500, color: AppColors.textMuted);
 
-    // The backend has always computed these - a prior-period comparison, not
-    // just a raw count - the web dashboard already shows them and this screen
-    // simply never read the fields.
-    final viewsChange = (summary['views_change_pct'] as num?)?.toInt() ?? 0;
-    final searchesChange =
-        (summary['searches_change_pct'] as num?)?.toInt() ?? 0;
-    final callsChange = (summary['calls_change_pct'] as num?)?.toInt() ?? 0;
-    final directionsChange =
-        (summary['directions_change_pct'] as num?)?.toInt() ?? 0;
-
-    // Build bar chart from daily view data
-    final metrics = (_data!['metrics'] as List<dynamic>?) ?? [];
-    final viewMetric = metrics
-        .where((m) => (m['metric'] as String?)?.contains('SEARCH') == true)
-        .toList();
-    List<int> barData = [];
-    if (viewMetric.isNotEmpty) {
-      final daily = (viewMetric.first['daily'] as List<dynamic>?) ?? [];
-      barData = daily
-          .map<int>((d) => (d['value'] as num?)?.toInt() ?? 0)
-          .toList();
-      if (barData.length > 7) {
-        final step = barData.length ~/ 7;
-        barData = List.generate(7, (i) => barData[i * step]);
-      }
+    if (total == 0 && bars.isEmpty) {
+      return [
+        EmptyNote(
+            icon: Icons.bar_chart_rounded,
+            title: 'No views in this time',
+            body: 'Google has not counted anyone seeing your listing in the last ${_days[_period]} days. '
+                'Google is usually two or three days behind.'),
+      ];
     }
-    if (barData.isEmpty) barData = List.filled(7, 0);
-    final maxBar = barData.reduce((a, b) => a > b ? a : b);
 
-    final searchPct = totalViews > 0
-        ? ((totalSearches / totalViews) * 100).round()
-        : 0;
-    final mapPct = totalViews > 0 ? 100 - searchPct : 0;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Profile views card
-        NeuCard(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-          borderRadius: 24,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 26,
-                    height: 26,
-                    decoration: BoxDecoration(
-                      color: AppColors.skyWash,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(
-                      Icons.visibility_rounded,
-                      size: 14,
-                      color: AppColors.sky,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Text(
-                    'PROFILE VIEWS',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textFaint,
-                      letterSpacing: 0.04,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Text(
-                    _fmt(totalViews),
-                    style: const TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textDark,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  _changeChip(viewsChange),
-                ],
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 78,
-                child: BarChart(
-                  BarChartData(
-                    borderData: FlBorderData(show: false),
-                    gridData: const FlGridData(show: false),
-                    titlesData: const FlTitlesData(show: false),
-                    barTouchData: BarTouchData(enabled: false),
-                    maxY: maxBar > 0 ? maxBar.toDouble() * 1.2 : 10,
-                    barGroups: barData.asMap().entries.map((e) {
-                      final isAccent = e.key >= barData.length - 2;
-                      return BarChartGroupData(
-                        x: e.key,
-                        barRods: [
-                          BarChartRodData(
-                            toY: e.value.toDouble(),
-                            width: 22,
-                            borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(5),
-                              bottom: Radius.circular(3),
-                            ),
-                            color: isAccent ? null : const Color(0xFFD2D7E2),
-                            gradient: isAccent
-                                ? const LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      Color(0xFF7D84E0),
-                                      Color(0xFF6A72D8),
-                                    ],
-                                  )
-                                : null,
-                          ),
-                        ],
-                      );
-                    }).toList(),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-
-        if (totalViews > 0) ...[
-          const Text(
-            'HOW CUSTOMERS FOUND YOU',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textMuted,
-              letterSpacing: 0.04,
-            ),
-          ),
-          const SizedBox(height: 10),
-          _findRow(
-            Icons.search_rounded,
-            AppColors.accent,
-            AppColors.accentWash,
-            'Search discovery',
-            'keyword & category search',
-            _fmt(totalSearches),
-            '$searchPct%',
-            change: searchesChange,
-          ),
-          const SizedBox(height: 11),
-          _findRow(
-            Icons.map_rounded,
-            AppColors.sky,
-            AppColors.skyWash,
-            'Maps views',
-            'Google Maps listing',
-            _fmt(totalMapViews),
-            '$mapPct%',
-          ),
-          const SizedBox(height: 16),
-        ],
-
-        const Text(
-          'CUSTOMER ACTIONS',
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textMuted,
-            letterSpacing: 0.04,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            _colorStat(
-              Icons.call_rounded,
-              'CALLS',
-              _fmt(totalCalls),
-              AppGradients.emerald,
-              AppColors.green,
-              change: callsChange,
-            ),
+    return [
+      ApexCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Times your business was seen',
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.textMuted)),
+          const SizedBox(height: 4),
+          Row(children: [
+            Flexible(
+                child: FittedBox(
+                    fit: BoxFit.scaleDown, child: CountUp(total, key: ValueKey(_asked), style: AppText.display(46)))),
             const SizedBox(width: 11),
-            _colorStat(
-              Icons.directions_rounded,
-              'DIRECTIONS',
-              _fmt(totalDirections),
-              const LinearGradient(
-                colors: [Color(0xFFFB7185), Color(0xFFE11D48)],
-              ),
-              const Color(0xFFE11D48),
-              change: directionsChange,
-            ),
-            const SizedBox(width: 11),
-            _colorStat(
-              Icons.language_rounded,
-              'WEBSITE',
-              _fmt(totalWebsite),
-              AppGradients.amber,
-              AppColors.amber,
-            ),
+            _Trend(asInt(s['views_change_pct'])),
+          ]),
+          if (bars.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            _Chart(
+                key: ValueKey('bars$_asked'),
+                bars: bars,
+                selected: _bar,
+                onSelect: (i) => setState(() => _bar = _bar == i ? null : i)),
+            const SizedBox(height: 9),
+            Text(
+                _bar == null
+                    ? (bars.first.from == bars.first.to ? 'Each bar is one day. Tap one to see it.' : 'Each bar is one week. Tap one to see it.')
+                    : '${_range(bars[_bar!])}: ${grouped(bars[_bar!].views)} views',
+                style: _bar == null ? quiet : quiet.copyWith(color: AppColors.textDark, fontWeight: FontWeight.w700)),
           ],
+        ]),
+      ),
+      if (split != null) ...[
+        const SizedBox(height: 18),
+        const SectionLabel('Where they saw you'),
+        ApexCard(
+          child: Column(children: [
+            _Share('Google Search', search, split.$1, AppColors.accent),
+            const SizedBox(height: 15),
+            _Share('Google Maps', maps, split.$2, AppColors.highlight),
+          ]),
         ),
       ],
-    );
+      const SizedBox(height: 18),
+      const SectionLabel('What they did next'),
+      ApexCard(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Column(children: [
+          _Action(Icons.call_rounded, 'Called you', 'Taps on the Call button', asInt(s['total_calls']), asInt(s['calls_change_pct'])),
+          Divider(height: 1, color: AppColors.border),
+          _Action(Icons.directions_rounded, 'Asked for directions', 'They may be on their way',
+              asInt(s['total_directions']), asInt(s['directions_change_pct'])),
+          Divider(height: 1, color: AppColors.border),
+          _Action(Icons.language_rounded, 'Opened your website', 'From your Google listing', asInt(s['total_website_clicks']), null),
+        ]),
+      ),
+      const SizedBox(height: 12),
+      Text('From Google, which is usually two or three days behind.', style: quiet),
+    ];
   }
 
-  /// A small up/down badge for a period-over-period change - green rising,
-  /// red falling, muted when there is nothing to compare against yet.
-  Widget _changeChip(int pct) {
-    if (pct == 0) {
-      return const Text(
-        'No change',
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: AppColors.textHint,
-        ),
-      );
-    }
+  static String _range(ViewsBar b) {
+    final f = DateFormat('d MMM');
+    return b.from == b.to ? DateFormat('EEEE d MMM').format(b.from) : '${f.format(b.from)} to ${f.format(b.to)}';
+  }
+}
+
+/// More or less than earlier in the same period, in words.
+class _Trend extends StatelessWidget {
+  final int pct;
+  const _Trend(this.pct);
+
+  @override
+  Widget build(BuildContext context) {
+    if (pct == 0) return const SizedBox.shrink();
     final up = pct > 0;
-    final color = up ? AppColors.green : AppColors.red;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(7),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            up ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
-            size: 11,
-            color: color,
-          ),
-          const SizedBox(width: 2),
-          Text(
-            '${pct.abs()}%',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              color: color,
-            ),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(color: up ? AppColors.greenWash : AppColors.redWash, borderRadius: BorderRadius.circular(8)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(up ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
+            size: 14, color: up ? AppColors.greenDark : AppColors.red),
+        const SizedBox(width: 3),
+        Text('${pct.abs()}% ${up ? 'more' : 'fewer'}',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: up ? AppColors.greenDark : AppColors.red)),
+      ]),
     );
   }
+}
 
-  /// A metric tile on a saturated gradient - growth should be felt at a
-  /// glance, not read out of a grey number, so every customer-action metric
-  /// gets its own colour rather than the same neutral chip as everything else.
-  Widget _colorStat(
-    IconData icon,
-    String label,
-    String value,
-    Gradient gradient,
-    Color glow, {
-    int? change,
-  }) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(13, 14, 13, 14),
-        decoration: BoxDecoration(
-          gradient: gradient,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: AppShadows.glow(glow, blur: 12, offset: 5),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, size: 16, color: Colors.white.withValues(alpha: 0.9)),
-            const SizedBox(height: 8),
-            Text(
-              value,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: Colors.white,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 9.5,
-                fontWeight: FontWeight.w700,
-                color: Colors.white.withValues(alpha: 0.85),
-                letterSpacing: 0.04,
-              ),
-            ),
-            if (change != null && change != 0) ...[
-              const SizedBox(height: 5),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    change > 0
-                        ? Icons.arrow_upward_rounded
-                        : Icons.arrow_downward_rounded,
-                    size: 10,
-                    color: Colors.white,
+class _Chart extends StatelessWidget {
+  final List<ViewsBar> bars;
+  final int? selected;
+  final ValueChanged<int> onSelect;
+  const _Chart({super.key, required this.bars, required this.selected, required this.onSelect});
+
+  @override
+  Widget build(BuildContext context) {
+    final top = bars.map((b) => b.views).reduce((a, b) => a > b ? a : b);
+    final daily = bars.first.from == bars.first.to;
+    final many = bars.length > 8;
+    final still = reduceMotion(context);
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: still ? 1 : 0, end: 1),
+      duration: const Duration(milliseconds: 620),
+      curve: Curves.easeOutCubic,
+      builder: (context, grow, _) => Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        for (final (i, b) in bars.indexed)
+          Expanded(
+            child: Semantics(
+              button: true,
+              label: '${DateFormat('d MMMM').format(b.from)}, ${b.views} views',
+              excludeSemantics: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onSelect(i),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  if (!many)
+                    FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(grouped(b.views), style: AppText.display(15, weight: 800, color: AppColors.textSub))),
+                  const SizedBox(height: 4),
+                  Container(
+                    height: top == 0 ? 3 : (132 * b.views / top * grow).clamp(3, 132),
+                    margin: EdgeInsets.symmetric(horizontal: many ? 2.5 : 4.5),
+                    decoration: BoxDecoration(
+                        color: selected == i || (selected == null && i == bars.length - 1)
+                            ? AppColors.highlight
+                            : AppColors.accent,
+                        borderRadius: BorderRadius.circular(many ? 5 : 8)),
                   ),
-                  Text(
-                    '${change.abs()}%',
-                    style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                    ),
+                  const SizedBox(height: 6),
+                  SizedBox(
+                    height: 17,
+                    // With twelve weeks there is room for every third date.
+                    child: many && i % 3 != 0
+                        ? null
+                        : OverflowBox(
+                            maxWidth: 60,
+                            child: Text(DateFormat(daily ? 'EEE' : 'd MMM').format(b.from),
+                                maxLines: 1,
+                                textScaler: TextScaler.noScaling,
+                                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.textMuted))),
                   ),
-                ],
+                ]),
               ),
-            ],
-          ],
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+class _Share extends StatelessWidget {
+  final String label;
+  final int views, percent;
+  final Color color;
+  const _Share(this.label, this.views, this.percent, this.color);
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        Row(children: [
+          Expanded(
+            child: Text(label, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: AppColors.textDark)),
+          ),
+          Text('${grouped(views)} views',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.textMuted)),
+          const SizedBox(width: 10),
+          SizedBox(
+              width: 47,
+              child: Text('$percent%', textAlign: TextAlign.right, style: AppText.display(22, weight: 800))),
+        ]),
+        const SizedBox(height: 7),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(5),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: percent / 100),
+            duration: Duration(milliseconds: reduceMotion(context) ? 0 : 700),
+            curve: Curves.easeOutCubic,
+            builder: (_, v, __) =>
+                LinearProgressIndicator(value: v, minHeight: 9, color: color, backgroundColor: AppColors.surfaceSunken),
+          ),
         ),
-      ),
-    );
-  }
+      ]);
+}
 
-  String _fmt(int n) {
-    if (n >= 1000000) return '${(n / 1000000).toStringAsFixed(1)}M';
-    if (n >= 1000) return '${(n / 1000).toStringAsFixed(1)}K';
-    return n.toString();
-  }
+class _Action extends StatelessWidget {
+  final IconData icon;
+  final String title, detail;
+  final int count;
+  final int? change;
+  const _Action(this.icon, this.title, this.detail, this.count, this.change);
 
-  Widget _emptyCard(String icon, String title, String sub) {
-    return NeuCard(
-      padding: const EdgeInsets.all(24),
-      borderRadius: 20,
-      child: Column(
-        children: [
-          Text(icon, style: const TextStyle(fontSize: 32)),
-          const SizedBox(height: 8),
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textMid,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            sub,
-            style: const TextStyle(
-              fontSize: 12,
-              color: AppColors.textFaint,
-              fontWeight: FontWeight.w500,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _findRow(
-    IconData icon,
-    Color color,
-    Color wash,
-    String title,
-    String sub,
-    String count,
-    String pct, {
-    int? change,
-  }) {
-    return NeuCard(
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
-      borderRadius: 16,
-      blurRadius: 11,
-      offset: 5,
-      child: Row(
-        children: [
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(children: [
           Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: wash,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, size: 17, color: color),
-          ),
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(color: AppColors.accentWash, borderRadius: BorderRadius.circular(13)),
+              child: Icon(icon, size: 20, color: AppColors.accent)),
           const SizedBox(width: 12),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textMid,
-                  ),
-                ),
-                Text(
-                  sub,
-                  style: const TextStyle(
-                    fontSize: 10.5,
-                    color: AppColors.textFaint,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: AppColors.textDark)),
+              Text(detail, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: AppColors.textMuted)),
+            ]),
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                count,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textDark,
-                ),
-              ),
-              Text(
-                pct,
-                style: const TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textFaint,
-                ),
-              ),
-            ],
-          ),
-          if (change != null && change != 0) ...[
-            const SizedBox(width: 8),
-            _changeChip(change),
-          ],
-        ],
-      ),
-    );
-  }
+          const SizedBox(width: 8),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            CountUp(count, style: AppText.display(27, weight: 800)),
+            if (change != null && change != 0)
+              Text('${change! > 0 ? '+' : '−'}${change!.abs()}%',
+                  style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: change! > 0 ? AppColors.greenDark : AppColors.red)),
+          ]),
+        ]),
+      );
 }

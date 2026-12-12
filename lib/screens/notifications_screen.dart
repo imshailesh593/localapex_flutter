@@ -1,9 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/app_provider.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/apex_widgets.dart';
 import '../widgets/neu_widgets.dart';
 import '../app_nav.dart';
 
@@ -32,7 +35,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Future<void> _load() async {
     setState(() { _loading = true; _error = null; });
     try {
-      final items = await ApiService.getNotifications();
+      final items = [for (final n in await ApiService.getNotifications()) Map<String, dynamic>.from(n as Map)];
       if (mounted) setState(() => _items = items);
     } catch (e) {
       if (mounted) setState(() => _error = e.toString().replaceAll('Exception: ', ''));
@@ -62,14 +65,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       setState(() => item['is_read'] = true);
       // Fire-and-forget: the row is already flipped in the list above, and a
       // failed mark-read shouldn't block navigating to what was tapped.
-      ApiService.markNotificationRead(id).catchError((_) {});
-      if (mounted) context.read<AppProvider>().loadUnreadCount();
+      final app = context.read<AppProvider>();
+      ApiService.markNotificationRead(id).then((_) => app.loadUnreadCount()).catchError((_) {});
     }
 
-    final data = item['data'];
-    final locationId = (data is Map) ? data['location_id']?.toString() : null;
-    final screen = (data is Map) ? data['screen']?.toString() : null;
-    openNotificationTarget(Navigator.of(context), item['type'] as String?, locationId: locationId, screen: screen);
+    if (!mounted) return;
+    var data = item['data'];
+    // Some older rows stored this as text rather than as an object.
+    if (data is String) {
+      try {
+        data = jsonDecode(data);
+      } catch (_) {}
+    }
+    openNotificationTarget(Navigator.of(context), item['type'] as String?, data: data is Map ? data : const {});
   }
 
   static const _typeIcon = {
@@ -87,6 +95,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     'review_reply': Icons.reply_rounded,
     'new_qa_question': Icons.help_rounded,
     'citation_issue': Icons.fact_check_outlined,
+    'creative_ready': Icons.movie_creation_rounded,
   };
 
   static String _timeAgo(String? iso) {
@@ -118,22 +127,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 child: NeuCard(
                   padding: const EdgeInsets.all(10),
                   borderRadius: 13,
-                  child: const Icon(Icons.arrow_back_ios_rounded, size: 18, color: AppColors.textMuted),
+                  child: Icon(Icons.arrow_back_ios_rounded, size: 18, color: AppColors.textMuted),
                 ),
               ),
               const Spacer(),
               if (hasUnread)
                 GestureDetector(
                   onTap: _markAllRead,
-                  child: const Text('Mark all read',
+                  child: Text('Mark all read',
                       style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.accent)),
                 ),
             ]),
             const SizedBox(height: 18),
-            const Text('Notifications',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+            const PageTitle('Notifications'),
             const SizedBox(height: 6),
-            const Text('Reviews, ranking, audits and account alerts.',
+            Text('Reviews, ranking, audits and account alerts.',
                 style: TextStyle(
                     fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.5)),
             const SizedBox(height: 16),
@@ -146,7 +154,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Widget _body() {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2));
+      return Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2));
     }
     if (_error != null) {
       return Center(
@@ -156,7 +164,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             const Icon(Icons.warning_amber_rounded, size: 26, color: AppColors.amber),
             const SizedBox(height: 10),
             Text(_error!, textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: AppColors.textSub, fontWeight: FontWeight.w600)),
+                style: TextStyle(fontSize: 13, color: AppColors.textSub, fontWeight: FontWeight.w600)),
             const SizedBox(height: 14),
             NeuButtonSecondary(label: 'Try again', onTap: _load),
           ]),
@@ -168,12 +176,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         child: NeuCard(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.notifications_none_rounded, size: 30, color: AppColors.textHint),
+            Icon(Icons.notifications_none_rounded, size: 30, color: AppColors.textHint),
             const SizedBox(height: 10),
-            const Text("You're all caught up",
+            Text("You're all caught up",
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textDark)),
             const SizedBox(height: 5),
-            const Text('New reviews, ranking moves and account alerts will show up here.',
+            Text('New reviews, ranking moves and account alerts will show up here.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12.5, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
           ]),
@@ -190,7 +198,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         itemCount: _items.length,
         separatorBuilder: (_, __) => const SizedBox(height: 8),
         itemBuilder: (_, i) {
-          final item = Map<String, dynamic>.from(_items[i] as Map);
+          final item = _items[i] as Map<String, dynamic>;
           final icon = _typeIcon[item['type']] ?? Icons.notifications_rounded;
           final unread = item['is_read'] != true;
 
@@ -221,7 +229,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         const SizedBox(height: 3),
                         Text(item['body'] as String,
                             maxLines: 2, overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.4)),
+                            style: TextStyle(fontSize: 11.5, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.4)),
                       ],
                     ],
                   ),
@@ -231,11 +239,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   if (unread)
                     Container(
                       width: 8, height: 8,
-                      decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.accent),
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.accent),
                     ),
                   const SizedBox(height: 6),
                   Text(_timeAgo(item['created_at']?.toString()),
-                      style: const TextStyle(fontSize: 10.5, color: AppColors.textHint, fontWeight: FontWeight.w600)),
+                      style: TextStyle(fontSize: 10.5, color: AppColors.textHint, fontWeight: FontWeight.w600)),
                 ]),
               ]),
             ),

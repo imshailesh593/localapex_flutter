@@ -154,13 +154,6 @@ class NeuCard extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(borderRadius),
         border: Border.all(color: AppColors.border),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.textDark.withValues(alpha: 0.03),
-            blurRadius: blurRadius,
-            offset: Offset(0, offset),
-          ),
-        ],
       ),
       child: child,
     );
@@ -221,9 +214,7 @@ class NeuButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 17),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(borderRadius),
-          gradient: enabled ? AppGradients.primary : null,
-          color: enabled ? null : AppColors.textHint,
-          boxShadow: enabled ? AppShadows.accent() : null,
+          color: enabled ? AppColors.accent : AppColors.textHint,
         ),
         child: Center(
           child: loading
@@ -268,7 +259,7 @@ class NeuButtonSecondary extends StatelessWidget {
         child: Center(
           child: Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.textSub,
               fontWeight: FontWeight.w700,
               fontSize: 14,
@@ -304,9 +295,9 @@ class NeuStatChip extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.textFaint, letterSpacing: 0.04)),
+            Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.textFaint, letterSpacing: 0.04)),
             const SizedBox(height: 4),
-            Text(value, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+            Text(value, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AppColors.textDark)),
             if (change != null) ...[
               const SizedBox(height: 2),
               Text(
@@ -332,7 +323,7 @@ class FieldLabel extends StatelessWidget {
       padding: const EdgeInsets.only(left: 4, bottom: 7),
       child: Text(
         text,
-        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textMuted, letterSpacing: 0.04),
+        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textMuted, letterSpacing: 0.04),
       ),
     );
   }
@@ -373,11 +364,11 @@ class NeuTextField extends StatelessWidget {
               obscureText: obscure,
               keyboardType: maxLines > 1 ? TextInputType.multiline : keyboardType,
               maxLines: obscure ? 1 : maxLines,
-              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.textMid),
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.textMid),
               decoration: InputDecoration(
                 border: InputBorder.none,
                 hintText: hint,
-                hintStyle: const TextStyle(color: AppColors.textHint, fontWeight: FontWeight.w600),
+                hintStyle: TextStyle(color: AppColors.textHint, fontWeight: FontWeight.w600),
                 isDense: true,
                 contentPadding: EdgeInsets.zero,
               ),
@@ -390,107 +381,110 @@ class NeuTextField extends StatelessWidget {
   }
 }
 
-/// Bottom navigation, in the dark chrome.
+/// The four things an owner does every day. Everything else is a tool on
+/// Today, or behind the initials in its corner.
 class NeuBottomNav extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
 
-  /// Swaps the Visibility slot for a direct Plans tab.
-  ///
-  /// Visibility (rankings and competitors) needs Growth or above, so a tenant
-  /// with no plan tapping it would only ever see the same upgrade prompt this
-  /// replaces it with directly. Showing the destination instead of a tab that
-  /// leads to a locked screen is what "the plans page in the navbar" means
-  /// for someone who has not subscribed yet - the tab count stays at four
-  /// either way.
+  /// Shows Plans in place of Ranking for an account without one. Ranking
+  /// needs a plan, so that tab would only ever lead to the same offer.
   final bool needsPlan;
 
-  static const _labels = ['Home', 'Reviews', 'Competition Tracker', 'Profile'];
-  static const _icons = [
-    Icons.home_rounded,
-    Icons.star_rounded,
-    Icons.trending_up_rounded,
-    Icons.store_rounded,
-  ];
-  static const _planLabels = ['Home', 'Reviews', 'Plans', 'Profile'];
-  static const _planIcons = [
-    Icons.home_rounded,
-    Icons.star_rounded,
-    Icons.workspace_premium_rounded,
-    Icons.store_rounded,
-  ];
+  /// Reviews waiting for a reply.
+  final int waiting;
 
-  const NeuBottomNav({
-    super.key,
-    required this.currentIndex,
-    required this.onTap,
-    this.needsPlan = false,
-  });
+  const NeuBottomNav(
+      {super.key, required this.currentIndex, required this.onTap, this.needsPlan = false, this.waiting = 0});
 
   @override
   Widget build(BuildContext context) {
-    final labels = needsPlan ? _planLabels : _labels;
-    final icons = needsPlan ? _planIcons : _icons;
+    final items = [
+      ('Today', Icons.home_outlined, Icons.home_rounded),
+      ('Reviews', Icons.star_outline_rounded, Icons.star_rounded),
+      needsPlan
+          ? ('Plans', Icons.workspace_premium_outlined, Icons.workspace_premium_rounded)
+          : ('Ranking', Icons.location_on_outlined, Icons.location_on_rounded),
+      ('Create', Icons.auto_awesome_outlined, Icons.auto_awesome_rounded),
+    ];
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
-    return Container(
-      decoration: const BoxDecoration(
+    return DecoratedBox(
+      decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.border)),
       ),
-      child: SafeArea(
-        top: false,
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          child: Row(
-            children: List.generate(4, (i) {
-              final active = i == currentIndex;
-              return Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => onTap(i),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 180),
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-                          decoration: BoxDecoration(
-                            color: active ? AppColors.accentWash : Colors.transparent,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(
-                            icons[i],
-                            size: 21,
-                            color: active ? AppColors.accent : AppColors.textMuted,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        SizedBox(
-                          height: 18,
-                          child: Text(
-                            labels[i],
-                            textAlign: TextAlign.center,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 11,
-                              height: 1.15,
-                              fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                              color: active ? AppColors.accent : AppColors.textMuted,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 7, 8, 6),
+        child: Stack(children: [
+          // One pill that slides to the tab, rather than four that blink.
+          Positioned.fill(
+            child: AnimatedAlign(
+              duration: Duration(milliseconds: still ? 0 : 340),
+              curve: Curves.easeOutBack,
+              alignment: Alignment(currentIndex / 3 * 2 - 1, -1),
+              child: FractionallySizedBox(
+                widthFactor: .25,
+                child: Center(
+                  heightFactor: 1,
+                  child: Container(
+                      width: 58,
+                      height: 31,
+                      decoration: BoxDecoration(color: AppColors.accentWash, borderRadius: BorderRadius.circular(16))),
+                ),
+              ),
+            ),
+          ),
+          Row(children: [
+            for (final (i, (label, icon, filled)) in items.indexed)
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: i == currentIndex,
+                  label: i == 1 && waiting > 0 ? '$label, $waiting waiting' : label,
+                  excludeSemantics: true,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onTap(i),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      SizedBox(
+                        height: 31,
+                        child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+                          Icon(i == currentIndex ? filled : icon,
+                              size: 23, color: i == currentIndex ? AppColors.accentDark : AppColors.textMuted),
+                          if (i == 1 && waiting > 0)
+                            Positioned(
+                              top: -1,
+                              left: 14,
+                              child: Container(
+                                constraints: const BoxConstraints(minWidth: 17),
+                                height: 17,
+                                padding: const EdgeInsets.symmetric(horizontal: 4),
+                                alignment: Alignment.center,
+                                decoration:
+                                    BoxDecoration(color: AppColors.red, borderRadius: BorderRadius.circular(9)),
+                                child: Text(waiting > 99 ? '99+' : '$waiting',
+                                    style: const TextStyle(
+                                        fontSize: 10.5, height: 1.1, fontWeight: FontWeight.w800, color: Colors.white)),
+                              ),
                             ),
-                          ),
-                        ),
-                      ],
-                    ),
+                        ]),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(label,
+                          maxLines: 1,
+                          textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
+                          style: TextStyle(
+                              fontSize: 12,
+                              height: 1.35,
+                              fontWeight: i == currentIndex ? FontWeight.w700 : FontWeight.w600,
+                              color: i == currentIndex ? AppColors.accentDark : AppColors.textMuted)),
+                    ]),
                   ),
                 ),
-              );
-            }),
-          ),
-        ),
+              ),
+          ]),
+        ]),
       ),
     );
   }
@@ -571,7 +565,7 @@ class NeuScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
@@ -616,18 +610,18 @@ class GbpPendingBanner extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       borderRadius: 20,
       child: Column(children: [
-        const Icon(Icons.link_rounded, size: 41, color: AppColors.accent),
+        Icon(Icons.link_rounded, size: 41, color: AppColors.accent),
         const SizedBox(height: 12),
         Text('$feature requires Google Business Profile', textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textDark)),
         const SizedBox(height: 8),
-        const Text('Google API access has been requested and is pending approval (3-5 business days). Once approved, real data will appear here automatically.',
+        Text('Google API access has been requested and is pending approval (3-5 business days). Once approved, real data will appear here automatically.',
             textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.5)),
         const SizedBox(height: 16),
         NeuInset(
           borderRadius: 12,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          child: const Row(mainAxisSize: MainAxisSize.min, children: [
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.schedule_rounded, size: 14, color: AppColors.accent),
             SizedBox(width: 8),
             Text('Approval pending', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.accent)),

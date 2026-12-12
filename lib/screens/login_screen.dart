@@ -207,7 +207,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             _step = _step == _Step.otp ? _Step.phone : _Step.options;
                             _error = null;
                           }),
-                          child: const Icon(Icons.arrow_back_ios_new_rounded,
+                          child: Icon(Icons.arrow_back_ios_new_rounded,
                               size: 18, color: AppColors.textSub),
                         ),
                       )
@@ -241,18 +241,18 @@ class _LoginScreenState extends State<LoginScreen> {
                             Center(child: EntranceFade(child: AppIconTile(size: 60))),
                             const SizedBox(height: 26),
                             Text(_title,
-                                style: const TextStyle(
+                                style: TextStyle(
                                     fontSize: 28, fontWeight: FontWeight.w900, color: AppColors.textDark)),
                             const SizedBox(height: 6),
                             Text(_subtitle,
-                                style: const TextStyle(
+                                style: TextStyle(
                                     fontSize: 14, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.5)),
                             const SizedBox(height: 28),
                             if (_error != null) ...[
                               NeuInset(
                                 borderRadius: 12,
                                 child: Text(_error!,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                         fontSize: 12, color: AppColors.red, fontWeight: FontWeight.w600)),
                               ),
                               const SizedBox(height: 16),
@@ -328,7 +328,7 @@ class _LoginScreenState extends State<LoginScreen> {
           }),
         ),
         const SizedBox(height: 24),
-        const Text(
+        Text(
           'By continuing you agree to our Terms and Privacy Policy.',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 11, color: AppColors.textFaint, fontWeight: FontWeight.w500),
@@ -349,10 +349,10 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(width: 14),
             Expanded(
               child: Text(label,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textDark)),
             ),
-            const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textFaint),
+            Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textFaint),
           ],
         ),
       ),
@@ -374,7 +374,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: DropdownButton<String>(
                     value: _countryCode,
                     isExpanded: true,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 14, color: AppColors.textDark, fontWeight: FontWeight.w700),
                     items: const [
                       DropdownMenuItem(value: '+91', child: Text('🇮🇳 +91')),
@@ -427,11 +427,11 @@ class _LoginScreenState extends State<LoginScreen> {
         Center(
           child: _resendIn > 0
               ? Text('Resend in ${_resendIn}s',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 12, color: AppColors.textFaint, fontWeight: FontWeight.w600))
               : GestureDetector(
                   onTap: () => _sendOtp(resend: true),
-                  child: const Text('Resend code',
+                  child: Text('Resend code',
                       style: TextStyle(
                           fontSize: 12, color: AppColors.accent, fontWeight: FontWeight.w700)),
                 ),
@@ -463,7 +463,7 @@ class _LoginScreenState extends State<LoginScreen> {
         Center(
           child: GestureDetector(
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SignupScreen())),
-            child: RichText(text: const TextSpan(
+            child: RichText(text: TextSpan(
               text: 'New to LocalApex? ',
               style: TextStyle(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w500),
               children: [TextSpan(text: 'Create an account', style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w800))],

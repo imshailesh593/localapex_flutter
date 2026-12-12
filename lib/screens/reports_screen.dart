@@ -120,12 +120,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
               child: NeuCard(
                 padding: const EdgeInsets.all(10),
                 borderRadius: 13,
-                child: const Icon(Icons.arrow_back_ios_rounded, size: 18, color: AppColors.textMuted),
+                child: Icon(Icons.arrow_back_ios_rounded, size: 18, color: AppColors.textMuted),
               ),
             ),
             const SizedBox(height: 18),
             Row(children: [
-              const Expanded(
+              Expanded(
                 child: Text('Reports',
                     style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.textDark)),
               ),
@@ -136,16 +136,16 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
                     borderRadius: 12,
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.mail_outline_rounded, size: 15, color: AppColors.accent),
+                      Icon(Icons.mail_outline_rounded, size: 15, color: AppColors.accent),
                       const SizedBox(width: 6),
                       Text(_sending ? 'Sending…' : 'Email digest',
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.accent)),
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.accent)),
                     ]),
                   ),
                 ),
             ]),
             const SizedBox(height: 6),
-            const Text('How the selected business is doing.',
+            Text('How the selected business is doing.',
                 style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.5)),
             const SizedBox(height: 16),
             if (!needsPlan) ...[BusinessSwitcherChip(app: app), const SizedBox(height: 14)],
@@ -176,12 +176,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
         child: NeuCard(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.storefront_rounded, size: 34, color: AppColors.textHint),
+            Icon(Icons.storefront_rounded, size: 34, color: AppColors.textHint),
             const SizedBox(height: 10),
-            const Text('Choose a business first',
+            Text('Choose a business first',
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textDark)),
             const SizedBox(height: 5),
-            const Text('The report is per business - select one to see how it is doing.',
+            Text('The report is per business - select one to see how it is doing.',
                 style: TextStyle(fontSize: 12.5, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.45),
                 textAlign: TextAlign.center),
             const SizedBox(height: 18),
@@ -192,7 +192,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     }
 
     if (_loading) {
-      return const Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2));
+      return Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2));
     }
     if (_error != null) {
       return Center(
@@ -202,7 +202,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
             const Icon(Icons.warning_amber_rounded, size: 26, color: AppColors.amber),
             const SizedBox(height: 10),
             Text(_error!, textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: AppColors.textSub, fontWeight: FontWeight.w600)),
+                style: TextStyle(fontSize: 13, color: AppColors.textSub, fontWeight: FontWeight.w600)),
             const SizedBox(height: 14),
             NeuButtonSecondary(label: 'Try again', onTap: _load),
           ]),
@@ -241,10 +241,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('${loc['store_name'] ?? app.selectedLocation?['store_name'] ?? 'Business'}',
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textDark)),
                 if (loc['city'] != null)
                   Text('${loc['city']}',
-                      style: const TextStyle(fontSize: 11, color: AppColors.textFaint, fontWeight: FontWeight.w600)),
+                      style: TextStyle(fontSize: 11, color: AppColors.textFaint, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 14),
                 Row(children: [
                   _stat('${reviews['total'] ?? 0}', 'Reviews'),
@@ -255,7 +255,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       color: health == null ? null : (health >= 80 ? AppColors.green : health >= 50 ? AppColors.amber : AppColors.red)),
                 ]),
                 const SizedBox(height: 6),
-                const Divider(height: 1, color: AppColors.border),
+                Divider(height: 1, color: AppColors.border),
                 const SizedBox(height: 12),
                 Row(children: [
                   _stat('${asInt(reviews['routed_pct'])}%', 'Routed to Google'),
@@ -266,7 +266,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           ),
           if (insights.isNotEmpty) ...[
             const SizedBox(height: 14),
-            const Text('GBP INSIGHTS',
+            Text('GBP INSIGHTS',
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textMuted, letterSpacing: 0.04)),
             const SizedBox(height: 10),
             Wrap(
@@ -275,7 +275,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 borderRadius: 10,
                 padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
                 child: Text('${asInt(e.value)} ${_insightLabels[e.key] ?? e.key}',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textSub)),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textSub)),
               )).toList(),
             ),
           ],
@@ -289,7 +289,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     return Expanded(
       child: Column(children: [
         Text(value, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: color ?? AppColors.textDark)),
-        Text(label, style: const TextStyle(fontSize: 9.5, color: AppColors.textFaint, fontWeight: FontWeight.w600)),
+        Text(label, style: TextStyle(fontSize: 9.5, color: AppColors.textFaint, fontWeight: FontWeight.w600)),
       ]),
     );
   }

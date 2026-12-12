@@ -152,10 +152,10 @@ class _CitationsScreenState extends State<CitationsScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Add a listing',
+                Text('Add a listing',
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppColors.textDark)),
                 const SizedBox(height: 4),
-                const Text('Paste the link to your page on that site, then correct anything it shows differently.',
+                Text('Paste the link to your page on that site, then correct anything it shows differently.',
                     style: TextStyle(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
                 const SizedBox(height: 16),
                 const FieldLabel('Platform'),
@@ -165,7 +165,7 @@ class _CitationsScreenState extends State<CitationsScreen> {
                     child: DropdownButton<String>(
                       value: platform,
                       isExpanded: true,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 14, color: AppColors.textDark, fontWeight: FontWeight.w600),
                       items: _platforms
                           .map((p) => DropdownMenuItem(value: p, child: Text(p)))
@@ -257,10 +257,10 @@ class _CitationsScreenState extends State<CitationsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Listings',
+              Text('Listings',
                   style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.textDark)),
               const SizedBox(height: 4),
-              const Text('Where else your business appears, and whether the details match.',
+              Text('Where else your business appears, and whether the details match.',
                   style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
               const SizedBox(height: 20),
               if (loc != null) ...[BusinessSwitcherChip(app: app), const SizedBox(height: 4)],
@@ -269,12 +269,12 @@ class _CitationsScreenState extends State<CitationsScreen> {
                   padding: const EdgeInsets.all(24),
                   borderRadius: 20,
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.storefront_rounded, size: 34, color: AppColors.textHint),
+                    Icon(Icons.storefront_rounded, size: 34, color: AppColors.textHint),
                     const SizedBox(height: 10),
-                    const Text('Choose a business first',
+                    Text('Choose a business first',
                         style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textDark)),
                     const SizedBox(height: 5),
-                    const Text('Listings are tracked per business - select one to see them.',
+                    Text('Listings are tracked per business - select one to see them.',
                         style: TextStyle(fontSize: 12.5, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.45),
                         textAlign: TextAlign.center),
                     const SizedBox(height: 18),
@@ -282,7 +282,7 @@ class _CitationsScreenState extends State<CitationsScreen> {
                   ]),
                 )
               else if (_loading)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(vertical: 60),
                   child: Center(child: CircularProgressIndicator(color: AppColors.accent)),
                 )
@@ -313,7 +313,7 @@ class _CitationsScreenState extends State<CitationsScreen> {
                     padding: const EdgeInsets.all(24),
                     borderRadius: 20,
                     child: Column(
-                      children: const [
+                      children: [
                         Text('\u{1F4CB}', style: TextStyle(fontSize: 34)),
                         SizedBox(height: 10),
                         Text('No listings tracked',
@@ -368,7 +368,7 @@ class _CitationsScreenState extends State<CitationsScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text('${c['platform_name']}',
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textDark)),
                 ),
                 Text(status,
@@ -380,7 +380,7 @@ class _CitationsScreenState extends State<CitationsScreen> {
               Text('${c['listed_address']}',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 11, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
             ],
             const SizedBox(height: 10),
@@ -389,7 +389,7 @@ class _CitationsScreenState extends State<CitationsScreen> {
                 if (url != null && url.isNotEmpty)
                   GestureDetector(
                     onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.only(right: 16),
                       child: Text('Open listing',
                           style: TextStyle(
@@ -398,7 +398,7 @@ class _CitationsScreenState extends State<CitationsScreen> {
                   ),
                 GestureDetector(
                   onTap: () => _check(c['id'] as String),
-                  child: const Padding(
+                  child: Padding(
                     padding: EdgeInsets.only(right: 16),
                     child: Text('Check details',
                         style: TextStyle(
@@ -408,7 +408,7 @@ class _CitationsScreenState extends State<CitationsScreen> {
                 const Spacer(),
                 GestureDetector(
                   onTap: () => _remove(c['id'] as String),
-                  child: const Text('Remove',
+                  child: Text('Remove',
                       style: TextStyle(
                           fontSize: 12, color: AppColors.textFaint, fontWeight: FontWeight.w600)),
                 ),

@@ -51,13 +51,13 @@ class _ConnectGBPScreenState extends State<ConnectGBPScreen> {
               child: NeuCard(
                 padding: const EdgeInsets.all(10),
                 borderRadius: 13,
-                child: const Icon(Icons.arrow_back_ios_rounded, size: 18, color: AppColors.textMuted),
+                child: Icon(Icons.arrow_back_ios_rounded, size: 18, color: AppColors.textMuted),
               ),
             ),
             const SizedBox(height: 20),
-            const Text('Connect Google Business', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+            Text('Connect Google Business', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.textDark)),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               "Link your Google Business Profile to pull reviews, insights, and rankings directly into LocalApex.",
               style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.5),
             ),
@@ -76,7 +76,7 @@ class _ConnectGBPScreenState extends State<ConnectGBPScreen> {
               borderRadius: 14,
               padding: const EdgeInsets.all(13),
               child: Row(
-                children: const [
+                children: [
                   Icon(Icons.lock_rounded, size: 16, color: AppColors.textMuted),
                   SizedBox(width: 10),
                   Expanded(child: Text(
@@ -95,7 +95,7 @@ class _ConnectGBPScreenState extends State<ConnectGBPScreen> {
                 child: Row(children: [
                   const Icon(Icons.warning_amber_rounded, size: 16, color: AppColors.amber),
                   const SizedBox(width: 10),
-                  Expanded(child: Text(_error!, style: const TextStyle(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w600))),
+                  Expanded(child: Text(_error!, style: TextStyle(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w600))),
                 ]),
               ),
             ],
@@ -103,7 +103,7 @@ class _ConnectGBPScreenState extends State<ConnectGBPScreen> {
             const Spacer(),
             Text(
               'Signed in as ${auth.userEmail}',
-              style: const TextStyle(fontSize: 11, color: AppColors.textHint, fontWeight: FontWeight.w500),
+              style: TextStyle(fontSize: 11, color: AppColors.textHint, fontWeight: FontWeight.w500),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 14),
@@ -126,7 +126,7 @@ class _ConnectGBPScreenState extends State<ConnectGBPScreen> {
           width: 26, height: 26,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF7D84E0), Color(0xFF6A72D8)]),
+            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.accentLight, AppColors.accent]),
             boxShadow: [BoxShadow(color: AppColors.accent.withOpacity(0.35), blurRadius: 6, offset: const Offset(0, 2))],
           ),
           child: Center(child: Text(num, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white))),
@@ -134,9 +134,9 @@ class _ConnectGBPScreenState extends State<ConnectGBPScreen> {
         const SizedBox(width: 13),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textMid)),
+            Text(title, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textMid)),
             const SizedBox(height: 2),
-            Text(sub, style: const TextStyle(fontSize: 11.5, color: AppColors.textFaint, fontWeight: FontWeight.w500, height: 1.45)),
+            Text(sub, style: TextStyle(fontSize: 11.5, color: AppColors.textFaint, fontWeight: FontWeight.w500, height: 1.45)),
           ]),
         ),
       ],

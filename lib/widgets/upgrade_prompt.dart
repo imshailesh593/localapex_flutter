@@ -52,14 +52,14 @@ class UpgradePrompt extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.textDark),
           ),
           const SizedBox(height: 7),
           Text(
             body,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 13,
                 color: AppColors.textMuted,
                 fontWeight: FontWeight.w500,
@@ -72,12 +72,12 @@ class UpgradePrompt extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text('$plan · ',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textDark)),
                 Text(price,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.accent)),
-                const Text(' /month',
+                Text(' /month',
                     style: TextStyle(
                         fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textMuted)),
               ],

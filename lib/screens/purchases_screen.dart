@@ -53,7 +53,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
   Widget build(BuildContext context) {
     return NeuScaffold(
       scrollable: false,
-      bottomNav: persistentBottomNav(context, currentIndex: 3),
+      bottomNav: persistentBottomNav(context, currentIndex: 0),
       body: Column(
         children: [
           // Header
@@ -63,15 +63,15 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
               children: [
                 GestureDetector(
                   onTap: () => Navigator.pop(context),
-                  child: const Icon(Icons.arrow_back_ios_new, size: 18, color: AppColors.textMid),
+                  child: Icon(Icons.arrow_back_ios_new, size: 18, color: AppColors.textMid),
                 ),
                 const SizedBox(width: 14),
-                const Text('Purchases',
+                Text('Purchases',
                     style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.textDark)),
                 const Spacer(),
                 GestureDetector(
                   onTap: _load,
-                  child: const Icon(Icons.refresh, size: 20, color: AppColors.textMuted),
+                  child: Icon(Icons.refresh, size: 20, color: AppColors.textMuted),
                 ),
               ],
             ),
@@ -93,7 +93,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
 
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator(color: AppColors.accent))
+                ? Center(child: CircularProgressIndicator(color: AppColors.accent))
                 : _error != null
                     ? _errorState()
                     : RefreshIndicator(
@@ -139,10 +139,10 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.cloud_off, size: 40, color: AppColors.textMuted),
+              Icon(Icons.cloud_off, size: 40, color: AppColors.textMuted),
               const SizedBox(height: 12),
               Text(_error!, textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.textSub, fontSize: 13)),
+                  style: TextStyle(color: AppColors.textSub, fontSize: 13)),
               const SizedBox(height: 16),
               NeuButtonSecondary(label: 'Try again', onTap: _load),
             ],
@@ -184,13 +184,13 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
                     Expanded(
                       child: Text(
                         (inv['plan_name'] ?? 'Plan') as String,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textDark),
                       ),
                     ),
                     Text(
                       (inv['total_display'] ?? '') as String,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textDark),
                     ),
                   ],
@@ -200,7 +200,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
                   children: [
                     Text(
                       (inv['invoice_number'] ?? '') as String,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 11, color: AppColors.textMuted, fontFeatures: []),
                     ),
                     const SizedBox(width: 10),
@@ -222,7 +222,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
                     const Spacer(),
                     Text(
                       _fmtDate(inv['issued_at'] as String?),
-                      style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                      style: TextStyle(fontSize: 11, color: AppColors.textMuted),
                     ),
                   ],
                 ),
@@ -283,7 +283,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
                                     (t['subject'] ?? '') as String,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                         fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textDark),
                                   ),
                                 ),
@@ -295,7 +295,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
                             Row(
                               children: [
                                 Text((t['ticket_number'] ?? '') as String,
-                                    style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                                    style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
                                 if (t['type'] == 'dispute') ...[
                                   const SizedBox(width: 8),
                                   const Text('DISPUTE',
@@ -304,7 +304,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
                                 ],
                                 const Spacer(),
                                 Text(_fmtDate(t['created_at'] as String?),
-                                    style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                                    style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
                               ],
                             ),
                           ],
@@ -326,13 +326,13 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
           const SizedBox(height: 14),
           Text(title,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textDark)),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textDark)),
           const SizedBox(height: 8),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 44),
             child: Text(body,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: AppColors.textMuted, height: 1.5)),
+                style: TextStyle(fontSize: 13, color: AppColors.textMuted, height: 1.5)),
           ),
         ],
       );

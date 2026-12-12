@@ -45,9 +45,9 @@ class _ManageBusinessesScreenState extends State<ManageBusinessesScreen> {
         builder: (ctx) => AlertDialog(
           backgroundColor: AppColors.base,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Text('This choice is final',
+          title: Text('This choice is final',
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.textDark)),
-          content: const Text(
+          content: Text(
             'You can add more businesses later by upgrading, but you cannot swap '
             'one for another. If you pick the wrong branch you will need to '
             'contact support.',
@@ -56,11 +56,11 @@ class _ManageBusinessesScreenState extends State<ManageBusinessesScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Go back', style: TextStyle(color: AppColors.textMuted)),
+              child: Text('Go back', style: TextStyle(color: AppColors.textMuted)),
             ),
             TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Confirm', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.accent)),
+              child: Text('Confirm', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.accent)),
             ),
           ],
         ),
@@ -113,7 +113,7 @@ class _ManageBusinessesScreenState extends State<ManageBusinessesScreen> {
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${loc['store_name'] ?? 'Business'}',
                   maxLines: 2, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.textDark)),
               const SizedBox(height: 16),
 
               _napField('ADDRESS', (loc['address'] as String?) ?? '—'),
@@ -143,14 +143,14 @@ class _ManageBusinessesScreenState extends State<ManageBusinessesScreen> {
                             color: loc['gbp_location_id'] != null ? AppColors.green : AppColors.textMuted),
                       ),
                     ),
-                    const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textHint),
+                    Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textHint),
                   ]),
                 ),
               ),
 
               if (error != null) ...[
                 const SizedBox(height: 10),
-                Text(error!, style: const TextStyle(fontSize: 12, color: AppColors.red, fontWeight: FontWeight.w600)),
+                Text(error!, style: TextStyle(fontSize: 12, color: AppColors.red, fontWeight: FontWeight.w600)),
               ],
               const SizedBox(height: 18),
               NeuButton(
@@ -183,9 +183,9 @@ class _ManageBusinessesScreenState extends State<ManageBusinessesScreen> {
     return NeuInset(
       borderRadius: 14, padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: AppColors.textHint)),
+        Text(label, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: AppColors.textHint)),
         const SizedBox(height: 2),
-        Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textMid)),
+        Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textMid)),
       ]),
     );
   }
@@ -211,11 +211,11 @@ class _ManageBusinessesScreenState extends State<ManageBusinessesScreen> {
               child: NeuCard(
                 padding: const EdgeInsets.all(10),
                 borderRadius: 13,
-                child: const Icon(Icons.arrow_back_ios_rounded, size: 18, color: AppColors.textMuted),
+                child: Icon(Icons.arrow_back_ios_rounded, size: 18, color: AppColors.textMuted),
               ),
             ),
             const SizedBox(height: 18),
-            const Text('Your businesses',
+            Text('Your businesses',
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.textDark)),
             const SizedBox(height: 6),
             Text(
@@ -224,7 +224,7 @@ class _ManageBusinessesScreenState extends State<ManageBusinessesScreen> {
                   : limit > 0
                       ? 'Your ${app.planName} plan covers $limit ${limit == 1 ? 'business' : 'businesses'}. Choose which ones LocalApex manages.'
                       : 'Choose which businesses LocalApex manages.',
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.5),
             ),
             const SizedBox(height: 14),
@@ -250,7 +250,7 @@ class _ManageBusinessesScreenState extends State<ManageBusinessesScreen> {
                   ),
                   const Spacer(),
                   Text('${all.length} found on Google',
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 11, color: AppColors.textFaint, fontWeight: FontWeight.w600)),
                 ],
               ),
@@ -310,14 +310,14 @@ class _ManageBusinessesScreenState extends State<ManageBusinessesScreen> {
                                       '${loc['store_name'] ?? 'Business'}',
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w700,
                                           color: AppColors.textMid),
                                     ),
                                     if (loc['city'] != null)
                                       Text('${loc['city']}',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                               fontSize: 11,
                                               color: AppColors.textFaint,
                                               fontWeight: FontWeight.w500)),
@@ -325,7 +325,7 @@ class _ManageBusinessesScreenState extends State<ManageBusinessesScreen> {
                                 ),
                               ),
                               if (!selectable)
-                                const Icon(Icons.lock_rounded, size: 15, color: AppColors.textMuted)
+                                Icon(Icons.lock_rounded, size: 15, color: AppColors.textMuted)
                               else if (loc['gbp_location_id'] != null)
                                 const Text('GBP ✓',
                                     style: TextStyle(
@@ -339,7 +339,7 @@ class _ManageBusinessesScreenState extends State<ManageBusinessesScreen> {
                               // toggles the row's selection.
                               GestureDetector(
                                 onTap: () => _showEditDetails(context, Map<String, dynamic>.from(loc)),
-                                child: const Padding(
+                                child: Padding(
                                   padding: EdgeInsets.all(4),
                                   child: Icon(Icons.edit_outlined, size: 16, color: AppColors.textHint),
                                 ),
@@ -359,7 +359,7 @@ class _ManageBusinessesScreenState extends State<ManageBusinessesScreen> {
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Text(
                   'Upgrade to manage more than $limit.',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 11.5, color: AppColors.textFaint, fontWeight: FontWeight.w600),
                 ),
               ),

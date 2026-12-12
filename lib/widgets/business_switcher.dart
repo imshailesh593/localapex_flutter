@@ -36,7 +36,7 @@ void showBusinessSwitcher(BuildContext context, AppProvider app) {
               borderRadius: BorderRadius.circular(3),
             ),
           ),
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(20, 16, 20, 10),
             child: Align(
               alignment: Alignment.centerLeft,
@@ -70,7 +70,7 @@ void showBusinessSwitcher(BuildContext context, AppProvider app) {
                   ),
                   subtitle: loc['city'] != null
                       ? Text('${loc['city']}',
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 11, color: AppColors.textFaint, fontWeight: FontWeight.w500))
                       : null,
                   onTap: () {
@@ -84,8 +84,8 @@ void showBusinessSwitcher(BuildContext context, AppProvider app) {
           const Divider(height: 20),
           ListTile(
             dense: true,
-            leading: const Icon(Icons.tune_rounded, size: 19, color: AppColors.textMuted),
-            title: const Text('Manage businesses',
+            leading: Icon(Icons.tune_rounded, size: 19, color: AppColors.textMuted),
+            title: Text('Manage businesses',
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textMuted)),
             onTap: () {
               Navigator.pop(sheetContext);
@@ -126,17 +126,17 @@ class BusinessSwitcherChip extends StatelessWidget {
           borderRadius: 14,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(children: [
-            const Icon(Icons.storefront_rounded, size: 16, color: AppColors.textFaint),
+            Icon(Icons.storefront_rounded, size: 16, color: AppColors.textFaint),
             const SizedBox(width: 9),
             Expanded(
               child: Text(
                 selected != null ? '${selected['store_name'] ?? 'Business'}' : 'Choose a business',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppColors.textDark),
+                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppColors.textDark),
               ),
             ),
-            const Icon(Icons.expand_more_rounded, size: 18, color: AppColors.textFaint),
+            Icon(Icons.expand_more_rounded, size: 18, color: AppColors.textFaint),
           ]),
         ),
       ),

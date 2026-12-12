@@ -44,12 +44,12 @@ class KeywordsScreen extends StatelessWidget {
               child: NeuCard(
                 padding: const EdgeInsets.all(10),
                 borderRadius: 13,
-                child: const Icon(Icons.arrow_back_ios_rounded,
+                child: Icon(Icons.arrow_back_ios_rounded,
                     size: 18, color: AppColors.textMuted),
               ),
             ),
             const SizedBox(height: 18),
-            const Text('How people found you',
+            Text('How people found you',
                 style: TextStyle(
                     fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.textDark)),
             const SizedBox(height: 6),
@@ -57,7 +57,7 @@ class KeywordsScreen extends StatelessWidget {
               data?['month'] != null
                   ? 'Searches on Google in ${data!['month']}'
                   : 'Searches on Google',
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 18),
@@ -66,13 +66,13 @@ class KeywordsScreen extends StatelessWidget {
               NeuCard(
                 padding: const EdgeInsets.all(22),
                 child: Column(children: [
-                  const Icon(Icons.search_rounded, size: 32, color: AppColors.textHint),
+                  Icon(Icons.search_rounded, size: 32, color: AppColors.textHint),
                   const SizedBox(height: 12),
-                  const Text('No keyword data yet',
+                  Text('No keyword data yet',
                       style: TextStyle(
                           fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textDark)),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     'Google publishes these once a month, and only after a listing '
                     'has been active for a while. It will appear here when ready.',
                     textAlign: TextAlign.center,
@@ -97,14 +97,14 @@ class KeywordsScreen extends StatelessWidget {
                       textBaseline: TextBaseline.alphabetic,
                       children: [
                         Text('$discovery%',
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 40,
                                 fontWeight: FontWeight.w800,
                                 color: AppColors.textDark,
                                 height: 1,
                                 letterSpacing: -1.6)),
                         const SizedBox(width: 10),
-                        const Expanded(
+                        Expanded(
                           child: Text('found you without\nknowing your name',
                               style: TextStyle(
                                   fontSize: 13,
@@ -136,7 +136,7 @@ class KeywordsScreen extends StatelessWidget {
               // What to actually do about it. A share without an action is a
               // statistic; this is the part an owner can act on today.
               if (((data['gaps'] as List?) ?? []).isNotEmpty) ...[
-                const Text('WORTH ADDING TO YOUR PROFILE',
+                Text('WORTH ADDING TO YOUR PROFILE',
                     style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
@@ -165,13 +165,13 @@ class KeywordsScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text('${gap['keyword']}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                       fontSize: 13.5,
                                       fontWeight: FontWeight.w700,
                                       color: AppColors.textDark)),
                               const SizedBox(height: 2),
                               Text('"$missing" is not in your profile',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w500,
                                       color: AppColors.textMuted)),
@@ -180,7 +180,7 @@ class KeywordsScreen extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         Text('${asInt(gap['value'])}',
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w800,
                                 color: AppColors.textDark)),
@@ -192,7 +192,7 @@ class KeywordsScreen extends StatelessWidget {
               ],
 
               Row(children: [
-                const Expanded(
+                Expanded(
                   child: Text('WHAT THEY SEARCHED',
                       style: TextStyle(
                           fontSize: 11,
@@ -201,7 +201,7 @@ class KeywordsScreen extends StatelessWidget {
                           letterSpacing: 0.06)),
                 ),
                 Text('${list.length} terms',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textHint)),
               ]),
               const SizedBox(height: 10),
@@ -243,7 +243,7 @@ class _ShareBar extends StatelessWidget {
         Row(children: [
           Expanded(
             child: Text(label,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.textDark)),
           ),
           Text('$pct%',
@@ -251,7 +251,7 @@ class _ShareBar extends StatelessWidget {
         ]),
         const SizedBox(height: 2),
         Text(sub,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 11.5, fontWeight: FontWeight.w500, color: AppColors.textMuted)),
         const SizedBox(height: 7),
         ClipRRect(
@@ -298,7 +298,7 @@ class _KeywordRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('${row['keyword']}',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textDark)),
                 const SizedBox(height: 2),
                 Text(branded ? 'Knew your name' : 'New customer',
@@ -313,7 +313,7 @@ class _KeywordRow extends StatelessWidget {
           // Google reports small counts as "fewer than N" rather than a figure.
           // Rendering that as a precise number would be inventing data.
           Text(exact ? '$value' : '<$value',
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textDark)),
         ],
       ),

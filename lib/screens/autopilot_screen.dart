@@ -222,7 +222,7 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Autopilot',
               style: TextStyle(
                 fontSize: 22,
@@ -231,7 +231,7 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'We run your Google presence. Here is what has been done.',
               style: TextStyle(
                 fontSize: 13,
@@ -245,7 +245,7 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
               const SizedBox(height: 4),
             ],
             if (_loading)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 60),
                 child: Center(
                   child: CircularProgressIndicator(color: AppColors.accent),
@@ -258,13 +258,13 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.storefront_rounded,
                       size: 34,
                       color: AppColors.textHint,
                     ),
                     const SizedBox(height: 10),
-                    const Text(
+                    Text(
                       'Choose a business first',
                       style: TextStyle(
                         fontSize: 15,
@@ -273,7 +273,7 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
                       ),
                     ),
                     const SizedBox(height: 5),
-                    const Text(
+                    Text(
                       'Autopilot runs per business - select one to see what it has done.',
                       style: TextStyle(
                         fontSize: 12.5,
@@ -334,7 +334,7 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
               const SizedBox(width: 8),
               Text(
                 on ? 'Running' : 'Paused',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w900,
                   color: AppColors.textDark,
@@ -351,7 +351,7 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
           const SizedBox(height: 6),
           Text(
             lastRun != null ? 'Last checked ${_ago(lastRun)}' : 'Not run yet',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               color: AppColors.textMuted,
               fontWeight: FontWeight.w600,
@@ -391,7 +391,7 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.pending_actions_rounded,
                 size: 17,
                 color: AppColors.accent,
@@ -399,7 +399,7 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
               const SizedBox(width: 8),
               Text(
                 'Waiting for your approval (${_suggestions.length})',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
                   color: AppColors.textDark,
@@ -445,7 +445,7 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
                                   const SizedBox(width: 7),
                                   Text(
                                     label,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w800,
                                       color: AppColors.textMuted,
@@ -456,7 +456,7 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
                               const SizedBox(height: 6),
                               Text(
                                 '${s['summary'] ?? ''}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.textDark,
@@ -467,7 +467,7 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
                                 const SizedBox(height: 8),
                                 Text(
                                   '"$content"',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
                                     color: AppColors.textSub,
                                     fontWeight: FontWeight.w500,
@@ -514,7 +514,7 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'What we handle',
             style: TextStyle(
               fontSize: 14,
@@ -549,9 +549,9 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
             'Flags missing hours, phone, website or category.',
           ),
           const SizedBox(height: 6),
-          const Divider(height: 1, color: AppColors.border),
+          Divider(height: 1, color: AppColors.border),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'BEFORE IT GOES LIVE',
             style: TextStyle(
               fontSize: 10.5,
@@ -589,7 +589,7 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: AppColors.textDark,
@@ -598,7 +598,7 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
                 const SizedBox(height: 2),
                 Text(
                   help,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     color: AppColors.textMuted,
                     fontWeight: FontWeight.w500,
@@ -624,7 +624,7 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
         padding: const EdgeInsets.all(24),
         borderRadius: 20,
         child: Column(
-          children: const [
+          children: [
             Text('\u{1F916}', style: TextStyle(fontSize: 34)),
             SizedBox(height: 10),
             Text(
@@ -654,7 +654,7 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Recent activity',
           style: TextStyle(
             fontSize: 14,
@@ -696,7 +696,7 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
                       children: [
                         Text(
                           '${l['summary'] ?? l['action']}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                             color: AppColors.textDark,
@@ -708,7 +708,7 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
                             '${l['detail']}',
                             maxLines: 3,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
                               color: AppColors.textMuted,
                               fontWeight: FontWeight.w500,
@@ -722,7 +722,7 @@ class _AutopilotScreenState extends State<AutopilotScreen> {
                   const SizedBox(width: 8),
                   Text(
                     _ago(l['created_at'] as String?),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10,
                       color: AppColors.textFaint,
                       fontWeight: FontWeight.w600,

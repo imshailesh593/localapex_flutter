@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../utils/wire.dart';
+import '../widgets/apex_widgets.dart';
 import '../widgets/neu_widgets.dart';
 import '../widgets/business_switcher.dart';
 import '../providers/app_provider.dart';
@@ -23,6 +24,18 @@ double _credibilityScore(double rating, int reviews) {
   final n = reviews.toDouble();
   return (n / (n + _priorWeight)) * rating +
       (_priorWeight / (n + _priorWeight)) * _priorMean;
+}
+
+/// The comparison, opened from Ranking.
+class RankingsPage extends StatelessWidget {
+  const RankingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: AppColors.base,
+        appBar: const ApexBar(),
+        body: const SafeArea(top: false, child: RankingsScreen()),
+      );
 }
 
 /// Where a business stands, and how it compares to what is nearby.
@@ -193,14 +206,7 @@ class _RankingsScreenState extends State<RankingsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Competition Tracker',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textDark,
-              ),
-            ),
+            const PageTitle('Competitors'),
             const SizedBox(height: 12),
 
             BusinessSwitcherChip(app: app),
@@ -215,13 +221,13 @@ class _RankingsScreenState extends State<RankingsScreen> {
                 borderRadius: 20,
                 child: Column(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.storefront_rounded,
                       size: 34,
                       color: AppColors.textHint,
                     ),
                     const SizedBox(height: 10),
-                    const Text(
+                    Text(
                       'Choose a business first',
                       style: TextStyle(
                         fontSize: 15,
@@ -230,7 +236,7 @@ class _RankingsScreenState extends State<RankingsScreen> {
                       ),
                     ),
                     const SizedBox(height: 5),
-                    const Text(
+                    Text(
                       'Ranking is measured per business - select one to see where it stands.',
                       style: TextStyle(
                         fontSize: 12.5,
@@ -271,14 +277,14 @@ class _RankingsScreenState extends State<RankingsScreen> {
                           color: AppColors.accentWash,
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.fact_check_rounded,
                           size: 18,
                           color: AppColors.accent,
                         ),
                       ),
                       const SizedBox(width: 12),
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -301,7 +307,7 @@ class _RankingsScreenState extends State<RankingsScreen> {
                           ],
                         ),
                       ),
-                      const Icon(
+                      Icon(
                         Icons.chevron_right_rounded,
                         size: 20,
                         color: AppColors.textHint,
@@ -318,7 +324,7 @@ class _RankingsScreenState extends State<RankingsScreen> {
               // leaderboard is a per-business comparison and does not
               // meaningfully combine across several addresses.
               if (app.managedLocations.length > 1) ...[
-                const Text(
+                Text(
                   'ALL BUSINESSES',
                   style: TextStyle(
                     fontSize: 11,
@@ -348,7 +354,7 @@ class _RankingsScreenState extends State<RankingsScreen> {
               ],
 
               if (_loading) ...[
-                const Center(
+                Center(
                   child: Padding(
                     padding: EdgeInsets.all(40),
                     child: CircularProgressIndicator(
@@ -386,7 +392,7 @@ class _RankingsScreenState extends State<RankingsScreen> {
                       Expanded(
                         child: Text(
                           _error!,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textMuted,
                             fontWeight: FontWeight.w600,
                           ),
@@ -409,7 +415,7 @@ class _RankingsScreenState extends State<RankingsScreen> {
                         color: AppColors.amber,
                       ),
                       const SizedBox(height: 10),
-                      const Text(
+                      Text(
                         'No competitors yet',
                         style: TextStyle(
                           fontSize: 15,
@@ -420,7 +426,7 @@ class _RankingsScreenState extends State<RankingsScreen> {
                       const SizedBox(height: 5),
                       Text(
                         'See how ${myName == 'Your business' ? 'this business' : myName} compares with businesses like it nearby.',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           color: AppColors.textMuted,
                           fontWeight: FontWeight.w500,
@@ -568,7 +574,7 @@ class _RankingsScreenState extends State<RankingsScreen> {
 
                 Text(
                   'LEADERBOARD · ${myName == 'Your business' ? 'NEARBY' : myName.toUpperCase()}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: AppColors.textMuted,
@@ -676,7 +682,7 @@ class _RankingsScreenState extends State<RankingsScreen> {
                 ),
               ),
               const SizedBox(width: 10),
-              const Text(
+              Text(
                 'Why you\'re behind',
                 style: TextStyle(
                   fontSize: 13,
@@ -693,7 +699,7 @@ class _RankingsScreenState extends State<RankingsScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(top: 5),
                     child: Icon(
                       Icons.circle,
@@ -705,7 +711,7 @@ class _RankingsScreenState extends State<RankingsScreen> {
                   Expanded(
                     child: Text(
                       r,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
                         color: AppColors.textMuted,
                         fontWeight: FontWeight.w500,
@@ -761,7 +767,7 @@ class _RankingsScreenState extends State<RankingsScreen> {
                           name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w800,
                             color: AppColors.textMid,
@@ -779,7 +785,7 @@ class _RankingsScreenState extends State<RankingsScreen> {
                             color: AppColors.accentWash,
                             borderRadius: BorderRadius.circular(5),
                           ),
-                          child: const Text(
+                          child: Text(
                             'VIEWING',
                             style: TextStyle(
                               fontSize: 8.5,
@@ -795,7 +801,7 @@ class _RankingsScreenState extends State<RankingsScreen> {
                   if (city != null)
                     Text(
                       city,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10.5,
                         color: AppColors.textFaint,
                         fontWeight: FontWeight.w600,
@@ -810,7 +816,7 @@ class _RankingsScreenState extends State<RankingsScreen> {
             ],
             _MiniStat(value: '${reviewNum ?? 0}', label: 'reviews'),
             const SizedBox(width: 6),
-            const Icon(
+            Icon(
               Icons.chevron_right_rounded,
               size: 18,
               color: AppColors.textHint,
@@ -850,10 +856,10 @@ class _RankingsScreenState extends State<RankingsScreen> {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(8),
               gradient: isYou
-                  ? const LinearGradient(
+                  ? LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [Color(0xFF7D84E0), Color(0xFF6A72D8)],
+                      colors: [AppColors.accentLight, AppColors.accent],
                     )
                   : null,
               color: isYou ? null : AppColors.base,
@@ -897,7 +903,7 @@ class _RankingsScreenState extends State<RankingsScreen> {
                       ),
                     ),
                     if (isYou)
-                      const Text(
+                      Text(
                         ' · YOU',
                         style: TextStyle(
                           fontSize: 9,
@@ -909,7 +915,7 @@ class _RankingsScreenState extends State<RankingsScreen> {
                 ),
                 Text(
                   sub,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 10,
                     color: AppColors.textFaint,
                     fontWeight: FontWeight.w600,
@@ -936,7 +942,7 @@ class _MiniStat extends StatelessWidget {
       children: [
         Text(
           value,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w800,
             color: AppColors.textDark,
@@ -944,7 +950,7 @@ class _MiniStat extends StatelessWidget {
         ),
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 9,
             fontWeight: FontWeight.w600,
             color: AppColors.textFaint,

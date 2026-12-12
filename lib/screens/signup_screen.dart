@@ -47,12 +47,12 @@ class _SignupScreenState extends State<SignupScreen> {
             GestureDetector(
               onTap: () => Navigator.pop(context),
               child: NeuCard(padding: const EdgeInsets.all(10), borderRadius: 13,
-                  child: const Icon(Icons.arrow_back_ios_rounded, size: 18, color: AppColors.textMuted)),
+                  child: Icon(Icons.arrow_back_ios_rounded, size: 18, color: AppColors.textMuted)),
             ),
             const SizedBox(height: 20),
-            const Text('Create your account', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+            Text('Create your account', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: AppColors.textDark)),
             const SizedBox(height: 6),
-            const Text('No card needed to get started.', style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
+            Text('No card needed to get started.', style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
             const SizedBox(height: 24),
             const FieldLabel('FULL NAME'),
             NeuTextField(hint: 'Your name', controller: _name),
@@ -64,12 +64,12 @@ class _SignupScreenState extends State<SignupScreen> {
             NeuTextField(hint: '••••••••••', controller: _password, obscure: _obscure,
               suffix: GestureDetector(
                 onTap: () => setState(() => _obscure = !_obscure),
-                child: Text(_obscure ? 'Show' : 'Hide', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.accent)),
+                child: Text(_obscure ? 'Show' : 'Hide', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.accent)),
               ),
             ),
             if (_error != null) ...[
               const SizedBox(height: 10),
-              Text(_error!, style: const TextStyle(fontSize: 12, color: AppColors.red, fontWeight: FontWeight.w600)),
+              Text(_error!, style: TextStyle(fontSize: 12, color: AppColors.red, fontWeight: FontWeight.w600)),
             ],
             const SizedBox(height: 22),
             NeuButton(label: 'Create account', loading: _loading, onTap: _register),
@@ -77,7 +77,7 @@ class _SignupScreenState extends State<SignupScreen> {
             Center(
               child: GestureDetector(
                 onTap: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const LoginScreen())),
-                child: RichText(text: const TextSpan(
+                child: RichText(text: TextSpan(
                   text: 'Already have an account? ',
                   style: TextStyle(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w500),
                   children: [TextSpan(text: 'Sign in', style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w800))],

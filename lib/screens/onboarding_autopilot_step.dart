@@ -69,16 +69,16 @@ class _OnboardingAutopilotStepState extends State<OnboardingAutopilotStep> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Turn on the basics',
+            Text('Turn on the basics',
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.textDark)),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               "Two things Autopilot can start doing right away. You can change these, or add more, any time from Autopilot.",
               style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.5),
             ),
             const SizedBox(height: 24),
             if (_loading)
-              const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator(color: AppColors.accent)))
+              Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator(color: AppColors.accent)))
             else
               NeuCard(
                 padding: const EdgeInsets.all(18),
@@ -91,7 +91,7 @@ class _OnboardingAutopilotStepState extends State<OnboardingAutopilotStep> {
                       _replyGood,
                       (v) => _toggle('auto_reply_positive', v, (x) => setState(() => _replyGood = x)),
                     ),
-                    const Divider(height: 22, color: AppColors.border),
+                    Divider(height: 22, color: AppColors.border),
                     _row(
                       'Answer questions',
                       'Replies to questions asked on your Google listing.',
@@ -122,9 +122,9 @@ class _OnboardingAutopilotStepState extends State<OnboardingAutopilotStep> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textDark)),
+              Text(title, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textDark)),
               const SizedBox(height: 2),
-              Text(help, style: const TextStyle(fontSize: 11, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.4)),
+              Text(help, style: TextStyle(fontSize: 11, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.4)),
             ],
           ),
         ),

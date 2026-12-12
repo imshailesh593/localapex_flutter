@@ -88,14 +88,14 @@ class _ContactPickerScreenState extends State<ContactPickerScreen> {
               child: NeuCard(
                 padding: const EdgeInsets.all(10),
                 borderRadius: 13,
-                child: const Icon(Icons.arrow_back_ios_rounded, size: 18, color: AppColors.textMuted),
+                child: Icon(Icons.arrow_back_ios_rounded, size: 18, color: AppColors.textMuted),
               ),
             ),
             const SizedBox(height: 18),
-            const Text('Choose contacts',
+            Text('Choose contacts',
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.textDark)),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Only the people you tick are saved to LocalApex. The rest of your address book stays on your phone.',
               style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.4),
             ),
@@ -111,7 +111,7 @@ class _ContactPickerScreenState extends State<ContactPickerScreen> {
                 Expanded(
                   child: Text(
                     '${_chosen.length} of ${widget.entries.length} chosen',
-                    style: const TextStyle(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w600),
+                    style: TextStyle(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w600),
                   ),
                 ),
                 // Acts on what the search shows, so "search Sharma, select
@@ -125,14 +125,14 @@ class _ContactPickerScreenState extends State<ContactPickerScreen> {
                       allVisibleChosen
                           ? 'Clear'
                           : (_query.trim().isEmpty ? 'Select all' : 'Select all ${visible.length} shown'),
-                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.accent),
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.accent),
                     ),
                   ),
               ],
             ),
             Expanded(
               child: visible.isEmpty
-                  ? const Center(
+                  ? Center(
                       child: Text('No contacts match',
                           style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w600)),
                     )
@@ -172,7 +172,7 @@ class _ContactPickerScreenState extends State<ContactPickerScreen> {
                                       ),
                                       const SizedBox(height: 2),
                                       Text(e.phone,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                               fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
                                     ],
                                   ),

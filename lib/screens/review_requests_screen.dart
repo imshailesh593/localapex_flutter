@@ -170,10 +170,10 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Ask for reviews',
+            Text('Ask for reviews',
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.textDark)),
             const SizedBox(height: 4),
-            const Text('Each message opens ready to send. Press send in WhatsApp.',
+            Text('Each message opens ready to send. Press send in WhatsApp.',
                 style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
             const SizedBox(height: 20),
 
@@ -184,12 +184,12 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
                 padding: const EdgeInsets.all(24),
                 borderRadius: 20,
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.storefront_rounded, size: 34, color: AppColors.textHint),
+                  Icon(Icons.storefront_rounded, size: 34, color: AppColors.textHint),
                   const SizedBox(height: 10),
-                  const Text('Choose a business first',
+                  Text('Choose a business first',
                       style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textDark)),
                   const SizedBox(height: 5),
-                  const Text('Requests link to that business\'s Google review page - select one to send them.',
+                  Text('Requests link to that business\'s Google review page - select one to send them.',
                       style: TextStyle(fontSize: 12.5, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.45),
                       textAlign: TextAlign.center),
                   const SizedBox(height: 18),
@@ -197,7 +197,7 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
                 ]),
               )
             else if (_loading)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 60),
                 child: Center(child: CircularProgressIndicator(color: AppColors.accent)),
               )
@@ -239,10 +239,10 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Add a customer',
+          Text('Add a customer',
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textDark)),
           const SizedBox(height: 4),
-          const Text('Indian numbers get +91 automatically.',
+          Text('Indian numbers get +91 automatically.',
               style: TextStyle(fontSize: 11, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
           const SizedBox(height: 14),
           NeuTextField(hint: 'Name (optional)', controller: _nameCtrl),
@@ -416,7 +416,7 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
           child: const Icon(Icons.warning_amber_rounded, size: 17, color: AppColors.amber),
         ),
         const SizedBox(width: 12),
-        const Expanded(
+        Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Go steady, or WhatsApp may block your number',
                 style: TextStyle(
@@ -448,7 +448,7 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
       return NeuCard(
         padding: const EdgeInsets.all(18),
         borderRadius: 20,
-        child: Column(children: const [
+        child: Column(children: [
           Icon(Icons.contacts_rounded, size: 28, color: AppColors.textHint),
           SizedBox(height: 10),
           Text('No saved contacts yet',
@@ -474,13 +474,13 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            const Expanded(
+            Expanded(
               child: Text('Saved contacts',
                   style: TextStyle(
                       fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textDark)),
             ),
             Text('${_contacts.length}',
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textHint)),
           ]),
           const SizedBox(height: 10),
@@ -524,7 +524,7 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
                       Text('${c['name'] ?? c['phone']}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textDark)),
                       Text(
                         recent ? '+${c['phone']} · ${_askedAgo(c['last_requested_at'] as String?)}' : '+${c['phone']}',
@@ -543,7 +543,7 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
           }),
 
           if (selectable.isEmpty && _contacts.isNotEmpty)
-            const Text('Everyone here was asked in the last month.',
+            Text('Everyone here was asked in the last month.',
                 style: TextStyle(
                     fontSize: 11.5, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
 
@@ -586,12 +586,12 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
                         (r['customer_name'] as String?)?.isNotEmpty == true
                             ? r['customer_name'] as String
                             : 'Customer',
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textDark),
                       ),
                       const SizedBox(height: 2),
                       Text('+${r['phone']}',
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w600)),
                     ],
                   ),
@@ -599,7 +599,7 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
                 if (pending) ...[
                   GestureDetector(
                     onTap: () => _skip(r['id'] as String),
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       child: Text('Skip',
                           style: TextStyle(
@@ -648,12 +648,12 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
             const SizedBox(height: 10),
             Text(title,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textDark)),
             const SizedBox(height: 6),
             Text(body,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.5)),
           ],
         ),

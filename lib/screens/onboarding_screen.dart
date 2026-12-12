@@ -38,7 +38,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _controller = PageController();
   int _page = 0;
 
-  static const _slides = <_Slide>[
+  static List<_Slide> get _slides => <_Slide>[
     _Slide(
       icon: Icons.auto_awesome_rounded,
       gradient: AppGradients.violet,
@@ -142,7 +142,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       onTap: _openLogin,
                       child: Text(
                         last ? '' : 'Skip',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           color: AppColors.textMuted,
                           fontWeight: FontWeight.w700,
@@ -186,7 +186,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 NeuButton(label: last ? 'Get started' : 'Next', onTap: _next),
                 if (last) ...[
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     'Free audit first. No card needed to see where you stand.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -236,7 +236,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               const SizedBox(height: 26),
               Text(
                 s.title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 30,
                   fontWeight: FontWeight.w900,
                   color: AppColors.textDark,
@@ -246,7 +246,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               const SizedBox(height: 12),
               Text(
                 s.body,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   color: AppColors.textMuted,
                   fontWeight: FontWeight.w500,
@@ -264,7 +264,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         margin: const EdgeInsets.only(top: 5),
                         width: 16,
                         height: 16,
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           color: AppColors.accent,
                           shape: BoxShape.circle,
                         ),
@@ -278,7 +278,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       Expanded(
                         child: Text(
                           p,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             color: AppColors.textSub,
                             fontWeight: FontWeight.w600,

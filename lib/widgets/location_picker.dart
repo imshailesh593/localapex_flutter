@@ -36,12 +36,12 @@ class LocationPicker extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 14),
         child: Row(
           children: [
-            const Icon(Icons.storefront_rounded, size: 15, color: AppColors.textFaint),
+            Icon(Icons.storefront_rounded, size: 15, color: AppColors.textFaint),
             const SizedBox(width: 7),
             Expanded(
               child: Text(name,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textMuted)),
             ),
           ],
@@ -57,10 +57,10 @@ class LocationPicker extends StatelessWidget {
           child: DropdownButton<String?>(
             value: selectedId,
             isExpanded: true,
-            hint: const Text('Choose a location',
+            hint: Text('Choose a location',
                 style: TextStyle(
                     fontSize: 14, color: AppColors.textHint, fontWeight: FontWeight.w600)),
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 14, color: AppColors.textDark, fontWeight: FontWeight.w600),
             items: [
               if (allowAll)

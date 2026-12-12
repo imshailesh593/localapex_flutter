@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LocalApex app — redesign proposal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Mukta:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* Map paper: light enough to read in daylight, tinted so it never looks like a blank admin page. */
+    --paper: #E9EFE6;
+    --block: #DCE5D7;
+    --surface: #FFFFFF;
+    --ink: #12261F;
+    --muted: #5B6C63;
+    --line: #D2DCCE;
+    /* Pine is the one colour that means "you can tap this". */
+    --pine: #0E6B57;
+    --pine-deep: #0A4C3E;
+    --pine-wash: #DCEFE8;
+    /* Marigold is reserved for your position and your stars. */
+    --marigold: #F2A71B;
+    --marigold-wash: #FDF1D8;
+    --chili: #C4402B;
+    --chili-wash: #FBE6E1;
+
+    --display: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
+    --body: 'Mukta', system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--body);
+    color: var(--ink);
+    background: #C9D3C4;
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible { outline: 3px solid var(--marigold); outline-offset: 2px; border-radius: 6px; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+
+  /* ---------- Presentation canvas ---------- */
+  .intro {
+    max-width: 1640px; margin: 0 auto; padding: 56px 40px 8px;
+    display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: end;
+  }
+  .intro h1 {
+    font-family: var(--display); font-weight: 900; text-transform: uppercase;
+    font-size: clamp(44px, 6vw, 84px); line-height: .88; letter-spacing: .5px;
+  }
+  .intro h1 span { color: var(--pine-deep); }
+  .intro p { font-size: 18px; line-height: 1.5; color: #2E433A; max-width: 56ch; margin-top: 16px; }
+  .tokens { display: grid; gap: 14px; }
+  .swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .sw { border-radius: 12px; height: 64px; padding: 8px; display: flex; flex-direction: column; justify-content: flex-end;
+        font-size: 11px; line-height: 1.15; font-weight: 600; border: 1px solid rgba(0,0,0,.06); }
+  .sw b { display: block; font-size: 12px; }
+  .type-specimen { display: flex; gap: 24px; align-items: baseline; background: var(--paper); border-radius: 14px; padding: 14px 18px; }
+  .type-specimen .big { font-family: var(--display); font-weight: 900; font-size: 54px; line-height: .9; }
+  .type-specimen .small { font-size: 14px; color: var(--muted); line-height: 1.4; }
+  .type-specimen .small strong { color: var(--ink); font-size: 16px; }
+
+  .stage {
+    max-width: 1640px; margin: 0 auto; padding: 36px 40px 72px;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; justify-items: center;
+  }
+  figure { display: grid; gap: 18px; justify-items: center; width: 100%; max-width: 380px; }
+  figcaption { font-size: 15px; line-height: 1.45; color: #253A31; }
+  figcaption strong { display: block; font-family: var(--display); font-weight: 800; font-size: 22px;
+                      text-transform: uppercase; letter-spacing: .4px; color: var(--ink); margin-bottom: 2px; }
+
+  /* ---------- Phone ---------- */
+  .phone {
+    width: 100%; max-width: 360px; aspect-ratio: 360 / 760;
+    border-radius: 46px; padding: 9px; background: #0D1613;
+    box-shadow: 0 30px 60px -20px rgba(12, 30, 24, .45), inset 0 0 0 1.5px #2a3a34;
+  }
+  .screen {
+    position: relative; height: 100%; border-radius: 38px; overflow: hidden;
+    background: var(--paper); display: flex; flex-direction: column;
+  }
+  .status { display: flex; justify-content: space-between; align-items: center; padding: 14px 26px 4px;
+            font-size: 14px; font-weight: 700; }
+  .island { position: absolute; top: 10px; left: 50%; translate: -50% 0; width: 96px; height: 28px; border-radius: 20px; background: #0D1613; }
+  .status .icons { display: flex; gap: 5px; align-items: center; }
+  .content { flex: 1; overflow: hidden; padding: 6px 16px 0; display: flex; flex-direction: column; gap: 12px; }
+  .content > * { flex-shrink: 0; }
+
+  /* ---------- Shared app parts ---------- */
+  .topbar { display: flex; align-items: center; gap: 10px; padding-top: 4px; }
+  .topbar .biz { flex: 1; min-width: 0; }
+  .biz-name { font-weight: 800; font-size: 17px; line-height: 1.1; display: flex; align-items: center; gap: 4px; }
+  .biz-sub { font-size: 13px; color: var(--muted); line-height: 1.2; }
+  .icon-btn { width: 38px; height: 38px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; position: relative; }
+  .icon-btn .dot { position: absolute; top: 8px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--chili); border: 2px solid var(--surface); }
+  .avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--pine-deep); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+  .page-title { font-family: var(--display); font-weight: 900; font-size: 34px; text-transform: uppercase; line-height: 1; letter-spacing: .3px; }
+
+  .card { background: var(--surface); border-radius: 20px; padding: 14px; }
+  .label { font-size: 12px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); }
+  .num { font-family: var(--display); font-weight: 800; font-variant-numeric: tabular-nums; }
+  .up { color: var(--pine); } .down { color: var(--chili); }
+
+  .btn { border-radius: 14px; padding: 9px 14px; font-weight: 700; font-size: 14px; line-height: 1.1; }
+  .btn-primary { background: var(--pine); color: #fff; }
+  .btn-quiet { background: var(--pine-wash); color: var(--pine-deep); }
+
+  .chips { display: flex; gap: 6px; flex-wrap: nowrap; overflow: hidden; }
+  .chip { flex: none; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600; background: var(--surface); color: var(--ink); }
+  .chip[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .chip .n { background: var(--chili); color: #fff; border-radius: 999px; padding: 0 6px; margin-left: 4px; font-size: 11px; }
+
+  /* Bottom nav: four destinations, labels always shown. */
+  .nav { display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 10px 22px; background: var(--surface);
+         border-top: 1px solid var(--line); }
+  .nav button { display: grid; justify-items: center; gap: 2px; font-size: 12px; font-weight: 600; color: var(--muted); padding: 4px 0; }
+  .nav button[aria-current="page"] { color: var(--pine-deep); }
+  .nav button[aria-current="page"] .ico { background: var(--pine-wash); }
+  .nav .ico { width: 52px; height: 28px; border-radius: 14px; display: grid; place-items: center; }
+
+  /* ---------- Signature: rank as a route on map paper ---------- */
+  .map {
+    position: relative; border-radius: 20px; overflow: hidden; background-color: var(--block);
+    /* City blocks: the street grid is drawn as white gaps between blocks. */
+    background-image:
+      linear-gradient(90deg, #F6F8F4 0 5px, transparent 5px),
+      linear-gradient(0deg, #F6F8F4 0 5px, transparent 5px);
+    background-size: 46px 38px;
+  }
+  .map svg { display: block; width: 100%; height: auto; }
+  .route-casing { fill: none; stroke: #fff; stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; }
+  .route { fill: none; stroke: var(--pine); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+  .route-past { fill: none; stroke: var(--pine); stroke-width: 3; stroke-dasharray: 2 7; stroke-linecap: round; opacity: .55; }
+  .stop { fill: #fff; stroke: var(--pine); stroke-width: 3; }
+  .pin-shadow { fill: rgba(18, 38, 31, .18); }
+  .pin { fill: var(--marigold); stroke: var(--ink); stroke-width: 2; }
+  .pin-text { font-family: var(--display); font-weight: 900; fill: var(--ink); text-anchor: middle; }
+  .axis { font-family: var(--body); font-weight: 700; font-size: 11px; fill: var(--muted); }
+  .top-line { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 4; opacity: .35; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .route { stroke-dasharray: 600; stroke-dashoffset: 600; animation: draw 1.6s cubic-bezier(.6,.1,.2,1) .3s forwards; }
+    .pin-group { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; animation: drop .45s cubic-bezier(.3,1.6,.5,1) 1.7s forwards; }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    @keyframes drop { from { opacity: 0; transform: translateY(-14px) scale(.8); } to { opacity: 1; transform: none; } }
+  }
+
+  /* ---------- Today ---------- */
+  .hero { display: grid; }
+  .hero .map { border-radius: 22px 22px 0 0; }
+  .hero-body { background: var(--surface); border-radius: 0 0 22px 22px; padding: 12px 14px 14px; display: flex; align-items: flex-end; gap: 12px; }
+  .hero-rank { font-family: var(--display); font-weight: 900; font-size: 64px; line-height: .8; color: var(--ink); }
+  .hero-rank sup { font-size: 30px; vertical-align: top; position: relative; top: 4px; margin-right: 1px; }
+  .hero-text { flex: 1; font-size: 14px; line-height: 1.3; color: var(--muted); }
+  .hero-text strong { display: block; color: var(--ink); font-size: 15px; }
+  .delta { display: inline-block; margin-top: 4px; background: var(--pine-wash); color: var(--pine-deep); border-radius: 8px; padding: 1px 7px; font-weight: 700; font-size: 12.5px; }
+
+  .todo { padding: 4px 0; }
+  .todo-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+  .todo-row + .todo-row { border-top: 1px solid var(--line); }
+  .todo-ico { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; flex: none; }
+  .todo-txt { flex: 1; min-width: 0; }
+  .todo-txt b { display: block; font-size: 15px; line-height: 1.2; }
+  .todo-txt span { display: block; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--surface); border-radius: 18px; padding: 10px 4px; }
+  .stat { padding: 0 8px; }
+  .stat + .stat { border-left: 1px solid var(--line); }
+  .stat .num { font-size: 25px; line-height: 1; display: block; margin: 3px 0 1px; }
+  .stat .meta { font-size: 12px; font-weight: 600; color: var(--muted); line-height: 1.1; }
+  .stat .chg { font-size: 12px; font-weight: 700; }
+
+  /* ---------- Reviews ---------- */
+  .rating-line { display: flex; align-items: baseline; gap: 6px; }
+  .rating-line .num { font-size: 34px; line-height: 1; }
+  .stars { color: var(--marigold); letter-spacing: 1px; font-size: 14px; }
+  .stars .off { color: #C9D2C5; }
+  .review { display: grid; gap: 8px; }
+  .review-head { display: flex; gap: 10px; align-items: center; }
+  .review-head .who { flex: 1; }
+  .review-head .who b { display: block; font-size: 15px; line-height: 1.15; }
+  .review-head .who span { font-size: 12.5px; color: var(--muted); }
+  .face { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+  .review p { font-size: 14.5px; line-height: 1.4; }
+  .draft { border-left: 3px solid var(--pine); background: #F2F7F4; border-radius: 4px 12px 12px 4px; padding: 8px 10px; font-size: 14px; line-height: 1.4; }
+  .draft .label { color: var(--pine-deep); font-size: 11px; display: block; margin-bottom: 2px; }
+  .review.low .draft { border-left-color: var(--chili); background: #FBF3F1; }
+  .review.low .draft .label { color: var(--chili); }
+  .actions { display: flex; gap: 8px; }
+
+  /* ---------- Ranking ---------- */
+  .kw-select { display: flex; align-items: center; justify-content: space-between; background: var(--surface); border-radius: 14px; padding: 9px 12px; font-weight: 700; font-size: 15px; }
+  .kw-select span { color: var(--muted); font-weight: 500; font-size: 13px; }
+  .kw-list { padding: 2px 0; }
+  .kw { display: grid; grid-template-columns: 1fr auto 46px; align-items: center; gap: 10px; padding: 6px 14px; }
+  .kw + .kw { border-top: 1px solid var(--line); }
+  .kw .q { font-size: 14.5px; font-weight: 600; line-height: 1.2; }
+  .kw .pos { font-family: var(--display); font-weight: 800; font-size: 24px; line-height: 1; }
+  .kw .pos.you { background: var(--marigold); border-radius: 8px; padding: 2px 7px 0; }
+  .kw .chg { font-size: 13px; font-weight: 700; text-align: right; }
+  .kw-foot { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--muted); padding: 2px 2px 0; }
+  .kw-foot a { color: var(--pine-deep); font-weight: 700; text-decoration: none; }
+
+  /* ---------- Create ---------- */
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--block); border-radius: 14px; padding: 3px; }
+  .seg button { padding: 7px 0; border-radius: 11px; font-weight: 700; font-size: 14px; color: var(--muted); }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); }
+  .credits { display: flex; align-items: center; justify-content: space-between; background: var(--marigold-wash); border-radius: 14px; padding: 8px 12px; font-size: 14px; }
+  .credits b { font-family: var(--display); font-size: 22px; font-weight: 800; margin-right: 4px; }
+  .credits a { color: var(--ink); font-weight: 700; }
+  .brief { display: grid; gap: 10px; }
+  .brief .ask { font-weight: 700; font-size: 15px; }
+  .brief .field { background: var(--paper); border-radius: 12px; padding: 9px 11px; font-size: 14px; line-height: 1.35; color: var(--ink); min-height: 58px; }
+  .opts { display: flex; gap: 6px; }
+  .opt { border: 1.5px solid var(--line); border-radius: 10px; padding: 4px 10px; font-size: 13px; font-weight: 600; }
+  .opt[aria-pressed="true"] { border-color: var(--pine); background: var(--pine-wash); color: var(--pine-deep); }
+  .vids { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .vid { background: var(--surface); border-radius: 16px; padding: 6px; display: grid; gap: 6px; }
+  .thumb { aspect-ratio: 9 / 13; border-radius: 12px; position: relative; overflow: hidden; display: grid; place-items: center; }
+  .thumb.ready { background: linear-gradient(160deg, #F7C863 0%, #E0873A 45%, #7A2E2A 100%); }
+  .thumb.ready::after { content: ""; position: absolute; inset: auto 0 0; height: 40%; background: linear-gradient(transparent, rgba(0,0,0,.35)); }
+  .thumb.making { background: var(--block);
+    background-image: repeating-linear-gradient(-45deg, transparent 0 10px, rgba(255,255,255,.55) 10px 20px); }
+  @media (prefers-reduced-motion: no-preference) {
+    .thumb.making { background-size: 200% 200%; animation: slide 2.4s linear infinite; }
+    @keyframes slide { to { background-position: 56px 0; } }
+  }
+  .play { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.92); display: grid; place-items: center; z-index: 1; }
+  .dur { position: absolute; bottom: 6px; right: 7px; z-index: 1; color: #fff; font-size: 12px; font-weight: 700; }
+  .vid-meta { padding: 0 4px 4px; }
+  .vid-meta b { display: block; font-size: 13.5px; line-height: 1.2; }
+  .tag { display: inline-block; font-size: 11.5px; font-weight: 700; border-radius: 6px; padding: 0 6px; margin-top: 2px; }
+  .tag.ok { background: var(--pine-wash); color: var(--pine-deep); }
+  .tag.wait { background: var(--block); color: var(--ink); }
+
+  /* ---------- Responsive canvas ---------- */
+  @media (max-width: 1400px) { .stage { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 900px) {
+    .intro { grid-template-columns: 1fr; padding: 36px 20px 0; gap: 24px; }
+    .stage { grid-template-columns: 1fr; padding: 28px 16px 56px; }
+    .swatches { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header class="intro">
+  <div>
+    <h1>LocalApex app,<br><span>redrawn around your spot on the map</span></h1>
+    <p>The app opens on what needs you today and where you stand on Google. Your ranking is drawn as a route on map paper, climbing week by week toward #1. Everything else stays quiet: one colour for actions, one for your position and your stars.</p>
+  </div>
+  <div class="tokens" aria-label="Design tokens">
+    <div class="swatches">
+      <div class="sw" style="background:#E9EFE6"><b>Map paper</b>#E9EFE6</div>
+      <div class="sw" style="background:#DCE5D7"><b>Block</b>#DCE5D7</div>
+      <div class="sw" style="background:#12261F;color:#fff"><b>Ink</b>#12261F</div>
+      <div class="sw" style="background:#0E6B57;color:#fff"><b>Pine · tap</b>#0E6B57</div>
+      <div class="sw" style="background:#F2A71B"><b>Marigold · you</b>#F2A71B</div>
+      <div class="sw" style="background:#C4402B;color:#fff"><b>Chili · urgent</b>#C4402B</div>
+    </div>
+    <div class="type-specimen">
+      <div class="big">#2 3,412</div>
+      <div class="small"><strong>Big Shoulders Display</strong> for ranks, numbers and screen titles.<br><strong>Mukta</strong> for everything you read. It also covers Hindi, so हिंदी looks native.</div>
+    </div>
+  </div>
+</header>
+
+<main class="stage">
+
+  <!-- ============ 1. TODAY ============ -->
+  <figure>
+    <div class="phone" role="img" aria-label="Today screen mockup">
+      <div class="screen">
+        <div class="island"></div>
+        <div class="status"><span>9:41</span><span class="icons">
+          <svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1" fill="#12261F"/><rect x="4.5" y="5" width="3" height="6" rx="1" fill="#12261F"/><rect x="9" y="2.5" width="3" height="8.5" rx="1" fill="#12261F"/><rect x="13.5" y="0" width="3" height="11" rx="1" fill="#12261F"/></svg>
+          <svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3" fill="none" stroke="#12261F" opacity=".4"/><rect x="2" y="2" width="16" height="8" rx="2" fill="#12261F"/><rect x="22.5" y="4" width="2" height="4" rx="1" fill="#12261F" opacity=".4"/></svg>
+        </span></div>
+
+        <div class="content">
+          <div class="topbar">
+            <div class="biz">
+              <div class="biz-name">Maveric Dental Care
+                <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="#12261F" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="biz-sub">Kothrud, Pune · 4.7 ★</div>
+            </div>
+            <button class="icon-btn" aria-label="Notifications, 2 unread">
+              <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15L6 16zM10 20a2 2 0 004 0" stroke="#12261F" stroke-width="2" fill="none" stroke-linejoin="round"/></svg>
+              <span class="dot"></span>
+            </button>
+            <button class="avatar" aria-label="Your profile">SK</button>
+          </div>
+
+          <!-- Signature, compact -->
+          <section class="hero" aria-label="Your Google ranking">
+            <div class="map">
+              <svg viewBox="0 -22 320 128" aria-hidden="true">
+                <line class="top-line" x1="0" y1="18" x2="320" y2="18"/>
+                <text class="axis" x="8" y="13">#1</text>
+                <path class="route-casing" d="M24 98 L70 90 L114 90 L158 74 L204 66 L250 50 L292 34"/>
+                <path class="route" d="M24 98 L70 90 L114 90 L158 74 L204 66 L250 50 L292 34"/>
+                <circle class="stop" cx="24" cy="98" r="4.5"/>
+                <circle class="stop" cx="250" cy="50" r="4.5"/>
+                <g class="pin-group">
+                  <ellipse class="pin-shadow" cx="292" cy="36" rx="8" ry="3"/>
+                  <path class="pin" d="M292 34 C292 34 276 18 276 8 A16 16 0 0 1 308 8 C308 18 292 34 292 34 Z" transform="translate(0,-4)"/>
+                  <text class="pin-text" x="292" y="11" font-size="17">2</text>
+                </g>
+              </svg>
+            </div>
+            <div class="hero-body">
+              <div class="hero-rank"><sup>#</sup>2</div>
+              <div class="hero-text">
+                <strong>for “dentist near me”</strong>
+                in Google Maps results
+                <br><span class="delta">▲ up 2 this week</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="card todo" aria-label="Needs you">
+            <div class="label" style="padding:4px 14px 2px">Needs you · 3</div>
+            <div class="todo-row">
+              <div class="todo-ico" style="background:var(--marigold-wash)">
+                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" fill="#F2A71B" stroke="#12261F" stroke-width="1.5" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="todo-txt"><b>Reply to 3 reviews</b><span>2 replies already drafted for you</span></div>
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="#5B6C63" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+            </div>
+            <div class="todo-row">
+              <div class="todo-ico" style="background:var(--pine-wash)">
+                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#0A4C3E" stroke-width="2"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .6-1.5 1.1-1.5 2.2M12 17h.01" stroke="#0A4C3E" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+              </div>
+              <div class="todo-txt"><b>Answer 1 question</b><span>“Are you open on Sunday for root canal?”</span></div>
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="#5B6C63" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+            </div>
+            <div class="todo-row">
+              <div class="todo-ico" style="background:var(--block)">
+                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="#12261F"/></svg>
+              </div>
+              <div class="todo-txt"><b>Your promo video is ready</b><span>Diwali smile offer · 8 seconds</span></div>
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="#5B6C63" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+            </div>
+          </section>
+
+          <section aria-label="Last 30 days on Google">
+            <div class="label" style="margin:0 2px 6px">Last 30 days on Google</div>
+            <div class="stats">
+              <div class="stat"><div class="meta">Views</div><span class="num">3,412</span><span class="chg up">+12%</span></div>
+              <div class="stat"><div class="meta">Searches</div><span class="num">1,906</span><span class="chg up">+4%</span></div>
+              <div class="stat"><div class="meta">Calls</div><span class="num">86</span><span class="chg up">+9%</span></div>
+              <div class="stat"><div class="meta">Directions</div><span class="num">214</span><span class="chg down">−3%</span></div>
+            </div>
+          </section>
+        </div>
+
+        <nav class="nav" aria-label="Main">
+          <button aria-current="page"><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="#0A4C3E"/></svg></span>Today</button>
+          <button><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" fill="none" stroke="#5B6C63" stroke-width="2" stroke-linejoin="round"/></svg></span>Reviews</button>
+          <button><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0119 9.5C19 14.8 12 21 12 21z" fill="none" stroke="#5B6C63" stroke-width="2"/><circle cx="12" cy="9.5" r="2.5" fill="#5B6C63"/></svg></span>Ranking</button>
+          <button><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18" stroke="#5B6C63" stroke-width="2" stroke-linecap="round"/></svg></span>Create</button>
+        </nav>
+      </div>
+    </div>
+    <figcaption><strong>Today</strong>Replaces the dashboard. Your ranking comes first, then a short list of what needs you, then your Google numbers. Profile and settings move behind your initials, so the bottom bar keeps only the four things you do every day.</figcaption>
+  </figure>
+
+  <!-- ============ 2. REVIEWS ============ -->
+  <figure>
+    <div class="phone" role="img" aria-label="Reviews screen mockup">
+      <div class="screen">
+        <div class="island"></div>
+        <div class="status"><span>9:41</span><span class="icons">
+          <svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1" fill="#12261F"/><rect x="4.5" y="5" width="3" height="6" rx="1" fill="#12261F"/><rect x="9" y="2.5" width="3" height="8.5" rx="1" fill="#12261F"/><rect x="13.5" y="0" width="3" height="11" rx="1" fill="#12261F"/></svg>
+          <svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3" fill="none" stroke="#12261F" opacity=".4"/><rect x="2" y="2" width="16" height="8" rx="2" fill="#12261F"/><rect x="22.5" y="4" width="2" height="4" rx="1" fill="#12261F" opacity=".4"/></svg>
+        </span></div>
+
+        <div class="content">
+          <div class="topbar">
+            <h2 class="page-title" style="flex:1">Reviews</h2>
+            <div class="rating-line"><span class="num">4.7</span><span class="stars">★★★★★</span></div>
+          </div>
+          <div class="biz-sub" style="margin-top:-8px">312 reviews on Google · 18 this month</div>
+
+          <div class="chips" role="group" aria-label="Filter reviews">
+            <button class="chip" aria-pressed="true">Needs reply<span class="n">3</span></button>
+            <button class="chip" aria-pressed="false">All</button>
+            <button class="chip" aria-pressed="false">1–3 ★</button>
+            <button class="chip" aria-pressed="false">Replied</button>
+          </div>
+
+          <article class="card review">
+            <div class="review-head">
+              <div class="face" style="background:var(--marigold-wash)">PK</div>
+              <div class="who"><b>Priya Kulkarni</b><span>2 hours ago</span></div>
+              <span class="stars">★★★★★</span>
+            </div>
+            <p>Dr. Mehta explained every step before the cleaning and it didn't hurt at all. Clinic is spotless.</p>
+            <div class="draft"><span class="label">Drafted reply</span>Thank you, Priya! We're glad the cleaning was comfortable. See you at your next check-up.</div>
+            <div class="actions"><button class="btn btn-primary">Post reply</button><button class="btn btn-quiet">Edit</button></div>
+          </article>
+
+          <article class="card review low">
+            <div class="review-head">
+              <div class="face" style="background:var(--chili-wash)">RS</div>
+              <div class="who"><b>Rohan Shinde</b><span>Yesterday</span></div>
+              <span class="stars">★★<span class="off">★★★</span></span>
+            </div>
+            <p>Had to wait 40 minutes past my appointment time. Treatment was fine.</p>
+            <div class="draft"><span class="label">Drafted reply · low rating, check before posting</span>Sorry about the wait, Rohan. That's not the experience we want for you. Please call us on 020 2545 1180 so we can make it right.</div>
+            <div class="actions"><button class="btn btn-primary">Post reply</button><button class="btn btn-quiet">Edit</button></div>
+          </article>
+        </div>
+
+        <nav class="nav" aria-label="Main">
+          <button><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="none" stroke="#5B6C63" stroke-width="2" stroke-linejoin="round"/></svg></span>Today</button>
+          <button aria-current="page"><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" fill="#0A4C3E" stroke="#0A4C3E" stroke-width="2" stroke-linejoin="round"/></svg></span>Reviews</button>
+          <button><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0119 9.5C19 14.8 12 21 12 21z" fill="none" stroke="#5B6C63" stroke-width="2"/><circle cx="12" cy="9.5" r="2.5" fill="#5B6C63"/></svg></span>Ranking</button>
+          <button><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18" stroke="#5B6C63" stroke-width="2" stroke-linecap="round"/></svg></span>Create</button>
+        </nav>
+      </div>
+    </div>
+    <figcaption><strong>Reviews</strong>Opens on the reviews that need a reply. The drafted reply sits inside the review, so posting it is one tap. Low ratings get a red edge and a reminder to check the draft before it goes out.</figcaption>
+  </figure>
+
+  <!-- ============ 3. RANKING (signature, full size) ============ -->
+  <figure>
+    <div class="phone" role="img" aria-label="Ranking screen mockup">
+      <div class="screen">
+        <div class="island"></div>
+        <div class="status"><span>9:41</span><span class="icons">
+          <svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1" fill="#12261F"/><rect x="4.5" y="5" width="3" height="6" rx="1" fill="#12261F"/><rect x="9" y="2.5" width="3" height="8.5" rx="1" fill="#12261F"/><rect x="13.5" y="0" width="3" height="11" rx="1" fill="#12261F"/></svg>
+          <svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3" fill="none" stroke="#12261F" opacity=".4"/><rect x="2" y="2" width="16" height="8" rx="2" fill="#12261F"/><rect x="22.5" y="4" width="2" height="4" rx="1" fill="#12261F" opacity=".4"/></svg>
+        </span></div>
+
+        <div class="content">
+          <div class="topbar"><h2 class="page-title" style="flex:1">Ranking</h2></div>
+
+          <button class="kw-select">“dentist near me” <span>4 of 10 keywords ▾</span></button>
+
+          <section class="map" aria-label="Weekly position for dentist near me">
+            <svg viewBox="0 -28 320 274" aria-hidden="true">
+              <!-- y = 22 + (rank − 1) × 22; #1 at the top -->
+              <line class="top-line" x1="34" y1="22" x2="320" y2="22"/>
+              <text class="axis" x="8" y="26">#1</text>
+              <text class="axis" x="8" y="114">#5</text>
+              <text class="axis" x="8" y="202">#9</text>
+              <path class="route-past" d="M44 198 L80 176"/>
+              <path class="route-casing" d="M80 176 L116 176 L152 132 L188 110 L224 88 L260 88 L292 44"/>
+              <path class="route" d="M80 176 L116 176 L152 132 L188 110 L224 88 L260 88 L292 44"/>
+              <circle class="stop" cx="44" cy="198" r="4"/>
+              <circle class="stop" cx="80" cy="176" r="4.5"/>
+              <circle class="stop" cx="152" cy="132" r="4.5"/>
+              <circle class="stop" cx="224" cy="88" r="4.5"/>
+              <circle class="stop" cx="260" cy="88" r="4.5"/>
+              <g class="pin-group">
+                <ellipse class="pin-shadow" cx="292" cy="46" rx="9" ry="3.5"/>
+                <path class="pin" d="M292 44 C292 44 273 26 273 14 A19 19 0 0 1 311 14 C311 26 292 44 292 44 Z" transform="translate(0,-6)"/>
+                <text class="pin-text" x="292" y="17" font-size="21">2</text>
+              </g>
+              <text class="axis" x="44" y="238" text-anchor="middle">Oct 20</text>
+              <text class="axis" x="168" y="238" text-anchor="middle">8 weeks</text>
+              <text class="axis" x="292" y="238" text-anchor="middle">Today</text>
+            </svg>
+          </section>
+
+          <section class="card kw-list" aria-label="Your keywords">
+            <div class="kw"><span class="q">dentist near me</span><span class="pos you">#2</span><span class="chg up">▲ 2</span></div>
+            <div class="kw"><span class="q">dental clinic kothrud</span><span class="pos">#1</span><span class="chg" style="color:var(--muted)">same</span></div>
+            <div class="kw"><span class="q">root canal pune</span><span class="pos">#6</span><span class="chg up">▲ 1</span></div>
+            <div class="kw"><span class="q">teeth whitening</span><span class="pos">#11</span><span class="chg down">▼ 3</span></div>
+          </section>
+
+          <div class="kw-foot"><span>Checked every week · next on Monday</span><a href="#">Check now</a></div>
+          <div class="kw-foot" style="margin-top:-8px"><span>12 of 20 checks left this month</span><a href="#">Add keyword</a></div>
+        </div>
+
+        <nav class="nav" aria-label="Main">
+          <button><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="none" stroke="#5B6C63" stroke-width="2" stroke-linejoin="round"/></svg></span>Today</button>
+          <button><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" fill="none" stroke="#5B6C63" stroke-width="2" stroke-linejoin="round"/></svg></span>Reviews</button>
+          <button aria-current="page"><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0119 9.5C19 14.8 12 21 12 21z" fill="#0A4C3E"/><circle cx="12" cy="9.5" r="2.5" fill="#DCEFE8"/></svg></span>Ranking</button>
+          <button><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18" stroke="#5B6C63" stroke-width="2" stroke-linecap="round"/></svg></span>Create</button>
+        </nav>
+      </div>
+    </div>
+    <figcaption><strong>Ranking</strong>Replaces "Competition Tracker". Each weekly check is a stop on the route, and the marigold pin is where you are today. The weekly checks and the monthly "Check now" limit are written out, so there's no guessing when the next update comes.</figcaption>
+  </figure>
+
+  <!-- ============ 4. CREATE ============ -->
+  <figure>
+    <div class="phone" role="img" aria-label="Create screen mockup">
+      <div class="screen">
+        <div class="island"></div>
+        <div class="status"><span>9:41</span><span class="icons">
+          <svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1" fill="#12261F"/><rect x="4.5" y="5" width="3" height="6" rx="1" fill="#12261F"/><rect x="9" y="2.5" width="3" height="8.5" rx="1" fill="#12261F"/><rect x="13.5" y="0" width="3" height="11" rx="1" fill="#12261F"/></svg>
+          <svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3" fill="none" stroke="#12261F" opacity=".4"/><rect x="2" y="2" width="16" height="8" rx="2" fill="#12261F"/><rect x="22.5" y="4" width="2" height="4" rx="1" fill="#12261F" opacity=".4"/></svg>
+        </span></div>
+
+        <div class="content">
+          <div class="topbar"><h2 class="page-title" style="flex:1">Create</h2></div>
+
+          <div class="seg" role="group" aria-label="What to make">
+            <button aria-pressed="false">Graphics</button>
+            <button aria-pressed="false">Scripts</button>
+            <button aria-pressed="true">Videos</button>
+          </div>
+
+          <div class="credits"><span><b>4</b>video credits</span><a href="#">Buy more</a></div>
+
+          <section class="card brief" aria-label="New video">
+            <div class="ask">What should the video show?</div>
+            <div class="field">A smiling patient in our chair, then our Diwali offer: free check-up with every cleaning.</div>
+            <div class="opts" role="group" aria-label="Shape and length">
+              <button class="opt" aria-pressed="true">Vertical</button>
+              <button class="opt" aria-pressed="false">Wide</button>
+              <span style="flex:1"></span>
+              <button class="opt" aria-pressed="false">5 s</button>
+              <button class="opt" aria-pressed="true">8 s</button>
+            </div>
+            <button class="btn btn-primary" style="padding:11px">Make video · 1 credit</button>
+          </section>
+
+          <div class="vids">
+            <div class="vid">
+              <div class="thumb ready"><span class="play"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="#12261F"/></svg></span><span class="dur">0:08</span></div>
+              <div class="vid-meta"><b>Diwali smile offer</b><span class="tag ok">Ready</span></div>
+            </div>
+            <div class="vid">
+              <div class="thumb making"></div>
+              <div class="vid-meta"><b>Sunday clinic hours</b><span class="tag wait">Making · a few minutes</span></div>
+            </div>
+          </div>
+        </div>
+
+        <nav class="nav" aria-label="Main">
+          <button><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="none" stroke="#5B6C63" stroke-width="2" stroke-linejoin="round"/></svg></span>Today</button>
+          <button><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" fill="none" stroke="#5B6C63" stroke-width="2" stroke-linejoin="round"/></svg></span>Reviews</button>
+          <button><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0119 9.5C19 14.8 12 21 12 21z" fill="none" stroke="#5B6C63" stroke-width="2"/><circle cx="12" cy="9.5" r="2.5" fill="#5B6C63"/></svg></span>Ranking</button>
+          <button aria-current="page"><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18" stroke="#0A4C3E" stroke-width="2.4" stroke-linecap="round"/></svg></span>Create</button>
+        </nav>
+      </div>
+    </div>
+    <figcaption><strong>Create</strong>Creative Studio becomes its own tab. Making a video is one question and two choices. Finished videos play right here, and a video still being made shows a moving placeholder until it's ready.</figcaption>
+  </figure>
+
+</main>
+</body>
+</html>

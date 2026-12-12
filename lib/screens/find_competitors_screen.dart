@@ -123,7 +123,7 @@ class _FindCompetitorsScreenState extends State<FindCompetitorsScreen> {
               child: NeuCard(
                 padding: const EdgeInsets.all(10),
                 borderRadius: 13,
-                child: const Icon(
+                child: Icon(
                   Icons.arrow_back_ios_rounded,
                   size: 18,
                   color: AppColors.textMuted,
@@ -131,7 +131,7 @@ class _FindCompetitorsScreenState extends State<FindCompetitorsScreen> {
               ),
             ),
             const SizedBox(height: 18),
-            const Text(
+            Text(
               'Find competitors',
               style: TextStyle(
                 fontSize: 22,
@@ -144,7 +144,7 @@ class _FindCompetitorsScreenState extends State<FindCompetitorsScreen> {
               loc != null
                   ? 'Businesses like ${loc['store_name']} nearby, from Google.'
                   : 'Businesses like yours nearby, from Google.',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 color: AppColors.textMuted,
                 fontWeight: FontWeight.w500,
@@ -183,7 +183,7 @@ class _FindCompetitorsScreenState extends State<FindCompetitorsScreen> {
                     Expanded(
                       child: Text(
                         _error!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           color: AppColors.textSub,
                           fontWeight: FontWeight.w600,
@@ -197,7 +197,7 @@ class _FindCompetitorsScreenState extends State<FindCompetitorsScreen> {
               const SizedBox(height: 12),
               NeuButtonSecondary(label: 'Try again', onTap: _discover),
             ] else if (_loading) ...[
-              const Expanded(
+              Expanded(
                 child: Center(
                   child: CircularProgressIndicator(
                     color: AppColors.accent,
@@ -206,7 +206,7 @@ class _FindCompetitorsScreenState extends State<FindCompetitorsScreen> {
                 ),
               ),
             ] else if (_suggestions.isEmpty) ...[
-              const Expanded(
+              Expanded(
                 child: Center(
                   child: Text(
                     'No nearby businesses found in your category.',
@@ -238,7 +238,7 @@ class _FindCompetitorsScreenState extends State<FindCompetitorsScreen> {
                     children: [
                       Text(
                         '${_suggestions.length} nearby',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           color: AppColors.textMuted,
                           fontWeight: FontWeight.w600,
@@ -248,7 +248,7 @@ class _FindCompetitorsScreenState extends State<FindCompetitorsScreen> {
                         _picked.containsAll(_suggestions.map(_keyOf).toSet())
                             ? 'Deselect all'
                             : 'Select all',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w800,
                           color: AppColors.accent,
@@ -315,7 +315,7 @@ class _FindCompetitorsScreenState extends State<FindCompetitorsScreen> {
                                       '${s['name']}',
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w700,
                                         color: AppColors.textDark,
@@ -327,7 +327,7 @@ class _FindCompetitorsScreenState extends State<FindCompetitorsScreen> {
                                         '${s['address']}',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 12,
                                           color: AppColors.textMuted,
                                           fontWeight: FontWeight.w500,
@@ -352,7 +352,7 @@ class _FindCompetitorsScreenState extends State<FindCompetitorsScreen> {
                                         const SizedBox(width: 2),
                                         Text(
                                           rating.toStringAsFixed(1),
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 13,
                                             fontWeight: FontWeight.w800,
                                             color: AppColors.textDark,
@@ -362,7 +362,7 @@ class _FindCompetitorsScreenState extends State<FindCompetitorsScreen> {
                                     ),
                                     Text(
                                       '${s['review_count'] ?? 0}',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 11,
                                         color: AppColors.textHint,
                                         fontWeight: FontWeight.w600,

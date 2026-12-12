@@ -82,7 +82,7 @@ class _BusinessAuditScreenState extends State<BusinessAuditScreen> {
 
     return NeuScaffold(
       scrollable: false,
-      bottomNav: persistentBottomNav(context, currentIndex: 2),
+      bottomNav: persistentBottomNav(context, currentIndex: 0),
       body: Padding(
         padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
         child: Column(
@@ -93,18 +93,18 @@ class _BusinessAuditScreenState extends State<BusinessAuditScreen> {
               child: NeuCard(
                 padding: const EdgeInsets.all(10),
                 borderRadius: 13,
-                child: const Icon(Icons.arrow_back_ios_rounded, size: 18, color: AppColors.textMuted),
+                child: Icon(Icons.arrow_back_ios_rounded, size: 18, color: AppColors.textMuted),
               ),
             ),
             const SizedBox(height: 18),
-            const Text('Business audit',
+            Text('Business audit',
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.textDark)),
             const SizedBox(height: 6),
             Text(
               loc != null
                   ? 'How complete and healthy ${loc['store_name']} looks to Google.'
                   : 'How complete and healthy your listing looks to Google.',
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.5),
             ),
             const SizedBox(height: 16),
@@ -118,7 +118,7 @@ class _BusinessAuditScreenState extends State<BusinessAuditScreen> {
 
   Widget _body() {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2));
+      return Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2));
     }
 
     if (_error != null) {
@@ -130,7 +130,7 @@ class _BusinessAuditScreenState extends State<BusinessAuditScreen> {
             const SizedBox(height: 10),
             Text(_error!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: AppColors.textSub, fontWeight: FontWeight.w600, height: 1.4)),
+                style: TextStyle(fontSize: 13, color: AppColors.textSub, fontWeight: FontWeight.w600, height: 1.4)),
             const SizedBox(height: 14),
             NeuButtonSecondary(label: 'Try again', onTap: _load),
           ]),
@@ -173,7 +173,7 @@ class _BusinessAuditScreenState extends State<BusinessAuditScreen> {
           const SizedBox(height: 18),
 
           if (categories.isNotEmpty) ...[
-            const Text('CATEGORIES',
+            Text('CATEGORIES',
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textMuted, letterSpacing: 0.04)),
             const SizedBox(height: 10),
             NeuCard(
@@ -193,7 +193,7 @@ class _BusinessAuditScreenState extends State<BusinessAuditScreen> {
           ],
 
           if (priority.isNotEmpty) ...[
-            const Text('FIX THESE FIRST',
+            Text('FIX THESE FIRST',
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textMuted, letterSpacing: 0.04)),
             const SizedBox(height: 10),
             ...priority.map((c) => Padding(
@@ -207,7 +207,7 @@ class _BusinessAuditScreenState extends State<BusinessAuditScreen> {
               child: Row(children: [
                 const Icon(Icons.check_circle_rounded, size: 22, color: AppColors.green),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Text('Nothing left to fix - this listing passes every check.',
                       style: TextStyle(fontSize: 12.5, color: AppColors.textSub, fontWeight: FontWeight.w600)),
                 ),
@@ -232,7 +232,7 @@ class _BusinessAuditScreenState extends State<BusinessAuditScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Column(children: [
         Text(value, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: color)),
-        Text(label, style: const TextStyle(fontSize: 9.5, color: AppColors.textFaint, fontWeight: FontWeight.w600)),
+        Text(label, style: TextStyle(fontSize: 9.5, color: AppColors.textFaint, fontWeight: FontWeight.w600)),
       ]),
     );
   }
@@ -274,7 +274,7 @@ class _ScoreRing extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(grade, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: _color, height: 1)),
-              Text('$score/100', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textMuted)),
+              Text('$score/100', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textMuted)),
             ],
           ),
         ],
@@ -300,7 +300,7 @@ class _CategoryBar extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(name, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.textMid)),
+            Text(name, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.textMid)),
             Text('$pct%', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: _color)),
           ],
         ),
@@ -315,7 +315,7 @@ class _CategoryBar extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 3),
-        Text('$score/$max points', style: const TextStyle(fontSize: 10.5, color: AppColors.textFaint, fontWeight: FontWeight.w600)),
+        Text('$score/$max points', style: TextStyle(fontSize: 10.5, color: AppColors.textFaint, fontWeight: FontWeight.w600)),
       ],
     );
   }
@@ -348,18 +348,18 @@ class _PriorityCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(check['title']?.toString() ?? '',
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textDark)),
                 const SizedBox(height: 3),
                 Text(check['detail']?.toString() ?? '',
-                    style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.4)),
+                    style: TextStyle(fontSize: 11.5, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.4)),
                 if (check['action'] != null) ...[
                   const SizedBox(height: 6),
                   Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Icon(Icons.arrow_right_alt_rounded, size: 15, color: AppColors.accent),
+                    Icon(Icons.arrow_right_alt_rounded, size: 15, color: AppColors.accent),
                     const SizedBox(width: 3),
                     Expanded(
                       child: Text(check['action'].toString(),
-                          style: const TextStyle(fontSize: 11.5, color: AppColors.accent, fontWeight: FontWeight.w700, height: 1.4)),
+                          style: TextStyle(fontSize: 11.5, color: AppColors.accent, fontWeight: FontWeight.w700, height: 1.4)),
                     ),
                   ]),
                 ],

@@ -71,10 +71,10 @@ class _OnboardingReviewsStepState extends State<OnboardingReviewsStep> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Ask your first customers for a review',
+            Text('Ask your first customers for a review',
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.textDark)),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               "Add a few people you've worked with recently. You'll send each request on WhatsApp from the Ask for reviews tab whenever you're ready — nothing sends automatically.",
               style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.5),
             ),
@@ -97,7 +97,7 @@ class _OnboardingReviewsStepState extends State<OnboardingReviewsStep> {
             ),
             if (_added > 0) ...[
               const SizedBox(height: 14),
-              Text('$_added added so far', style: const TextStyle(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w600)),
+              Text('$_added added so far', style: TextStyle(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w600)),
             ],
             const SizedBox(height: 24),
             NeuButton(label: _added > 0 ? 'Finish setup' : 'Skip for now', onTap: _finish),

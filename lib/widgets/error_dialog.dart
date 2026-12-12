@@ -23,17 +23,17 @@ Future<void> showErrorDialog(BuildContext context, Object error) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text(
         needsUpgrade ? 'Upgrade needed' : 'Something went wrong',
-        style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.textDark),
+        style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.textDark),
       ),
       content: Text(
         message,
-        style: const TextStyle(color: AppColors.textMuted, fontSize: 13.5, height: 1.4),
+        style: TextStyle(color: AppColors.textMuted, fontSize: 13.5, height: 1.4),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(dialogContext),
           child: Text(needsUpgrade ? 'Not now' : 'OK',
-              style: const TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.w700)),
+              style: TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.w700)),
         ),
         if (needsUpgrade)
           TextButton(
@@ -41,7 +41,7 @@ Future<void> showErrorDialog(BuildContext context, Object error) {
               Navigator.pop(dialogContext);
               Navigator.push(context, MaterialPageRoute(builder: (_) => const PlanScreen()));
             },
-            child: const Text('Upgrade', style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w800)),
+            child: Text('Upgrade', style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w800)),
           ),
       ],
     ),

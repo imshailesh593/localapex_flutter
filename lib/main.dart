@@ -13,6 +13,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'firebase_options.dart';
 import 'theme/app_theme.dart';
+import 'theme/theme_controller.dart';
 import 'providers/auth_provider.dart';
 import 'providers/app_provider.dart';
 import 'screens/splash_screen.dart';
@@ -86,8 +87,7 @@ Future<void> main() async {
       final navigator = LocalApexApp.navigatorKey.currentState;
       if (navigator == null || details.payload == null) return;
       final data = jsonDecode(details.payload!) as Map<String, dynamic>;
-      openNotificationTarget(navigator, data['type'] as String?,
-          locationId: data['location_id'] as String?, screen: data['screen'] as String?);
+      openNotificationTarget(navigator, data['type'] as String?, data: data);
     },
   );
 
@@ -103,9 +103,13 @@ Future<void> main() async {
   // Before AuthProvider.init(), which logs the restored session in to it.
   await SubscriptionService.init();
 
+  final colours = ThemeController();
+  await colours.load();
+
   runApp(
     MultiProvider(
       providers: [
+        ChangeNotifierProvider.value(value: colours),
         ChangeNotifierProvider(create: (_) => AuthProvider()..init()),
         ChangeNotifierProvider(create: (_) => AppProvider()),
       ],
@@ -199,16 +203,16 @@ class _LocalApexAppState extends State<LocalApexApp> {
 
   /// Routes a tapped notification to the screen its type is about.
   ///
-  /// A cold-start tap can race HomeScreen not being mounted yet (auth is
-  /// still resolving) - openNotificationTarget's tab-switching cases no-op
-  /// rather than queueing in that narrow window, since the app was about to
-  /// land on the dashboard anyway and a missed deep-link here is a minor
-  /// rather than silent-failure-shaped miss.
-  void _handleTap(RemoteMessage message) {
+  /// A tap that also starts the app arrives before Home exists, so this
+  /// waits for it. Not signed in, Home never comes and the tap just opens the
+  /// app.
+  Future<void> _handleTap(RemoteMessage message) async {
+    for (var i = 0; i < 100 && homeScreenKey.currentState == null; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+    }
     final navigator = _navigatorKey.currentState;
-    if (navigator == null) return;
-    openNotificationTarget(navigator, message.data['type'] as String?,
-        locationId: message.data['location_id'] as String?, screen: message.data['screen'] as String?);
+    if (!mounted || navigator == null || homeScreenKey.currentState == null) return;
+    openNotificationTarget(navigator, message.data['type'] as String?, data: message.data);
   }
 
   Future<void> _onLink(Uri uri) async {
@@ -260,6 +264,7 @@ class _LocalApexAppState extends State<LocalApexApp> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ThemeController>();
     return MaterialApp(
       title: 'LocalApex',
       debugShowCheckedModeBanner: false,
@@ -270,7 +275,7 @@ class _LocalApexAppState extends State<LocalApexApp> {
       home: Consumer<AuthProvider>(
         builder: (_, auth, __) {
           if (auth.loading) {
-            return const Scaffold(
+            return Scaffold(
               backgroundColor: AppColors.bgGradientTop,
               body: Center(child: CircularProgressIndicator(color: AppColors.accent)),
             );

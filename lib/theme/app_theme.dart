@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'app_palette.dart';
+
+export 'app_palette.dart';
+
 /// Design tokens: dark chrome, light content, saturated colour.
 ///
 /// Two earlier passes both failed for opposite reasons. Neumorphism made every
@@ -11,42 +15,53 @@ import 'package:flutter/material.dart';
 /// a considered product the moment it opens, while the content area stays light
 /// because a shop owner is often standing in daylight, and metric cards carry
 /// saturated gradients so numbers register as information rather than as text.
+///
+/// Every colour is read from the theme the person picked, so none of these can
+/// be used inside a `const` expression. See [ThemeController].
 class AppColors {
+  static AppPalette palette = AppPalette.original;
+
   /// Content background. Deliberately light: this is what gets read outdoors.
-  static const base = Color(0xFFF7F8FA);
-  static const bgGradientTop = Color(0xFFF7F8FA);
-  static const bgGradientBottom = Color(0xFFF7F8FA);
+  static Color get base => palette.paper;
+  static Color get bgGradientTop => palette.paper;
+  static Color get bgGradientBottom => palette.paper;
 
   static const surface = Color(0xFFFFFFFF);
-  static const surfaceSunken = Color(0xFFF1F3F7);
+  static Color get surfaceSunken => palette.surfaceSunken;
 
-  /// Chrome: the hero band and bottom navigation.
-  static const shell = Color(0xFF141A2E);
-  static const shellLight = Color(0xFF232C48);
+  /// Dark panels: announcements, the plan card, messages.
+  static Color get shell => palette.id == AppPalette.original.id ? const Color(0xFF141A2E) : palette.ink;
+  static Color get shellLight => palette.shellLight;
   static const onShell = Color(0xFFFFFFFF);
-  static const onShellMuted = Color(0xFF9AA4C2);
+  static Color get onShellMuted => palette.onShellMuted;
 
-  static const border = Color(0xFFE4E8EF);
-  static const shadowDark = Color(0xFFDDE2EA);
+  static Color get border => palette.border;
+  static Color get shadowDark => palette.shadowDark;
   static const shadowLight = Color(0xFFFFFFFF);
 
   /// Accent, and the gradient used on primary actions.
-  static const accent = Color(0xFF5B4BE8);
-  static const accentLight = Color(0xFF7C6BF5);
-  static const accentDark = Color(0xFF4436C8);
-  static const accentWash = Color(0xFFEEECFE);
+  static Color get accent => palette.accent;
+  static Color get accentLight => palette.accentLight;
+  static Color get accentDark => palette.accentDark;
+  static Color get accentWash => palette.accentWash;
 
-  static const textDark = Color(0xFF0F1729);
-  static const textMid = Color(0xFF1E293B);
-  static const textSub = Color(0xFF334155);
-  static const textMuted = Color(0xFF64748B);
-  static const textFaint = Color(0xFF64748B);
-  static const textHint = Color(0xFF94A3B8);
+  /// The owner's own position, and star ratings.
+  static Color get highlight => palette.highlight;
+  static Color get highlightWash => AppPalette.mix(palette.highlight, surface, .20);
 
-  /// Status. Kept distinct from the accent so "good" never reads as "tappable".
+  static Color get textDark => palette.ink;
+  static Color get textMid => palette.textMid;
+  static Color get textSub => palette.textSub;
+  static Color get textMuted => palette.textMuted;
+  static Color get textFaint => palette.textMuted;
+  static Color get textHint => palette.textHint;
+
+  /// Status. The same in every theme, so good news is always green and "good"
+  /// never reads as "tappable". Only red moves, where a theme is close to it.
   static const green = Color(0xFF0E9F6E);
+  static const greenDark = Color(0xFF0B7A4B);
   static const greenWash = Color(0xFFE3F7EF);
-  static const red = Color(0xFFE02424);
+  static Color get red => palette.red;
   static const redWash = Color(0xFFFDEBEB);
   static const amber = Color(0xFFD97706);
   static const amberWash = Color(0xFFFEF3E2);
@@ -57,23 +72,23 @@ class AppColors {
 /// The gradients that carry the premium feel. Each metric owns one, so a tile
 /// is recognisable by colour before its label is read.
 class AppGradients {
-  static const shell = LinearGradient(
+  static LinearGradient get shell => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [AppColors.shell, AppColors.shellLight],
   );
 
-  static const primary = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFF6D5CF0), Color(0xFF4436C8)],
-  );
+  static LinearGradient get primary => LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [AppPalette.mix(AppColors.accentLight, AppColors.accent, .6), AppColors.accentDark],
+      );
 
-  static const violet = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFF7C6BF5), Color(0xFF5B4BE8)],
-  );
+  static LinearGradient get violet => LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [AppColors.accentLight, AppColors.accent],
+      );
 
   static const emerald = LinearGradient(
     begin: Alignment.topLeft,
@@ -126,6 +141,21 @@ class AppShadows {
       glow(AppColors.accent, blur: blur, offset: offset);
 }
 
+class AppText {
+  /// The tall face for screen titles, ranks and headline numbers. Never for
+  /// anything longer than a few words.
+  static TextStyle display(double size, {Color? color, int weight = 900}) => TextStyle(
+        fontFamily: 'BigShouldersDisplay',
+        fontSize: size,
+        height: 1,
+        letterSpacing: .2,
+        fontWeight: FontWeight.values[weight ~/ 100 - 1],
+        fontVariations: [FontVariation('wght', weight.toDouble())],
+        fontFeatures: const [FontFeature.tabularFigures()],
+        color: color ?? AppColors.textDark,
+      );
+}
+
 class AppTheme {
   static ThemeData get theme => ThemeData(
         useMaterial3: true,
@@ -138,24 +168,40 @@ class AppTheme {
         // which fetches over the network on first use and crashed the app
         // when that fetch failed - see the comment there for the full story.
         textTheme: ThemeData.light().textTheme.apply(fontFamily: 'PlusJakartaSans').copyWith(
-          displayLarge: const TextStyle(
+          displayLarge: TextStyle(
             fontFamily: 'PlusJakartaSans', fontSize: 30, fontWeight: FontWeight.w800, color: AppColors.textDark,
           ),
-          headlineMedium: const TextStyle(
+          headlineMedium: TextStyle(
             fontFamily: 'PlusJakartaSans', fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.textDark,
           ),
-          titleLarge: const TextStyle(
+          titleLarge: TextStyle(
             fontFamily: 'PlusJakartaSans', fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.textDark,
           ),
-          bodyMedium: const TextStyle(
+          bodyMedium: TextStyle(
             fontFamily: 'PlusJakartaSans', fontSize: 14, fontWeight: FontWeight.w500, color: AppColors.textSub,
           ),
-          labelSmall: const TextStyle(
+          labelSmall: TextStyle(
             fontFamily: 'PlusJakartaSans', fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textMuted,
             letterSpacing: 0.04,
           ),
         ),
-        appBarTheme: const AppBarTheme(
+        snackBarTheme: SnackBarThemeData(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.shell,
+          actionTextColor: AppColors.highlight,
+          elevation: 0,
+          insetPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          contentTextStyle: const TextStyle(
+              fontFamily: 'PlusJakartaSans', fontSize: 13.5, height: 1.35, fontWeight: FontWeight.w600, color: Colors.white),
+        ),
+        bottomSheetTheme: BottomSheetThemeData(
+          backgroundColor: AppColors.surface,
+          surfaceTintColor: Colors.transparent,
+          dragHandleColor: AppColors.border,
+          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+        ),
+        appBarTheme: AppBarTheme(
           backgroundColor: AppColors.base,
           elevation: 0,
           titleTextStyle: TextStyle(

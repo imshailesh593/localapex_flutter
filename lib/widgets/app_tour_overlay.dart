@@ -20,46 +20,50 @@ class _TourStep {
   });
 }
 
-const _steps = <_TourStep>[
+List<_TourStep> get _steps => <_TourStep>[
   _TourStep(
     icon: Icons.storefront_rounded,
     gradient: AppGradients.violet,
     glow: AppColors.accentLight,
     title: 'Switch businesses up top',
-    body: 'Everything on screen - reviews, ranking, stats - follows whichever business '
-        'is selected. Tap the business name at the top of Home or Reviews to switch.',
+    body: 'Everything follows the business you choose. Tap its name at the top of Today to switch.',
   ),
   _TourStep(
     icon: Icons.home_rounded,
     gradient: AppGradients.sky,
     glow: AppColors.sky,
-    title: 'Home',
-    body: 'What needs you today, then quick access to Autopilot, review requests, '
-        'insights, citations, campaigns, reports and activity.',
+    title: 'Today',
+    body: 'Where you stand on Google, what needs you, and all your tools. '
+        'Tap any number to see what it means.',
   ),
   _TourStep(
     icon: Icons.star_rounded,
     gradient: AppGradients.amber,
     glow: AppColors.amber,
     title: 'Reviews',
-    body: 'Every review for the selected business, and your printable review link '
-        'and QR code to collect more of them.',
+    body: 'Reviews waiting for a reply come first. AI can write the reply, and you check it before it is posted.',
   ),
   _TourStep(
-    icon: Icons.trending_up_rounded,
+    icon: Icons.location_on_rounded,
     gradient: AppGradients.emerald,
     glow: AppColors.green,
-    title: 'Competition Tracker',
-    body: 'Where you rank against nearby competitors, why you\'re behind if '
-        'you are, and a full listing audit showing exactly what to fix.',
+    title: 'Ranking',
+    body: 'Where you come up when people search on Google Maps, checked every week, '
+        'and how you compare with businesses near you.',
   ),
   _TourStep(
-    icon: Icons.store_rounded,
+    icon: Icons.auto_awesome_rounded,
     gradient: AppGradients.violet,
     glow: AppColors.accentLight,
-    title: 'Profile',
-    body: 'Your account, plan and billing, and every business you manage - '
-        'add, edit or switch which ones are active from here.',
+    title: 'Create',
+    body: 'Graphics, scripts and short videos. Add your logo, address and phone once and they go on every graphic.',
+  ),
+  _TourStep(
+    icon: Icons.palette_rounded,
+    gradient: AppGradients.primary,
+    glow: AppColors.accent,
+    title: 'Make it yours',
+    body: 'Tap your initial at the top of Today for your plan, your account and the app’s colours.',
   ),
 ];
 
@@ -127,7 +131,7 @@ class _AppTourSheetState extends State<_AppTourSheet> {
               child: GestureDetector(
                 onTap: () => Navigator.pop(context),
                 child: Text(last ? '' : 'Skip',
-                    style: const TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w700)),
+                    style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w700)),
               ),
             ),
           ),
@@ -187,10 +191,10 @@ class _AppTourSheetState extends State<_AppTourSheet> {
           ),
           const SizedBox(height: 22),
           Text(s.title,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.textDark, height: 1.15)),
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.textDark, height: 1.15)),
           const SizedBox(height: 10),
           Text(s.body,
-              style: const TextStyle(fontSize: 13.5, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.55)),
+              style: TextStyle(fontSize: 13.5, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.55)),
         ],
       ),
     );

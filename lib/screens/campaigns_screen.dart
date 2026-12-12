@@ -113,14 +113,14 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
               child: NeuCard(
                 padding: const EdgeInsets.all(10),
                 borderRadius: 13,
-                child: const Icon(Icons.arrow_back_ios_rounded, size: 18, color: AppColors.textMuted),
+                child: Icon(Icons.arrow_back_ios_rounded, size: 18, color: AppColors.textMuted),
               ),
             ),
             const SizedBox(height: 18),
-            const Text('Campaigns',
+            Text('Campaigns',
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.textDark)),
             const SizedBox(height: 6),
-            const Text('Schedule bulk review-request emails to a list of customers.',
+            Text('Schedule bulk review-request emails to a list of customers.',
                 style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.5)),
             const SizedBox(height: 16),
             Expanded(child: needsPlan ? _upgrade() : _body()),
@@ -147,7 +147,7 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
 
   Widget _body() {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2));
+      return Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2));
     }
     if (_error != null) {
       return Center(
@@ -157,7 +157,7 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
             const Icon(Icons.warning_amber_rounded, size: 26, color: AppColors.amber),
             const SizedBox(height: 10),
             Text(_error!, textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: AppColors.textSub, fontWeight: FontWeight.w600)),
+                style: TextStyle(fontSize: 13, color: AppColors.textSub, fontWeight: FontWeight.w600)),
             const SizedBox(height: 14),
             NeuButtonSecondary(label: 'Try again', onTap: _load),
           ]),
@@ -169,12 +169,12 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
         child: NeuCard(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.campaign_rounded, size: 30, color: AppColors.textHint),
+            Icon(Icons.campaign_rounded, size: 30, color: AppColors.textHint),
             const SizedBox(height: 10),
-            const Text('No campaigns yet',
+            Text('No campaigns yet',
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textDark)),
             const SizedBox(height: 5),
-            const Text('Schedule your first one with the + button.',
+            Text('Schedule your first one with the + button.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12.5, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
           ]),
@@ -216,20 +216,20 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('${c['name'] ?? 'Campaign'}',
-                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppColors.textDark)),
                 const SizedBox(height: 3),
                 if (loc != null)
                   Text('${loc['store_name']}',
-                      style: const TextStyle(fontSize: 11, color: AppColors.textFaint, fontWeight: FontWeight.w600)),
+                      style: TextStyle(fontSize: 11, color: AppColors.textFaint, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 6),
                 Text(
                   status == 'sent' ? '${c['sent_count'] ?? 0} sent' : '${emails.length} recipient${emails.length == 1 ? '' : 's'}',
-                  style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted, fontWeight: FontWeight.w600),
+                  style: TextStyle(fontSize: 11.5, color: AppColors.textMuted, fontWeight: FontWeight.w600),
                 ),
                 if (when != null) ...[
                   const SizedBox(height: 2),
                   Text(_formatDate(when),
-                      style: const TextStyle(fontSize: 10.5, color: AppColors.textFaint, fontWeight: FontWeight.w500)),
+                      style: TextStyle(fontSize: 10.5, color: AppColors.textFaint, fontWeight: FontWeight.w500)),
                 ],
               ],
             ),
@@ -248,7 +248,7 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
                 const SizedBox(height: 8),
                 GestureDetector(
                   onTap: () => _cancel(c['id'] as String),
-                  child: const Text('Cancel',
+                  child: Text('Cancel',
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.red)),
                 ),
               ],
@@ -355,7 +355,7 @@ class _CreateCampaignSheetState extends State<_CreateCampaignSheet> {
             + MediaQuery.of(context).padding.bottom,
       ),
       child: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.base,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
@@ -370,7 +370,7 @@ class _CreateCampaignSheetState extends State<_CreateCampaignSheet> {
                     decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2))),
               ),
               const SizedBox(height: 16),
-              const Text('New campaign',
+              Text('New campaign',
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.textDark)),
               const SizedBox(height: 16),
               NeuTextField(hint: 'Campaign name, e.g. Post-purchase follow-up', controller: _nameCtrl),
@@ -384,7 +384,7 @@ class _CreateCampaignSheetState extends State<_CreateCampaignSheet> {
                 onTap: _pickDateTime,
                 child: NeuInset(
                   child: Row(children: [
-                    const Icon(Icons.event_rounded, size: 17, color: AppColors.textMuted),
+                    Icon(Icons.event_rounded, size: 17, color: AppColors.textMuted),
                     const SizedBox(width: 10),
                     Text(
                       _scheduledAt == null ? 'Schedule date & time' : _CampaignsScreenState._formatDate(_scheduledAt!.toIso8601String()),
