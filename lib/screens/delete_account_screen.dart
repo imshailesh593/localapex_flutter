@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
+import '../services/auth_service.dart';
 import '../services/subscription_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
@@ -59,6 +60,15 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
       _error = null;
     });
     final auth = context.read<AuthProvider>();
+
+    // Apple asks apps with Sign in with Apple to revoke its tokens when the
+    // account goes. That needs the Apple sheet once more; backing out of it
+    // stops here with nothing deleted.
+    if (!await AuthService.revokeAppleBeforeDeletion()) {
+      if (mounted) setState(() => _deleting = false);
+      return;
+    }
+
     try {
       await ApiService.deleteAccount();
     } on ApiException catch (e) {

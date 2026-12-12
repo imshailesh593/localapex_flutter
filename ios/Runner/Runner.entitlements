@@ -9,5 +9,13 @@
 	-->
 	<key>aps-environment</key>
 	<string>development</string>
+	<!--
+	  Sign in with Apple. App Store rule 4.8 requires it because the app
+	  also offers Google sign-in. The App ID needs the same capability.
+	-->
+	<key>com.apple.developer.applesignin</key>
+	<array>
+		<string>Default</string>
+	</array>
 </dict>
 </plist>

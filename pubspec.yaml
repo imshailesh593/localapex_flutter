@@ -78,6 +78,11 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
+  # purchases_flutter 12 ships its iOS side only as a Swift package, and
+  # CocoaPods trunk went read-only on 2026-12-02, so plugins install through
+  # Swift Package Manager. The few without a Package.swift still use the Podfile.
+  config:
+    enable-swift-package-manager: true
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

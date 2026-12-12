@@ -9,7 +9,7 @@ import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
 import 'signup_screen.dart';
 
-/// Sign in by phone or Google.
+/// Sign in by phone, Google or (on iOS) Apple.
 ///
 /// A shop owner arriving from an ad will abandon an email-and-password form,
 /// and most do not remember which email their Google listing sits under. Email
@@ -35,6 +35,9 @@ class _LoginScreenState extends State<LoginScreen> {
   String _countryCode = '+91';
   String? _error;
   bool _busy = false;
+
+  /// Which button started the current sign-in, so only that one says Opening.
+  String? _opening;
   int _resendIn = 0;
   Timer? _resendTimer;
 
@@ -82,10 +85,28 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _google() async {
     setState(() {
       _busy = true;
+      _opening = 'google';
       _error = null;
     });
     try {
       final r = await AuthService.signInWithGoogle();
+      if (!mounted) return;
+      await _finish(r);
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Sign-in failed: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _apple() async {
+    setState(() {
+      _busy = true;
+      _opening = 'apple';
+      _error = null;
+    });
+    try {
+      final r = await AuthService.signInWithApple();
       if (!mounted) return;
       await _finish(r);
     } catch (e) {
@@ -284,9 +305,17 @@ class _LoginScreenState extends State<LoginScreen> {
         const SizedBox(height: 12),
         _bigOption(
           icon: Icons.g_mobiledata_rounded,
-          label: _busy ? 'Opening Google…' : 'Continue with Google',
+          label: _opening == 'google' && _busy ? 'Opening Google…' : 'Continue with Google',
           onTap: _busy ? null : _google,
         ),
+        if (AuthService.appleAvailable) ...[
+          const SizedBox(height: 12),
+          _bigOption(
+            icon: Icons.apple,
+            label: _opening == 'apple' && _busy ? 'Opening Apple…' : 'Continue with Apple',
+            onTap: _busy ? null : _apple,
+          ),
+        ],
         const SizedBox(height: 12),
         _bigOption(
           icon: Icons.alternate_email_rounded,

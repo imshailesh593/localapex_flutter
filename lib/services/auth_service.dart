@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/services.dart' show PlatformException, MissingPluginException;
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -203,6 +204,77 @@ class AuthService {
       log('google: unexpected $e');
       return AuthResult.failure('Google sign-in failed. Please try again.');
     }
+  }
+
+  // ── Apple ──────────────────────────────────────────────────────────────────
+
+  /// Offered on iOS only. App Store rule 4.8 requires it there because Google
+  /// sign-in is offered; on Android it would need a web flow and a Services ID
+  /// for no store requirement.
+  static bool get appleAvailable =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
+  static AppleAuthProvider _appleProvider() =>
+      AppleAuthProvider()..addScope('email')..addScope('name');
+
+  /// Native Apple sheet through Firebase, then the same exchange as Google.
+  ///
+  /// Apple gives the name only on the very first sign-in. Firebase stores it
+  /// as the display name, which the backend uses for a new account.
+  static Future<AuthResult> signInWithApple() async {
+    try {
+      await _auth.signInWithProvider(_appleProvider());
+      return _exchange();
+    } on FirebaseAuthException catch (e) {
+      if (_isAppleCancel(e.code, e.message)) return AuthResult.cancelled();
+      return AuthResult.failure(_describe(e));
+    } on MissingPluginException catch (_) {
+      return AuthResult.failure(_pluginMismatchMessage);
+    } on PlatformException catch (e) {
+      if (_isAppleCancel(e.code, e.message)) return AuthResult.cancelled();
+      return AuthResult.failure(_describeCode(e.code, e.message));
+    } catch (e) {
+      return AuthResult.failure('Apple sign-in failed. Please try again.');
+    }
+  }
+
+  /// Whether the Firebase user on this device signed in with Apple.
+  static bool get signedInWithApple =>
+      _auth.currentUser?.providerData.any((p) => p.providerId == 'apple.com') ?? false;
+
+  /// Revokes the app's Apple tokens before the account is deleted, as Apple
+  /// asks of apps that offer Sign in with Apple.
+  ///
+  /// Apple only revokes with a fresh authorization code, so this shows the
+  /// Apple sheet once more. Returns false if the user backed out of it, so
+  /// the caller can stop. Any other failure is not worth blocking the
+  /// deletion over, and returns true.
+  static Future<bool> revokeAppleBeforeDeletion() async {
+    if (!appleAvailable || !signedInWithApple) return true;
+    try {
+      final cred = await _auth.currentUser!.reauthenticateWithProvider(_appleProvider());
+      final code = cred.additionalUserInfo?.authorizationCode;
+      if (code != null) {
+        await _auth.revokeTokenWithAuthorizationCode(code);
+      }
+      return true;
+    } on FirebaseAuthException catch (e) {
+      return !_isAppleCancel(e.code, e.message);
+    } on PlatformException catch (e) {
+      return !_isAppleCancel(e.code, e.message);
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// Backing out of the Apple sheet arrives as a generic error carrying
+  /// ASAuthorizationError 1001 (canceled), not as a cancel code.
+  static bool _isAppleCancel(String code, String? message) {
+    final m = message ?? '';
+    return code == 'canceled' ||
+        code == 'web-context-canceled' ||
+        m.contains('error 1001') ||
+        m.toLowerCase().contains('canceled');
   }
 
   // ── Shared ─────────────────────────────────────────────────────────────────
