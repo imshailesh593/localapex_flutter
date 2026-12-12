@@ -41,6 +41,7 @@ class _PlanScreenState extends State<PlanScreen> {
   String? _selectedTier;
   List<dynamic> _plans = [];
   Map<String, dynamic>? _usage;
+  Map<String, StorePrices> _prices = {};
   int _videoCredits = 0;
   bool _loading = true;
   bool _purchasing = false;
@@ -68,6 +69,7 @@ class _PlanScreenState extends State<PlanScreen> {
         ApiService.getAllPlans(),
         ApiService.getBillingUsage(),
         ApiService.getVideoAddons().catchError((_) => <String, dynamic>{}),
+        SubscriptionService.storePrices(),
       ]);
       final plans = results[0] as List<dynamic>;
       final addons = results[2] as Map<String, dynamic>;
@@ -75,6 +77,7 @@ class _PlanScreenState extends State<PlanScreen> {
       setState(() {
         _plans = plans;
         _usage = results[1] as Map<String, dynamic>?;
+        _prices = results[3] as Map<String, StorePrices>;
         _videoCredits = asInt(addons['video_credits'] ?? _usage?['video_credits']);
         _loading = false;
         // Default to the plan the tenant is already on, so the screen opens on
@@ -244,17 +247,20 @@ class _PlanScreenState extends State<PlanScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        // Store prices come from Apple or Google in the buyer's own currency
-        // and are shown on the paywall; quoting the website's rupee prices
-        // here would show a figure the store does not charge.
+        // Store prices come from Apple or Google in the buyer's own currency;
+        // quoting the website's rupee prices here would show a figure the
+        // store does not charge.
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 22),
           child: Align(
             alignment: Alignment.centerLeft,
             child: Text(
-              'Monthly and yearly options, with prices from '
-              '${Theme.of(context).platform == TargetPlatform.iOS ? 'the App Store' : 'Google Play'}, '
-              'appear when you choose a plan.',
+              _prices.isNotEmpty
+                  ? 'Billed through ${Theme.of(context).platform == TargetPlatform.iOS ? 'your Apple ID' : 'Google Play'}. '
+                      'Cancel any time in your store settings.'
+                  : 'Monthly and yearly options, with prices from '
+                      '${Theme.of(context).platform == TargetPlatform.iOS ? 'the App Store' : 'Google Play'}, '
+                      'appear when you choose a plan.',
               style: const TextStyle(
                 fontSize: 12.5,
                 color: AppColors.textMuted,
@@ -341,6 +347,7 @@ class _PlanScreenState extends State<PlanScreen> {
                 final tier = p['tier'] as String?;
                 return _PlanCard(
                   plan: p,
+                  prices: _prices[tier],
                   selected: _selectedTier == tier,
                   isCurrent: currentPlan == tier,
                   onTap: () => setState(() => _selectedTier = tier),
@@ -747,16 +754,18 @@ class _UsageCard extends StatelessWidget {
   }
 }
 
-/// What a plan includes. No price: in the app the price comes from the store,
-/// in the buyer's currency, on the paywall that opens when a plan is chosen.
+/// What a plan includes, and its price as the store will charge it. The price
+/// is the store's (its currency and formatting), never the website's rupees.
 class _PlanCard extends StatelessWidget {
   final Map<String, dynamic> plan;
+  final StorePrices? prices;
   final bool selected;
   final bool isCurrent;
   final VoidCallback onTap;
 
   const _PlanCard({
     required this.plan,
+    this.prices,
     required this.selected,
     required this.isCurrent,
     required this.onTap,
@@ -821,6 +830,8 @@ class _PlanCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 10),
+                      if (!quoteOnly && prices != null)
+                        _PriceBlock(prices: prices!, selected: selected),
                       if (quoteOnly)
                         Text(
                           'Custom',
@@ -912,6 +923,74 @@ class _PlanCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _PriceBlock extends StatelessWidget {
+  final StorePrices prices;
+  final bool selected;
+
+  const _PriceBlock({required this.prices, required this.selected});
+
+  @override
+  Widget build(BuildContext context) {
+    final main = prices.monthly ?? prices.yearly!;
+    final per = prices.monthly != null ? '/mo' : '/yr';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: main,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: selected ? AppColors.accent : AppColors.textDark,
+                ),
+              ),
+              TextSpan(
+                text: per,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textMuted,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (prices.monthly != null && prices.yearly != null) ...[
+          const SizedBox(height: 2),
+          Text(
+            'or ${prices.yearly}/yr',
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textMuted,
+            ),
+          ),
+          if (prices.yearlySavingsPct != null)
+            Container(
+              margin: const EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: AppColors.green.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                'Save ${prices.yearlySavingsPct}% yearly',
+                style: const TextStyle(
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.green,
+                ),
+              ),
+            ),
+        ],
+      ],
     );
   }
 }

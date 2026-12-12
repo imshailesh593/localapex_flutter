@@ -127,6 +127,40 @@ class SubscriptionService {
         (tier == 'pro' ? offerings.current : null);
   }
 
+  /// Monthly and yearly store prices per plan, as the store will charge them
+  /// (its currency, its formatting). Empty when purchases are off or the store
+  /// cannot be reached, in which case the plan cards simply show no price.
+  static Future<Map<String, StorePrices>> storePrices() async {
+    if (!_configured) return {};
+    try {
+      final offerings = await Purchases.getOfferings();
+      final out = <String, StorePrices>{};
+      for (final tier in storeTiers) {
+        final o = offerings.all['localapex_$tier'] ??
+            offerings.all[tier] ??
+            (tier == 'pro' ? offerings.current : null);
+        if (o == null) continue;
+        final m = o.monthly?.storeProduct;
+        final y = o.annual?.storeProduct;
+        if (m == null && y == null) continue;
+        int? savePct;
+        if (m != null && y != null && m.price > 0) {
+          savePct = ((1 - y.price / (m.price * 12)) * 100).round();
+          if (savePct <= 0) savePct = null;
+        }
+        out[tier] = StorePrices(
+          monthly: m?.priceString,
+          yearly: y?.priceString,
+          yearlySavingsPct: savePct,
+        );
+      }
+      return out;
+    } catch (e) {
+      debugPrint('RevenueCat offerings failed: $e');
+      return {};
+    }
+  }
+
   /// Shows the RevenueCat Paywall for one plan. True when something was bought
   /// or restored, after which the caller should sync with the backend.
   static Future<bool> presentPaywall(String tier) async {
@@ -181,6 +215,16 @@ class SubscriptionService {
         return e.message ?? 'Something went wrong with the store.';
     }
   }
+}
+
+class StorePrices {
+  final String? monthly;
+  final String? yearly;
+
+  /// How much cheaper a year is than twelve months, when it is.
+  final int? yearlySavingsPct;
+
+  const StorePrices({this.monthly, this.yearly, this.yearlySavingsPct});
 }
 
 class SubscriptionException implements Exception {
