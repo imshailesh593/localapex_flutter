@@ -71,7 +71,7 @@
 	<key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS</key>
 	<false/>
 	<key>NSContactsUsageDescription</key>
-	<string>LocalApex reads your contacts' names and phone numbers so you can pick who to send a review request to over WhatsApp. Nothing else about a contact is read or sent anywhere.</string>
+	<string>LocalApex reads your contacts' names and phone numbers so you can pick who to send a review request to over WhatsApp. Only the contacts you pick are saved to your account, and nothing else about a contact is read.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

@@ -10,6 +10,7 @@ import '../providers/app_provider.dart';
 import '../services/api_service.dart';
 import '../utils/wire.dart';
 import '../app_nav.dart';
+import 'contact_picker_screen.dart';
 
 /// Ask customers for a Google review over WhatsApp.
 ///
@@ -259,7 +260,8 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
     );
   }
 
-  /// Pulls chosen entries out of the phone's address book.
+  /// Pulls chosen entries out of the phone's address book: the owner ticks
+  /// them in ContactPickerScreen, and only those are sent.
   ///
   /// Saved to the contact book rather than queued: importing sixty people and
   /// finding sixty WhatsApp messages waiting is not what "import" means, and
@@ -283,28 +285,38 @@ class _ReviewRequestsScreenState extends State<ReviewRequestsScreen> {
         return;
       }
 
-      // Names and numbers only. Nothing else about a contact is read, let
-      // alone sent.
+      // Names and numbers only. Nothing else about a contact is read, and
+      // none of it leaves the phone until the owner picks who to import.
       final phone = await FlutterContacts.getAll(
         properties: {ContactProperty.name, ContactProperty.phone},
       );
 
-      final picked = <Map<String, String>>[];
+      final entries = <PhoneEntry>[];
       for (final c in phone) {
         for (final p in c.phones) {
           final number = p.number.trim();
           // One row per number: a contact with a mobile and a landline is two
           // choices for the owner, not a guess at which one has WhatsApp.
-          if (number.isNotEmpty) {
-            picked.add({'name': (c.displayName ?? '').trim(), 'phone': number});
-          }
+          if (number.isNotEmpty) entries.add(PhoneEntry((c.displayName ?? '').trim(), number));
         }
       }
 
-      if (picked.isEmpty) {
+      if (entries.isEmpty) {
         _toast('No contacts with a phone number found');
         return;
       }
+      // Alphabetical, with nameless numbers at the end rather than the top.
+      entries.sort((a, b) {
+        if (a.name.isEmpty != b.name.isEmpty) return a.name.isEmpty ? 1 : -1;
+        return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      });
+
+      if (!mounted) return;
+      final chosen = await Navigator.of(context).push<List<PhoneEntry>>(
+        MaterialPageRoute(builder: (_) => ContactPickerScreen(entries: entries)),
+      );
+      if (chosen == null || chosen.isEmpty) return;
+      final picked = [for (final e in chosen) e.toJson()];
 
       // The API caps one request at 500 rows. A single mobile contact list
       // is one number per phone AND per landline, so a phone with a few
