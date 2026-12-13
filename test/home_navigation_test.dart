@@ -84,6 +84,19 @@ void main() {
     await finish(tester);
   });
 
+  testWidgets('the next person to sign in never sees the last one’s business', (tester) async {
+    await openHomeWithAPageOnTop(tester);
+    final app = homeScreenKey.currentContext!.read<AppProvider>();
+    // Nothing is selected, so details for a business that is not in focus stay hidden.
+    app.setBusiness({'location_id': null, 'name': 'First account', 'phone': '111'});
+    app.startSession();
+    expect(app.business, isNull);
+    expect(app.locations, isEmpty);
+    expect(app.trackers, isNull);
+    expect(app.selectedLocationId, isNull);
+    await finish(tester);
+  });
+
   testWidgets('billing messages open the page they are about', (tester) async {
     final navigator = await openHomeWithAPageOnTop(tester);
     openNotificationTarget(navigator, 'billing', data: {'screen': 'plan'});

@@ -11,6 +11,31 @@ class AppProvider extends ChangeNotifier {
   String? _selectedLocationId;
   int _unreadNotifications = 0;
 
+  /// Goes up each time someone signs in. An answer to a question asked in an
+  /// earlier session is dropped, however late it arrives.
+  int _session = 0;
+
+  /// Forgets everything about the last account. Called as Home opens for a
+  /// session, before anything is drawn, so whoever signs in next on this phone
+  /// never sees the previous person's business.
+  void startSession() {
+    _session++;
+    _locations = [];
+    _reviewStats = null;
+    _report = null;
+    _allowance = null;
+    _loadingDashboard = false;
+    _selectedLocationId = null;
+    _unreadNotifications = 0;
+    _insights = null;
+    _keywords = null;
+    _overview = {};
+    _trackers = null;
+    _positions.clear();
+    _business = null;
+    _audit = null;
+  }
+
   List<dynamic> get locations => _locations;
   Map<String, dynamic>? get reviewStats => _reviewStats;
   Map<String, dynamic>? get report => _report;
@@ -137,6 +162,7 @@ class AppProvider extends ChangeNotifier {
   /// Only meaningful for a location linked to a Google listing, so an unlinked
   /// one clears rather than showing zeros that look like bad performance.
   Future<void> loadInsights() async {
+    final session = _session;
     final loc = selectedLocation;
     if (loc == null || loc['gbp_location_id'] == null) {
       _insights = null;
@@ -147,12 +173,16 @@ class AppProvider extends ChangeNotifier {
 
     try {
       final r = await ApiService.getGbpInsights(loc['id'] as String, days: 30);
+      if (session != _session) return;
       _insights = (r['summary'] as Map<String, dynamic>?) ?? {};
     } catch (_) {
+      if (session != _session) return;
       _insights = null;
     }
 
-    _keywords = await ApiService.getSearchKeywords(loc['id'] as String);
+    final keywords = await ApiService.getSearchKeywords(loc['id'] as String);
+    if (session != _session) return;
+    _keywords = keywords;
     notifyListeners();
   }
 
@@ -182,9 +212,13 @@ class AppProvider extends ChangeNotifier {
   }
 
   Future<void> loadRanks() async {
+    final session = _session;
     try {
-      _trackers = [for (final t in await ApiService.getRankTrackers()) Map<String, dynamic>.from(t as Map)];
+      final rows = await ApiService.getRankTrackers();
+      if (session != _session) return;
+      _trackers = [for (final t in rows) Map<String, dynamic>.from(t as Map)];
     } catch (_) {
+      if (session != _session) return;
       // Keep what is on screen. A failed refresh must not read as "no keywords".
       _trackers ??= [];
     }
@@ -193,8 +227,10 @@ class AppProvider extends ChangeNotifier {
   }
 
   Future<void> loadPositions(String trackerId) async {
+    final session = _session;
     try {
       final rows = await ApiService.getRankHistory(trackerId);
+      if (session != _session) return;
       // Checked more than once in a day, only the last one is a stop on the route.
       final byDay = <String, int?>{};
       for (final r in rows.reversed) {
@@ -213,7 +249,10 @@ class AppProvider extends ChangeNotifier {
   Map<String, dynamic>? _business;
 
   /// Name, logo, services, address and phone printed on this business's graphics.
-  Map<String, dynamic>? get business => _business;
+  Map<String, dynamic>? get business {
+    final b = _business;
+    return b != null && b['location_id'] == selectedLocation?['id'] ? b : null;
+  }
 
   void setBusiness(Map<String, dynamic> profile) {
     if (profile['location_id'] != selectedLocation?['id']) return;
@@ -222,10 +261,13 @@ class AppProvider extends ChangeNotifier {
   }
 
   Future<void> loadBusiness() async {
+    final session = _session;
     final id = selectedLocation?['id'] as String?;
     if (id == null) return;
     try {
-      setBusiness(await ApiService.getBusinessProfile(id));
+      final profile = await ApiService.getBusinessProfile(id);
+      if (session != _session) return;
+      setBusiness(profile);
     } catch (_) {}
   }
 
@@ -236,6 +278,7 @@ class AppProvider extends ChangeNotifier {
   /// same score BusinessAuditScreen shows, kept centrally so the dashboard
   /// can surface it without a second screen-owned copy of the request.
   Future<void> loadAudit() async {
+    final session = _session;
     final loc = selectedLocation;
     if (loc == null) {
       _audit = null;
@@ -243,8 +286,11 @@ class AppProvider extends ChangeNotifier {
       return;
     }
     try {
-      _audit = await ApiService.getSeoAudit(loc['id'] as String);
+      final audit = await ApiService.getSeoAudit(loc['id'] as String);
+      if (session != _session) return;
+      _audit = audit;
     } catch (_) {
+      if (session != _session) return;
       _audit = null;
     }
     notifyListeners();
@@ -256,6 +302,7 @@ class AppProvider extends ChangeNotifier {
       _locations.any((l) => l['gbp_location_id'] != null);
 
   Future<void> loadDashboard() async {
+    final session = _session;
     if (_loadingDashboard) return;
     _loadingDashboard = true;
     notifyListeners();
@@ -267,6 +314,7 @@ class AppProvider extends ChangeNotifier {
         ApiService.getLocationAllowance(),
         ApiService.getLocationsOverview(),
       ]);
+      if (session != _session) return;
       _locations = results[0] as List;
       _reviewStats = results[1] as Map<String, dynamic>;
       _report = results[2] as Map<String, dynamic>;
@@ -290,6 +338,7 @@ class AppProvider extends ChangeNotifier {
         _selectedLocationId = managed.first['id'] as String?;
       }
     } catch (_) {}
+    if (session != _session) return;
     _loadingDashboard = false;
     notifyListeners();
 
@@ -299,8 +348,11 @@ class AppProvider extends ChangeNotifier {
 
   /// After a reply: the count of reviews still waiting, and nothing else.
   Future<void> refreshReviewStats() async {
+    final session = _session;
     try {
-      _reviewStats = await ApiService.getReviewStats();
+      final stats = await ApiService.getReviewStats();
+      if (session != _session) return;
+      _reviewStats = stats;
       notifyListeners();
     } catch (_) {}
   }
@@ -309,8 +361,10 @@ class AppProvider extends ChangeNotifier {
   /// so the inbox screen can refresh just this after marking something read,
   /// instead of re-fetching locations/insights/audit to update one number.
   Future<void> loadUnreadCount() async {
+    final session = _session;
     try {
       final items = await ApiService.getNotifications();
+      if (session != _session) return;
       _unreadNotifications = items.where((n) => n is Map && n['is_read'] != true).length;
       notifyListeners();
     } catch (_) {}
@@ -321,7 +375,10 @@ class AppProvider extends ChangeNotifier {
   /// needs the real status code to tell a plan-limit error (402, gets an
   /// Upgrade button) apart from anything else.
   Future<void> setManagedLocations(List<String> ids) async {
-    _allowance = await ApiService.setManagedLocations(ids);
+    final session = _session;
+    final allowance = await ApiService.setManagedLocations(ids);
+    if (session != _session) return;
+    _allowance = allowance;
     await loadDashboard();
   }
 

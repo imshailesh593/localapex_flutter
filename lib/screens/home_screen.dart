@@ -85,7 +85,12 @@ class HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateMi
   @override
   void initState() {
     super.initState();
-    _app = context.read<AppProvider>()..addListener(_followBrand);
+    // Home is built afresh for every sign-in, whichever way the last one
+    // ended: signed out, expired, or the account deleted.
+    _app = context.read<AppProvider>()
+      ..startSession()
+      ..addListener(_followBrand);
+    homeLink.value = null;
     _colours = context.read<ThemeController>();
     _logTab(_tab);
     _buildOtherTabs();
