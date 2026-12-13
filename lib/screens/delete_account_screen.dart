@@ -186,7 +186,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                               const SizedBox(height: 10),
                               NeuButton(
                                 label: 'Manage subscription',
-                                onTap: () => SubscriptionService.presentCustomerCenter(),
+                                onTap: () => SubscriptionService.manage(),
                               ),
                             ],
                           ]),

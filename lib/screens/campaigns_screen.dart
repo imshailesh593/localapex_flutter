@@ -8,7 +8,6 @@ import '../theme/app_theme.dart';
 import '../widgets/location_picker.dart';
 import '../widgets/neu_widgets.dart';
 import '../widgets/upgrade_prompt.dart';
-import 'plan_screen.dart';
 import '../app_nav.dart';
 
 /// Scheduled, bulk review-request emails - the same job review_requests_screen
@@ -138,9 +137,7 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
         title: 'Ask a whole customer list at once',
         body: 'Upload the emails of recent customers and schedule a review request '
             'to go out to all of them on a date you pick.',
-        plan: 'Basic',
-        price: '₹199',
-        onUpgrade: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PlanScreen())),
+        tier: 'starter',
       ),
     );
   }

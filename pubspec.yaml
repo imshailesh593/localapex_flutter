@@ -58,7 +58,6 @@ dependencies:
   android_play_install_referrer: ^0.4.0
   crypto: ^3.0.7
   purchases_flutter: ^12.2.0
-  purchases_ui_flutter: ^12.2.0
   firebase_analytics: ^11.6.0
   image_picker: ^1.2.4
 

@@ -170,6 +170,88 @@ Object fakeAnswer(String path, String images, int signature, {int days = 30}) {
           'missing': ['logo'],
         },
       };
+    case '/billing/all-plans':
+      return [
+        {
+          'tier': 'starter',
+          'name': 'Basic',
+          'description': 'For one shop getting started',
+          'features': [
+            '1 location',
+            'Google Business Profile sync',
+            'Reviews inbox',
+            'Review requests over WhatsApp',
+            'Performance insights & trends',
+            'Rank tracking for 3 keywords',
+            'Email support',
+          ],
+        },
+        {
+          'tier': 'growth',
+          'name': 'Growth',
+          'description': 'For shops that want to climb Google',
+          'features': [
+            '3 locations',
+            'Everything in Basic',
+            '150 AI review replies/mo',
+            'Competitor analysis & how to overtake them',
+            'Monthly business audit',
+            'Autopilot posts & Q&A answers',
+            '10 promo video scripts/mo',
+            'Rank tracking for 10 keywords',
+            'Priority email support',
+          ],
+        },
+        {
+          'tier': 'pro',
+          'name': 'Pro',
+          'description': 'For several branches',
+          'features': [
+            '10 locations',
+            'Everything in Growth',
+            'Citation management',
+            'Rank tracking for 25 keywords',
+            '300 AI review replies/mo',
+            '10 AI business graphics/mo',
+            '30 promo video scripts/mo',
+            '10 team members',
+          ],
+        },
+        {
+          'tier': 'enterprise',
+          'name': 'Enterprise',
+          'description': '',
+          'features': [
+            'Up to 25 locations',
+            'Everything in Pro',
+            '40 AI graphics & 100 promo scripts/mo',
+            '10 monthly video generation credits included',
+            'White-label dashboard',
+            'Dedicated account manager',
+            'Rank tracking for 100 keywords',
+            'SLA',
+          ],
+        },
+      ];
+    case '/billing/usage':
+      return {
+        'limits': {'locations': 3, 'users': 5, 'reviews': 1000, 'ai_replies_per_month': 150, 'graphics_per_month': 0, 'video_scripts_per_month': 10},
+        'usage': {'locations': 3, 'users': 2, 'reviews': 128, 'ai_replies_per_month': 124, 'graphics_per_month': 0, 'video_scripts_per_month': 2},
+      };
+    case '/billing/video-addons':
+      return {
+        'packs': [
+          for (final n in [5, 15, 50]) {'key': 'video_pack_$n', 'credits': n},
+        ],
+      };
+    case '/billing/graphic-packs':
+      return {
+        'packs': [
+          for (final n in [10, 30, 100]) {'key': 'graphic_pack_$n', 'graphics': n},
+        ],
+      };
+    case '/billing/store/sync':
+      return {'result': 'applied'};
     case '/notifications':
       return [
         for (var i = 0; i < 30; i++)

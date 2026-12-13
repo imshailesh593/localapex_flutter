@@ -10,7 +10,6 @@ import '../widgets/business_switcher.dart';
 import '../widgets/neu_widgets.dart';
 import '../app_nav.dart';
 import '../widgets/upgrade_prompt.dart';
-import 'plan_screen.dart';
 
 const _insightLabels = {
   'views': 'Profile views', 'searches': 'Searches', 'clicks': 'Website clicks',
@@ -163,9 +162,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         title: 'See how each business is doing',
         body: 'Reviews, rating, listing health and Google insights for every business you manage, '
             'and a weekly digest emailed to you.',
-        plan: 'Basic',
-        price: '₹199',
-        onUpgrade: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PlanScreen())),
+        tier: 'starter',
       ),
     );
   }

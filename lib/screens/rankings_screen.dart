@@ -8,7 +8,6 @@ import '../widgets/business_switcher.dart';
 import '../providers/app_provider.dart';
 import '../services/api_service.dart';
 import '../widgets/upgrade_prompt.dart';
-import 'plan_screen.dart';
 import 'find_competitors_screen.dart';
 import 'business_audit_screen.dart';
 import 'review_requests_screen.dart';
@@ -370,12 +369,7 @@ class _RankingsScreenState extends State<RankingsScreen> {
                   body:
                       'Track the businesses competing with you, watch their ratings, '
                       'and get told what to fix to overtake them.',
-                  plan: 'Growth',
-                  price: '₹399',
-                  onUpgrade: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const PlanScreen()),
-                  ),
+                  tier: 'growth',
                 ),
               ] else if (_error != null) ...[
                 NeuCard(

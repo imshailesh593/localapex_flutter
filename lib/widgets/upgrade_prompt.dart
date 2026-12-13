@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../screens/plan_screen.dart';
+import '../services/subscription_service.dart';
 import '../theme/app_theme.dart';
 import 'neu_widgets.dart';
 
@@ -17,20 +19,19 @@ class UpgradePrompt extends StatelessWidget {
   /// Why it is worth having. One sentence, concrete.
   final String body;
 
-  /// The plan that unlocks it, e.g. "Growth".
-  final String plan;
-  final String price;
-  final VoidCallback? onUpgrade;
+  /// The smallest plan that includes it: starter, growth or pro.
+  final String tier;
 
   const UpgradePrompt({
     super.key,
     required this.icon,
     required this.title,
     required this.body,
-    required this.plan,
-    required this.price,
-    this.onUpgrade,
+    required this.tier,
   });
+
+  static const _names = {'starter': 'Basic', 'growth': 'Growth', 'pro': 'Pro'};
+  String get _plan => _names[tier] ?? 'a bigger plan';
 
   @override
   Widget build(BuildContext context) {
@@ -66,25 +67,25 @@ class UpgradePrompt extends StatelessWidget {
                 height: 1.5),
           ),
           const SizedBox(height: 18),
-          NeuInset(
-            borderRadius: 13,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text('$plan · ',
-                    style: TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textDark)),
-                Text(price,
-                    style: TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.accent)),
-                Text(' /month',
-                    style: TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textMuted)),
-              ],
-            ),
+          // The store's price, or none: the website's could differ from what
+          // Apple or Google would charge.
+          FutureBuilder<StoreCatalog>(
+            future: SubscriptionService.catalog(),
+            initialData: SubscriptionService.known,
+            builder: (_, snap) {
+              final price = snap.data?.plans[tier]?.monthly?.price;
+              if (price == null) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Text('$price a month',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+              );
+            },
           ),
-          const SizedBox(height: 14),
-          NeuButton(label: 'Upgrade to $plan', onTap: onUpgrade),
+          NeuButton(
+            label: 'See the $_plan plan',
+            onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => PlanScreen(tier: tier))),
+          ),
         ],
       ),
     );

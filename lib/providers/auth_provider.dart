@@ -182,15 +182,18 @@ class AuthProvider extends ChangeNotifier {
       billingProvider == 'app_store' || billingProvider == 'play_store';
 
   /// After a purchase or restore: the backend reads the subscription from
-  /// RevenueCat and sets the plan; this then picks up the result.
-  Future<void> syncStorePlan() async {
+  /// RevenueCat and sets the plan or adds the credits; this then picks up the
+  /// result. False when the server could not confirm it yet.
+  Future<bool> syncStorePlan() async {
     try {
       await ApiService.syncStoreSubscription();
       _tenant = await ApiService.getTenant();
       AnalyticsService.identify(_user, _tenant);
       notifyListeners();
+      return true;
     } catch (_) {
-      // The webhook delivers the same result shortly; nothing to show here.
+      // The webhook delivers the same result shortly.
+      return false;
     }
   }
 

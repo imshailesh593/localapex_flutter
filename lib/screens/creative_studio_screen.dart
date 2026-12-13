@@ -8,11 +8,14 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app_nav.dart';
 import '../providers/app_provider.dart';
+import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
+import '../services/subscription_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/wire.dart';
 import '../widgets/apex_widgets.dart';
 import '../widgets/business_switcher.dart';
+import '../widgets/credit_packs_sheet.dart';
 import 'business_details_screen.dart';
 import 'plan_screen.dart';
 
@@ -64,6 +67,8 @@ class _CreateTabState extends State<CreateTab> {
     super.initState();
     _app = context.read<AppProvider>()..addListener(_loadIfNeeded);
     homeLink.addListener(_follow);
+    // "Get more" appears once the store has said what it sells.
+    SubscriptionService.catalog().then<void>((_) => mounted ? setState(() {}) : null, onError: (_) {});
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _follow();
       _loadIfNeeded();
@@ -154,8 +159,8 @@ class _CreateTabState extends State<CreateTab> {
     showNote(context, errorText(e), error: true, action: upgrade ? 'See plans' : null, onAction: _plans);
   }
 
-  void _plans() =>
-      Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const PlanScreen())).then((_) => _load(quiet: true));
+  void _plans([String? tier]) =>
+      Navigator.push(context, MaterialPageRoute<void>(builder: (_) => PlanScreen(tier: tier))).then((_) => _load(quiet: true));
 
   Future<void> _make(Future<void> Function(String id) request, String done, void Function() clear) async {
     final id = _locationId;
@@ -345,7 +350,12 @@ class _CreateTabState extends State<CreateTab> {
     );
   }
 
-  Widget _allowance(String amount, String label, {bool low = false}) => Container(
+  Future<void> _getMore(PackKind kind) async {
+    if (await showCreditPacks(context, kind)) _load(quiet: true);
+  }
+
+  /// [pack] adds a way to buy more, where the store on this phone sells any.
+  Widget _allowance(String amount, String label, {bool low = false, PackKind? pack}) => Container(
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.fromLTRB(15, 7, 8, 7),
         constraints: const BoxConstraints(minHeight: 50),
@@ -356,12 +366,15 @@ class _CreateTabState extends State<CreateTab> {
           Expanded(
               child: Text(label,
                   style: TextStyle(fontSize: 13.5, height: 1.3, fontWeight: FontWeight.w600, color: AppColors.textMid))),
-          if (low) ApexButton('See plans', kind: ApexButtonKind.ghost, onTap: _plans),
+          if (pack != null && packsForSale(pack) && !context.read<AuthProvider>().needsPlan)
+            ApexButton('Get more', kind: ApexButtonKind.ghost, onTap: () => _getMore(pack))
+          else if (low)
+            ApexButton('See plans', kind: ApexButtonKind.ghost, onTap: _plans),
         ]),
       );
 
   Widget _locked(IconData icon, String title, String body, String plan) => EmptyNote(
-      icon: icon, title: title, body: '$body Included from the $plan plan.', action: 'See plans', onAction: _plans);
+      icon: icon, title: title, body: '$body Included from the $plan plan.', action: 'See plans', onAction: () => _plans(plan.toLowerCase()));
 
   List<Widget> _graphicsForm(AppProvider app) {
     if (_quotas['graphic_generation'] != true && !app.hasFeature('graphic_generation')) {
@@ -377,7 +390,8 @@ class _CreateTabState extends State<CreateTab> {
     final ready = business == null || hasContact(business);
 
     return [
-      _allowance(limit >= 9999 ? '∞' : '$left', 'graphic${left == 1 ? '' : 's'} left', low: left == 0),
+      _allowance(limit >= 9999 ? '∞' : '$left', 'graphic${left == 1 ? '' : 's'} left',
+          low: left == 0, pack: limit >= 9999 ? null : PackKind.graphics),
       _DetailsCard(business: business),
       ApexCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -470,7 +484,7 @@ class _CreateTabState extends State<CreateTab> {
   List<Widget> _videosForm(AppProvider app) {
     final credits = asInt(_quotas['video_credits']);
     return [
-      _allowance('$credits', 'video credit${credits == 1 ? '' : 's'} left'),
+      _allowance('$credits', 'video credit${credits == 1 ? '' : 's'} left', pack: PackKind.videos),
       ApexCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _Question('What should the video show?'),
@@ -497,7 +511,7 @@ class _CreateTabState extends State<CreateTab> {
           ApexButton(_busy ? 'Sending…' : 'Make video · 1 credit',
               expand: true, loading: _busy, onTap: _vBrief.text.trim().isEmpty || credits < 1 ? null : _makeVideo),
           _Hint(credits < 1
-              ? 'You have no video credits left.'
+              ? (packsForSale(PackKind.videos) ? 'Each video uses 1 credit. Tap “Get more” above to add some.' : 'You have no video credits left.')
               : 'Takes a few minutes. We’ll tell you when it’s ready. If it can’t be made, your credit comes back.'),
         ]),
       ),

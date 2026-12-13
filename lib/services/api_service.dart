@@ -405,6 +405,8 @@ class ApiService {
   static Future<Map<String, dynamic>> getVideoAddons() =>
       get('/billing/video-addons');
 
+  static Future<Map<String, dynamic>> getGraphicPacks() => get('/billing/graphic-packs');
+
   /// Has the backend re-read this tenant's App Store / Google Play
   /// subscription from RevenueCat and set the plan from it. Called right after
   /// a purchase or restore, so the plan unlocks without waiting for the

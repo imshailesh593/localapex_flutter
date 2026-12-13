@@ -7,7 +7,6 @@ import '../theme/app_theme.dart';
 import '../utils/wire.dart';
 import '../widgets/neu_widgets.dart';
 import '../widgets/upgrade_prompt.dart';
-import 'plan_screen.dart';
 import '../app_nav.dart';
 
 /// Finds nearby businesses in the same category and adds them as competitors.
@@ -162,12 +161,7 @@ class _FindCompetitorsScreenState extends State<FindCompetitorsScreen> {
                 body:
                     'Track the businesses competing with you, watch their ratings, '
                     'and get told what to fix to overtake them.',
-                plan: 'Growth',
-                price: '₹399',
-                onUpgrade: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const PlanScreen()),
-                ),
+                tier: 'growth',
               ),
             ] else if (_error != null) ...[
               NeuCard(

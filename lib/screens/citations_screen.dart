@@ -7,7 +7,6 @@ import '../widgets/business_switcher.dart';
 import '../widgets/upgrade_prompt.dart';
 import '../providers/app_provider.dart';
 import '../services/api_service.dart';
-import 'plan_screen.dart';
 import '../app_nav.dart';
 
 /// Where the business is listed elsewhere, and whether those listings agree.
@@ -292,10 +291,7 @@ class _CitationsScreenState extends State<CitationsScreen> {
                   title: 'Keep your listings consistent',
                   body: 'Track where your business is listed across the web and get told '
                       'when the name, address or phone stops matching your Google profile.',
-                  plan: 'Pro',
-                  price: '₹999',
-                  onUpgrade: () => Navigator.push(
-                      context, MaterialPageRoute(builder: (_) => const PlanScreen())),
+                  tier: 'pro',
                 )
               else ...[
                 Row(

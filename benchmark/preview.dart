@@ -25,13 +25,30 @@ import 'package:localapex_app/screens/reports_screen.dart';
 import 'package:localapex_app/screens/review_requests_screen.dart';
 import 'package:localapex_app/screens/notifications_screen.dart';
 import 'package:localapex_app/screens/profile_screen.dart';
+import 'package:localapex_app/services/subscription_service.dart';
 import 'package:localapex_app/services/tour_service.dart';
 import 'package:localapex_app/theme/app_theme.dart';
 import 'package:localapex_app/theme/theme_controller.dart';
+import 'package:localapex_app/widgets/upgrade_prompt.dart';
+
+import 'fake_store.dart';
 
 class _Auth extends AuthProvider {
-  final String plan;
-  _Auth(this.plan);
+  String plan;
+  final String? bill;
+  final DateTime? until;
+  _Auth(this.plan, this.bill, this.until);
+  @override
+  String? get billingProvider => bill;
+  @override
+  DateTime? get planValidUntil => until;
+  @override
+  Future<bool> syncStorePlan() async {
+    final bought = fakeStore.bought.lastOrNull;
+    if (SubscriptionService.tiers.contains(bought)) plan = bought!;
+    notifyListeners();
+    return true;
+  }
   @override
   bool get loading => false;
   @override
@@ -56,7 +73,11 @@ Future<void> main() async {
   FlutterSecureStorage.setMockInitialValues({'token': 'preview'});
 
   // preview.html#theme=teal&tab=2&page=profile&section=2&plan=growth
+  // ignore: invalid_use_of_visible_for_testing_member
+  SubscriptionService.fake = fakeStore;
+
   final q = Uri.splitQueryString(Uri.base.fragment);
+  if (q['owned'] != null) fakeStore.owned = OwnedPlan(q['owned']!, yearly: q['yearly'] == '1', renews: q['ends'] != '1');
   final colours = ThemeController();
   await colours.load();
   if (q['theme'] != null) await colours.choose(q['theme']!, own: AppPalette.parseHex(q['own']));
@@ -64,7 +85,7 @@ Future<void> main() async {
   runApp(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider<AuthProvider>(create: (_) => _Auth(q['plan'] ?? 'growth')),
+        ChangeNotifierProvider<AuthProvider>(create: (_) => _Auth(q['plan'] ?? 'growth', q['bill'], q['days'] == null ? null : DateTime.now().add(Duration(days: int.parse(q['days']!))))),
         ChangeNotifierProvider(create: (_) => AppProvider()),
         ChangeNotifierProvider.value(value: colours),
       ],
@@ -92,7 +113,8 @@ Future<void> main() async {
     'audit' => const BusinessAuditScreen(),
     'autopilot' => const AutopilotScreen(),
     'keywords' => const KeywordsScreen(),
-    'plan' => const PlanScreen(),
+    'plan' => PlanScreen(tier: q['tier']),
+    'rivals_locked' => Scaffold(body: Center(child: UpgradePrompt(icon: Icons.trending_up_rounded, title: 'See how you compare', body: 'Track the businesses competing with you.', tier: 'growth'))),
     'qa' => const QaScreen(),
     'rivals' => const RankingsPage(),
     'reports' => const ReportsScreen(),

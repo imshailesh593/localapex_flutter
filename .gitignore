@@ -47,3 +47,7 @@ app.*.map.json
 # Release signing — never commit these
 android/app/*.jks
 android/keystore.properties
+
+# Written by tool/revenuecat_setup.py
+/tool/store_keys.json
+/tool/server.env
