@@ -62,7 +62,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(
         home: Scaffold(body: UpgradePrompt(icon: Icons.star, title: 'T', body: 'B', tier: 'growth'))));
     await tester.pump();
-    expect(find.text('₹399 a month'), findsOneWidget);
+    expect(find.text('₹549 a month'), findsOneWidget);
     expect(find.text('See the Growth plan'), findsOneWidget);
   });
 }

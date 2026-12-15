@@ -65,6 +65,9 @@
 	<false/>
 	<key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS</key>
 	<false/>
+	<!-- Only standard HTTPS, so no export paperwork; saves answering at every upload. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSAppTransportSecurity</key>
@@ -85,10 +88,10 @@
 			</dict>
 		</dict>
 	</dict>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>LocalApex opens your photos so you can choose your business logo. Only the picture you pick is uploaded.</string>
 	<key>NSContactsUsageDescription</key>
 	<string>LocalApex reads your contacts' names and phone numbers so you can pick who to send a review request to over WhatsApp. Only the contacts you pick are saved to your account, and nothing else about a contact is read.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>LocalApex opens your photos so you can choose your business logo. Only the picture you pick is uploaded.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
