@@ -10,7 +10,7 @@ import '../screens/plan_screen.dart';
 /// (402 - the same signal RequiresPlanFeature and the location-limit check
 /// both use), a second button opens the Plan screen directly, since the fix
 /// for that class of error is a purchase, not a retry.
-Future<void> showErrorDialog(BuildContext context, Object error) {
+Future<void> showErrorDialog(BuildContext context, Object error, {String title = 'Something went wrong'}) {
   final needsUpgrade = error is ApiException && error.needsUpgrade;
   final message = error is ApiException
       ? error.message
@@ -22,7 +22,7 @@ Future<void> showErrorDialog(BuildContext context, Object error) {
       backgroundColor: AppColors.base,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text(
-        needsUpgrade ? 'Upgrade needed' : 'Something went wrong',
+        needsUpgrade ? 'Upgrade needed' : title,
         style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.textDark),
       ),
       content: Text(

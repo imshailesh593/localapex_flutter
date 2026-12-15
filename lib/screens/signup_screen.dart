@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/error_dialog.dart';
 import '../widgets/neu_widgets.dart';
 import '../providers/auth_provider.dart';
 import 'connect_gbp_screen.dart';
@@ -17,24 +18,27 @@ class _SignupScreenState extends State<SignupScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _obscure = true, _loading = false;
-  String? _error;
 
   Future<void> _register() async {
     if (_name.text.isEmpty || _email.text.isEmpty || _password.text.isEmpty) {
-      setState(() => _error = 'All fields are required');
+      _fail('Enter your name, email and a password.');
       return;
     }
-    setState(() { _loading = true; _error = null; });
+    FocusScope.of(context).unfocus();
+    setState(() => _loading = true);
     final auth = context.read<AuthProvider>();
     final err = await auth.register(_name.text.trim(), _email.text.trim(), _password.text);
     if (!mounted) return;
+    setState(() => _loading = false);
     if (err != null) {
-      setState(() { _error = err; _loading = false; });
+      _fail(err);
     } else {
       auth.onboardingInProgress = true;
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ConnectGBPScreen()));
     }
   }
+
+  void _fail(String message) => showErrorDialog(context, message, title: 'Account not created');
 
   @override
   Widget build(BuildContext context) {
@@ -67,10 +71,6 @@ class _SignupScreenState extends State<SignupScreen> {
                 child: Text(_obscure ? 'Show' : 'Hide', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.accent)),
               ),
             ),
-            if (_error != null) ...[
-              const SizedBox(height: 10),
-              Text(_error!, style: TextStyle(fontSize: 12, color: AppColors.red, fontWeight: FontWeight.w600)),
-            ],
             const SizedBox(height: 22),
             NeuButton(label: 'Create account', loading: _loading, onTap: _register),
             const SizedBox(height: 20),

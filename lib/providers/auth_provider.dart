@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import '../services/analytics_service.dart';
@@ -82,7 +84,7 @@ class AuthProvider extends ChangeNotifier {
       } catch (_) {}
       await SubscriptionService.logIn(_tenantId);
       await AnalyticsService.identify(_user, _tenant);
-      await _registerFcmToken();
+      unawaited(_registerFcmToken());
       IntegrityService.checkAndReport(token);
     }
     _loading = false;
@@ -107,6 +109,10 @@ class AuthProvider extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// Anything that is not an answer from the server: no signal, a timeout.
+  /// Uncaught, it left the button saying "Signing in…" for good.
+  static const offlineMessage = 'We could not reach LocalApex. Check your internet and try again.';
+
   Future<String?> login(String email, String password) async {
     try {
       final r = await ApiService.login(email, password);
@@ -117,12 +123,14 @@ class AuthProvider extends ChangeNotifier {
       await SubscriptionService.logIn(_tenantId);
       await AnalyticsService.identify(_user, _tenant);
       AnalyticsService.logLogin('email');
-      await _registerFcmToken();
+      unawaited(_registerFcmToken());
       IntegrityService.checkAndReport(r['access_token']);
       notifyListeners();
       return null; // success
     } on ApiException catch (e) {
-      return e.message;
+      return e.isUnauthorized ? 'That email or password is not right. Check both and try again.' : e.message;
+    } catch (_) {
+      return offlineMessage;
     }
   }
 
@@ -137,12 +145,14 @@ class AuthProvider extends ChangeNotifier {
       await SubscriptionService.logIn(_tenantId);
       await AnalyticsService.identify(_user, _tenant);
       AnalyticsService.logSignUp('email');
-      await _registerFcmToken();
+      unawaited(_registerFcmToken());
       IntegrityService.checkAndReport(r['access_token']);
       notifyListeners();
       return null;
     } on ApiException catch (e) {
       return e.message;
+    } catch (_) {
+      return offlineMessage;
     }
   }
 
@@ -166,7 +176,7 @@ class AuthProvider extends ChangeNotifier {
     if (method != null) {
       isNewUser ? AnalyticsService.logSignUp(method) : AnalyticsService.logLogin(method);
     }
-    await _registerFcmToken();
+    unawaited(_registerFcmToken());
     IntegrityService.checkAndReport(token);
     notifyListeners();
   }

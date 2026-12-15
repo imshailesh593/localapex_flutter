@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/error_dialog.dart';
 import '../widgets/neu_widgets.dart';
 import 'signup_screen.dart';
 
@@ -33,7 +34,6 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordCtrl = TextEditingController();
 
   String _countryCode = '+91';
-  String? _error;
   bool _busy = false;
 
   /// Which button started the current sign-in, so only that one says Opening.
@@ -66,21 +66,16 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _finish(AuthResult r) async {
     if (r.wasCancelled) return;
     if (!r.ok) {
-      setState(() => _error = r.error);
+      _fail(r.error);
       return;
     }
     try {
       await context
           .read<AuthProvider>()
           .adoptSession(r.token!, r.user!, method: r.method, isNewUser: r.isNewUser);
-      // The root swaps to HomeScreen on its own, but this screen was pushed on
-      // top of it from the splash screen, so it would keep covering the app and
-      // look as though nothing happened. Clear back to the root.
-      if (mounted) {
-        Navigator.of(context).popUntil((route) => route.isFirst);
-      }
+      _openApp();
     } catch (e) {
-      if (mounted) setState(() => _error = 'Signed in, but loading your account failed: $e');
+      _fail('You are signed in, but your account did not load. Check your internet and try again.');
     }
   }
 
@@ -88,14 +83,13 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() {
       _busy = true;
       _opening = 'google';
-      _error = null;
     });
     try {
       final r = await AuthService.signInWithGoogle();
       if (!mounted) return;
       await _finish(r);
     } catch (e) {
-      if (mounted) setState(() => _error = 'Sign-in failed: $e');
+      _fail(AuthProvider.offlineMessage);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -105,14 +99,13 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() {
       _busy = true;
       _opening = 'apple';
-      _error = null;
     });
     try {
       final r = await AuthService.signInWithApple();
       if (!mounted) return;
       await _finish(r);
     } catch (e) {
-      if (mounted) setState(() => _error = 'Sign-in failed: $e');
+      _fail(AuthProvider.offlineMessage);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -121,13 +114,12 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _sendOtp({bool resend = false}) async {
     final digits = _phoneCtrl.text.replaceAll(RegExp(r'\D'), '');
     if (digits.length < 7) {
-      setState(() => _error = 'Enter a valid mobile number.');
+      _fail('Enter a valid mobile number.');
       return;
     }
 
     setState(() {
       _busy = true;
-      _error = null;
     });
 
     final err = await AuthService.sendOtp(
@@ -142,42 +134,51 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!mounted) return;
     setState(() {
       _busy = false;
-      _error = err;
       if (err == null) _step = _Step.otp;
     });
-    if (err == null) _startResendCountdown();
+    err == null ? _startResendCountdown() : _fail(err);
   }
 
   Future<void> _verifyOtp() async {
     if (_otpCtrl.text.trim().length < 6) return;
     setState(() {
       _busy = true;
-      _error = null;
     });
     try {
       final r = await AuthService.verifyOtp(_otpCtrl.text.trim());
       if (!mounted) return;
       await _finish(r);
     } catch (e) {
-      if (mounted) setState(() => _error = 'Verification failed: $e');
+      _fail(AuthProvider.offlineMessage);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _emailLogin() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    final err = await context
-        .read<AuthProvider>()
-        .login(_emailCtrl.text.trim(), _passwordCtrl.text);
+    final email = _emailCtrl.text.trim();
+    if (email.isEmpty || _passwordCtrl.text.isEmpty) {
+      _fail('Enter your email and password.');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() => _busy = true);
+    final err = await context.read<AuthProvider>().login(email, _passwordCtrl.text);
     if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _error = err;
-    });
+    setState(() => _busy = false);
+    err == null ? _openApp() : _fail(err);
+  }
+
+  /// The root swaps to HomeScreen on its own, but this screen was pushed on top
+  /// of it from the splash screen, so it would keep covering the app and look
+  /// as though nothing happened. Every way of signing in must end here.
+  void _openApp() {
+    if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
+  /// A popup, not text on the page: the keyboard hides most of the page.
+  void _fail(String? message) {
+    if (mounted) showErrorDialog(context, message ?? 'Please try again.', title: 'Sign-in failed');
   }
 
   @override
@@ -205,7 +206,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: GestureDetector(
                           onTap: () => setState(() {
                             _step = _step == _Step.otp ? _Step.phone : _Step.options;
-                            _error = null;
                           }),
                           child: Icon(Icons.arrow_back_ios_new_rounded,
                               size: 18, color: AppColors.textSub),
@@ -248,15 +248,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                 style: TextStyle(
                                     fontSize: 14, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.5)),
                             const SizedBox(height: 28),
-                            if (_error != null) ...[
-                              NeuInset(
-                                borderRadius: 12,
-                                child: Text(_error!,
-                                    style: TextStyle(
-                                        fontSize: 12, color: AppColors.red, fontWeight: FontWeight.w600)),
-                              ),
-                              const SizedBox(height: 16),
-                            ],
                             _body(),
                           ],
                         ),
@@ -301,7 +292,6 @@ class _LoginScreenState extends State<LoginScreen> {
           label: 'Continue with mobile number',
           onTap: () => setState(() {
             _step = _Step.phone;
-            _error = null;
           }),
         ),
         const SizedBox(height: 12),
@@ -324,7 +314,6 @@ class _LoginScreenState extends State<LoginScreen> {
           label: 'Continue with email',
           onTap: () => setState(() {
             _step = _Step.email;
-            _error = null;
           }),
         ),
         const SizedBox(height: 24),
