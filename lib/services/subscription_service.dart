@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'analytics_service.dart';
+
 /// Plans and credit packs sold through the App Store and Google Play, with
 /// RevenueCat between the app and the two stores. The website keeps Razorpay.
 ///
@@ -97,6 +99,7 @@ class SubscriptionService {
     if (!_configured || _tenantId == null) return;
     try {
       await Purchases.logIn(_tenantId!);
+      await _linkAnalytics();
     } catch (e) {
       debugPrint('RevenueCat logIn failed: $e');
     }
@@ -113,12 +116,27 @@ class SubscriptionService {
     }
   }
 
+  /// Lets RevenueCat report purchases, renewals and cancellations to Google
+  /// Analytics against this phone. After logIn, because the id is kept on
+  /// whichever customer is logged in. Never worth failing a sign-in or a sale.
+  static Future<void> _linkAnalytics() async {
+    try {
+      final id = await AnalyticsService.instanceId().timeout(const Duration(seconds: 3));
+      if (id != null && id.isNotEmpty) await Purchases.setFirebaseAppInstanceId(id);
+    } catch (e) {
+      debugPrint('RevenueCat analytics link failed: $e');
+    }
+  }
+
   /// Nothing may be bought by an account we cannot name: the money would be
   /// taken and no business would get the plan.
   static Future<void> _requireAccount() async {
     final id = _tenantId;
     if (id == null) throw const SubscriptionException('Please sign in again, then try once more.');
-    if (await Purchases.appUserID != id) await Purchases.logIn(id);
+    if (await Purchases.appUserID != id) {
+      await Purchases.logIn(id);
+      await _linkAnalytics();
+    }
   }
 
   // ── What is for sale ───────────────────────────────────────────────────────

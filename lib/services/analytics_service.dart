@@ -20,6 +20,9 @@ class AnalyticsService {
     await _safe(() => _analytics.setAnalyticsCollectionEnabled(!kDebugMode));
   }
 
+  /// This install's Analytics id, for RevenueCat's Google Analytics link.
+  static Future<String?> instanceId() => _analytics.appInstanceId;
+
   /// Called whenever a session starts or the business details reload.
   static Future<void> identify(Map<String, dynamic>? user, Map<String, dynamic>? tenant) async {
     final userId = user?['id']?.toString();
