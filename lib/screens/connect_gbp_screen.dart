@@ -4,6 +4,7 @@ import '../theme/app_theme.dart';
 import '../widgets/neu_widgets.dart';
 import '../providers/auth_provider.dart';
 import '../app_nav.dart';
+import 'plan_screen.dart';
 
 class ConnectGBPScreen extends StatefulWidget {
   const ConnectGBPScreen({super.key});
@@ -30,19 +31,16 @@ class _ConnectGBPScreenState extends State<ConnectGBPScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
 
-    // scrollable: false because the Column below uses a Spacer, which needs a
-    // bounded height. NeuScaffold otherwise wraps the body in a scroll view,
-    // where the Column's height is unbounded, the Spacer cannot resolve, and
-    // the whole screen fails to lay out and renders blank.
+    // scrollable: false because SliverFillRemaining does the scrolling: it keeps
+    // the buttons at the bottom on a tall phone and scrolls on a short one.
     return NeuScaffold(
       scrollable: false,
-      // Absent mid-wizard: the onboarding flow is deliberately a single-focus
-      // path with no side exits (see AuthProvider.onboardingInProgress) - the
-      // other two callers (Home's launch sheet, Manage Businesses reconnecting
-      // a listing) are already inside a real tab context and get it normally.
-      bottomNav: auth.onboardingInProgress ? null : persistentBottomNav(context, currentIndex: 0),
-      body: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 6, 24, 30),
+      bottomNav: persistentBottomNav(context, currentIndex: 0),
+      body: CustomScrollView(slivers: [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 6, 24, 18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -100,6 +98,7 @@ class _ConnectGBPScreenState extends State<ConnectGBPScreen> {
               ),
             ],
 
+            const SizedBox(height: 20),
             const Spacer(),
             Text(
               'Signed in as ${auth.userEmail}',
@@ -112,11 +111,31 @@ class _ConnectGBPScreenState extends State<ConnectGBPScreen> {
               loading: _launching,
               onTap: _launching ? null : _openGBPConnect,
             ),
+            const SizedBox(height: 4),
+            // Wraps rather than overflows when the phone uses large text.
+            Center(child: Wrap(
+              alignment: WrapAlignment.center,
+              children: [
+                _link('Do this later', () => Navigator.pop(context)),
+                if (auth.needsPlan)
+                  _link('See plans', () => Navigator.pushReplacement(
+                      context, MaterialPageRoute<void>(builder: (_) => const PlanScreen()))),
+              ],
+            )),
           ],
         ),
       ),
+        ),
+      ]),
     );
   }
+
+  Widget _link(String label, VoidCallback onTap) => TextButton(
+        onPressed: onTap,
+        style: TextButton.styleFrom(minimumSize: const Size(120, 46)),
+        child: Text(label,
+            style: TextStyle(fontSize: 13.5, color: AppColors.accent, fontWeight: FontWeight.w700)),
+      );
 
   Widget _step(String num, String title, String sub) {
     return Row(

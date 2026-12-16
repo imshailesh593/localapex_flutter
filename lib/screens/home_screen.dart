@@ -95,19 +95,8 @@ class HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateMi
     _logTab(_tab);
     _buildOtherTabs();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      // A fresh signup already has the onboarding wizard (Signup ->
-      // ConnectGBPScreen -> the two new setup steps) running on top of this
-      // screen, which mounts underneath the moment auth.isLoggedIn flips
-      // true - before this callback even runs. None of the four prompts
-      // below should also fire while that wizard is on screen: each one
-      // showed up stacked over whatever wizard step was current (the tour
-      // first, then the GBP sheet, then the upgrade nudge - all three,
-      // found by actually walking a fresh signup through it). Dashboard
-      // data still loads either way; only the unsolicited prompts skip.
-      if (context.read<AuthProvider>().onboardingInProgress) {
-        await context.read<AppProvider>().loadDashboard();
-        return;
-      }
+      if (context.read<AuthProvider>().takeJustSignedUp() && await _welcomeNewAccount()) return;
+      if (!mounted) return;
       // Each step only proceeds to the next if the one before it had
       // nothing to show - genuinely awaiting the sheet's own dismissal
       // (rather than firing showModalBottomSheet and moving on) is what
@@ -124,6 +113,40 @@ class HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateMi
       if (!mounted) return;
       await _promptUpgradeIfNeeded();
     });
+  }
+
+  /// A new account sees that it worked, then its dashboard, and only then the
+  /// page for connecting Google, which is optional: Back returns here, where
+  /// they can look around or choose a plan.
+  ///
+  /// False when Google is already connected, which happens when someone from
+  /// the website signs in here with Google or Apple for the first time.
+  Future<bool> _welcomeNewAccount() async {
+    final messenger = ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(
+        duration: Duration(seconds: 5),
+        content: Row(children: [
+          Icon(Icons.check_circle_rounded, color: AppColors.green, size: 22),
+          SizedBox(width: 12),
+          Expanded(child: Text('Sign-up successful. Welcome to LocalApex!')),
+        ]),
+      ));
+    final app = context.read<AppProvider>();
+    await Future.wait([
+      Future<void>.delayed(const Duration(seconds: 3)),
+      app.loadDashboard().timeout(const Duration(seconds: 8), onTimeout: () {}),
+    ]);
+    if (!mounted) return true;
+    if (app.hasGbpConnected) return false;
+    _gbpPromptShown = true;
+    // Already tapped something: leave them to it. The dashboard keeps its own
+    // Connect Google button.
+    if (_tab != HomeTab.today || !(ModalRoute.of(context)?.isCurrent ?? false)) return true;
+    // It would follow onto the next page and cover the buttons there.
+    messenger.removeCurrentSnackBar();
+    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const ConnectGBPScreen()));
+    return true;
   }
 
   /// Asked once per launch, because without a linked Google listing the product

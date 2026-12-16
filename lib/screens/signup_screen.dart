@@ -5,7 +5,6 @@ import '../widgets/busy_overlay.dart';
 import '../widgets/error_dialog.dart';
 import '../widgets/neu_widgets.dart';
 import '../providers/auth_provider.dart';
-import 'connect_gbp_screen.dart';
 import 'login_screen.dart';
 
 class SignupScreen extends StatefulWidget {
@@ -34,8 +33,10 @@ class _SignupScreenState extends State<SignupScreen> {
     if (err != null) {
       _fail(err);
     } else {
-      auth.onboardingInProgress = true;
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ConnectGBPScreen()));
+      // The dashboard is already underneath. It welcomes them and offers to
+      // connect Google from there. Opening that page here, on top of this
+      // form, meant Back returned to the form as if sign-up had failed.
+      Navigator.of(context).popUntil((route) => route.isFirst);
     }
   }
 

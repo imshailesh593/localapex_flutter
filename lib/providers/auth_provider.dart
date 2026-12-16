@@ -14,15 +14,29 @@ class AuthProvider extends ChangeNotifier {
   Map<String, dynamic>? _tenant;
   bool _loading = true;
 
-  /// Set by SignupScreen right before it pushes ConnectGBPScreen, cleared once
-  /// the onboarding wizard's last step is reached (or abandoned). The actual
-  /// GBP connection completes asynchronously, via a browser redirect back
-  /// into the app (see main.dart's _onLink), not at the moment "Connect with
-  /// Google" is tapped - this flag is how that deep-link handler knows to
-  /// continue the wizard instead of just toasting "Google connected," and
-  /// lets ConnectGBPScreen stay unmodified for its other two callers (the
-  /// home-launch sheet, Manage Businesses) where no wizard should continue.
+  /// True from sign-up until the setup steps are finished.
+  ///
+  /// The Google connection completes in the browser and comes back through a
+  /// link (see main.dart's _onLink), possibly long after sign-up if the owner
+  /// looked around first. This is how that handler knows to carry on with the
+  /// setup steps instead of only saying "Google connected".
   bool onboardingInProgress = false;
+
+  /// Set when an account is created, taken once by the dashboard, which
+  /// welcomes the person and then offers to connect Google.
+  bool _justSignedUp = false;
+
+  bool takeJustSignedUp() {
+    final was = _justSignedUp;
+    _justSignedUp = false;
+    return was;
+  }
+
+  /// Before notifyListeners: that is what builds the dashboard.
+  void _startOnboarding() {
+    _justSignedUp = true;
+    onboardingInProgress = true;
+  }
 
   Map<String, dynamic>? get user => _user;
   Map<String, dynamic>? get tenant => _tenant;
@@ -147,6 +161,7 @@ class AuthProvider extends ChangeNotifier {
       await ApiService.saveUser(_user!);
       _tenant = await ApiService.getTenant();
       _afterSignIn(r['access_token'], log: () => AnalyticsService.logSignUp('email'));
+      _startOnboarding();
       notifyListeners();
       return null;
     } on ApiException catch (e) {
@@ -174,6 +189,7 @@ class AuthProvider extends ChangeNotifier {
     _afterSignIn(token, log: method == null
         ? null
         : () => isNewUser ? AnalyticsService.logSignUp(method) : AnalyticsService.logLogin(method));
+    if (isNewUser) _startOnboarding();
     notifyListeners();
   }
 
@@ -210,6 +226,8 @@ class AuthProvider extends ChangeNotifier {
     await ApiService.clearToken();
     _user = null;
     _tenant = null;
+    _justSignedUp = false;
+    onboardingInProgress = false;
     notifyListeners();
   }
 
