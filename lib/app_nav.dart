@@ -84,6 +84,17 @@ Future<void> openGbpConnectUrl() async {
   if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
     throw Exception('Could not open browser');
   }
+  _gbpConnectStarted = DateTime.now();
+}
+
+DateTime? _gbpConnectStarted;
+
+/// Whether a returning connect link answers a connect started here in the last
+/// half hour. Good for one link, so a made-up one cannot start the setup steps.
+bool takeGbpConnectStarted() {
+  final at = _gbpConnectStarted;
+  _gbpConnectStarted = null;
+  return at != null && DateTime.now().difference(at) < const Duration(minutes: 30);
 }
 
 /// Where an admin-picked "redirect to" screen (BroadcastSenderService::

@@ -138,7 +138,11 @@ class HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateMi
       app.loadDashboard().timeout(const Duration(seconds: 8), onTimeout: () {}),
     ]);
     if (!mounted) return true;
-    if (app.hasGbpConnected) return false;
+    if (app.hasGbpConnected) {
+      // Nothing to set up: this business already has its own settings.
+      context.read<AuthProvider>().onboardingInProgress = false;
+      return false;
+    }
     _gbpPromptShown = true;
     // Already tapped something: leave them to it. The dashboard keeps its own
     // Connect Google button.

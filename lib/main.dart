@@ -220,7 +220,7 @@ class _LocalApexAppState extends State<LocalApexApp> {
 
     final status = uri.queryParameters['gmb'];
     final auth = context.read<AuthProvider>();
-    final onboarding = auth.onboardingInProgress;
+    final onboarding = takeGbpConnectStarted() && auth.onboardingInProgress;
     final String message;
 
     if (status == 'imported') {

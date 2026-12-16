@@ -11,6 +11,7 @@ import 'package:localapex_app/providers/app_provider.dart';
 import 'package:localapex_app/providers/auth_provider.dart';
 import 'package:localapex_app/screens/connect_gbp_screen.dart';
 import 'package:localapex_app/screens/home_screen.dart';
+import 'package:localapex_app/screens/onboarding_autopilot_step.dart';
 import 'package:localapex_app/screens/plan_screen.dart';
 import 'package:localapex_app/screens/signup_screen.dart';
 import 'package:localapex_app/services/tour_service.dart';
@@ -20,9 +21,12 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A server where sign-up works and the new business has nothing in it yet.
+final _changes = <String>[];
+
 Future<http.Response> _server(http.Request r) async {
   http.Response ok(Object body) => http.Response(jsonEncode(body), 200, headers: {'content-type': 'application/json'});
   final path = r.url.path;
+  if (r.method != 'GET' && path.contains('autopilot')) _changes.add(r.body);
   if (path.endsWith('/auth/register')) {
     return ok({'access_token': 't', 'user': {'id': 'u1', 'tenant_id': 'b1', 'name': 'Asha', 'email': 'asha@shop.in'}});
   }
@@ -163,4 +167,35 @@ void main() {
     expect(find.text('Do this later').hitTestable(), findsOneWidget);
     await _finish(tester);
   });
+
+  flow('the setup page changes nothing until Continue is tapped', (tester) async {
+    _changes.clear();
+    final app = _OneShop();
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider<AppProvider>.value(value: app),
+      ],
+      child: MaterialApp(theme: AppTheme.theme, home: const OnboardingAutopilotStep()),
+    ));
+    await _settle(tester, 20);
+    expect(_changes, isEmpty);
+    await tester.tap(find.byType(Switch).first);
+    await _settle(tester);
+    expect(_changes, isEmpty);
+    await tester.tap(find.text('Continue'));
+    await _settle(tester);
+    expect(_changes, hasLength(1));
+    expect(jsonDecode(_changes.single), {'auto_reply_positive': false, 'auto_answer_qa': true});
+    await _finish(tester);
+  });
+
+  test('a connect link counts only when the app started the connect', () {
+    expect(takeGbpConnectStarted(), isFalse);
+  });
+}
+
+class _OneShop extends AppProvider {
+  @override
+  Map<String, dynamic>? get selectedLocation => {'id': 'loc1'};
 }

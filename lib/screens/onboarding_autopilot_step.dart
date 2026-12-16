@@ -18,46 +18,32 @@ class OnboardingAutopilotStep extends StatefulWidget {
 }
 
 class _OnboardingAutopilotStepState extends State<OnboardingAutopilotStep> {
-  bool _loading = true;
+  bool _saving = false;
   bool _replyGood = true;
   bool _answerQuestions = true;
 
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _applyDefaults());
-  }
-
-  Future<void> _applyDefaults() async {
+  /// Nothing is switched on until the owner taps Continue. This page opens
+  /// from a link, and any app or website can open a link, so opening it must
+  /// never change a business's settings by itself.
+  Future<void> _continue() async {
     final locationId = context.read<AppProvider>().selectedLocation?['id'] as String?;
-    if (locationId == null) {
-      if (mounted) setState(() => _loading = false);
-      return;
+    if (locationId != null) {
+      setState(() => _saving = true);
+      try {
+        await ApiService.updateAutopilot(locationId, {
+          'auto_reply_positive': _replyGood,
+          'auto_answer_qa': _answerQuestions,
+        });
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('That did not save. You can turn these on later from Autopilot.')));
+        }
+      }
+      if (!mounted) return;
+      setState(() => _saving = false);
     }
-    try {
-      // Set both defaults in one call so a user who taps Continue right away
-      // still leaves with the basics genuinely turned on, not just displayed
-      // as on.
-      await ApiService.updateAutopilot(locationId, {
-        'auto_reply_positive': true,
-        'auto_answer_qa': true,
-      });
-    } catch (_) {
-      // Non-fatal: the toggles below still let them set it manually, and
-      // AutopilotScreen remains the durable place to fix this later.
-    }
-    if (mounted) setState(() => _loading = false);
-  }
-
-  Future<void> _toggle(String key, bool value, ValueChanged<bool> apply) async {
-    final locationId = context.read<AppProvider>().selectedLocation?['id'] as String?;
-    apply(value);
-    if (locationId == null) return;
-    try {
-      await ApiService.updateAutopilot(locationId, {key: value});
-    } catch (_) {
-      apply(!value);
-    }
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const OnboardingReviewsStep()));
   }
 
   @override
@@ -77,9 +63,6 @@ class _OnboardingAutopilotStepState extends State<OnboardingAutopilotStep> {
               style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w500, height: 1.5),
             ),
             const SizedBox(height: 24),
-            if (_loading)
-              Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator(color: AppColors.accent)))
-            else
               NeuCard(
                 padding: const EdgeInsets.all(18),
                 borderRadius: 20,
@@ -89,14 +72,14 @@ class _OnboardingAutopilotStepState extends State<OnboardingAutopilotStep> {
                       'Reply to good reviews',
                       'Answered automatically, using the reviewer’s name.',
                       _replyGood,
-                      (v) => _toggle('auto_reply_positive', v, (x) => setState(() => _replyGood = x)),
+                      (v) => setState(() => _replyGood = v),
                     ),
                     Divider(height: 22, color: AppColors.border),
                     _row(
                       'Answer questions',
                       'Replies to questions asked on your Google listing.',
                       _answerQuestions,
-                      (v) => _toggle('auto_answer_qa', v, (x) => setState(() => _answerQuestions = x)),
+                      (v) => setState(() => _answerQuestions = v),
                     ),
                   ],
                 ),
@@ -104,9 +87,8 @@ class _OnboardingAutopilotStepState extends State<OnboardingAutopilotStep> {
             const Spacer(),
             NeuButton(
               label: 'Continue',
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const OnboardingReviewsStep()),
-              ),
+              loading: _saving,
+              onTap: _saving ? null : _continue,
             ),
           ],
         ),
