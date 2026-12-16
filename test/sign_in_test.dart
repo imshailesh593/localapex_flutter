@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -12,9 +13,13 @@ import 'package:provider/provider.dart';
 class _Auth extends AuthProvider {
   String? answer;
   int calls = 0;
+
+  /// Holds the answer back, the way a slow server does.
+  Completer<void>? slow;
   @override
   Future<String?> login(String email, String password) async {
     calls++;
+    await slow?.future;
     return answer;
   }
 }
@@ -56,6 +61,26 @@ void main() {
     await _submit(tester);
     expect(find.byType(LoginScreen), findsNothing);
     expect(find.text('THE APP'), findsOneWidget);
+  });
+
+  testWidgets('a slow sign-in covers the page with a loader and ignores more taps', (tester) async {
+    final auth = await _open(tester);
+    auth.slow = Completer<void>();
+    await tester.enterText(find.byType(TextField).at(0), 'a@b.co');
+    await tester.enterText(find.byType(TextField).at(1), 'secret-pass');
+    await tester.tap(find.text('Sign in').last);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Signing you in…'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+    await tester.tap(find.text('Sign in').last, warnIfMissed: false);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(auth.calls, 1);
+
+    auth.slow!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Signing you in…'), findsNothing);
+    expect(find.byType(LoginScreen), findsNothing);
   });
 
   testWidgets('a failed sign-in says so in a popup, and can be tried again', (tester) async {

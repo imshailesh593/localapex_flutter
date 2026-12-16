@@ -82,10 +82,7 @@ class AuthProvider extends ChangeNotifier {
       try {
         _tenant = await ApiService.getTenant();
       } catch (_) {}
-      await SubscriptionService.logIn(_tenantId);
-      await AnalyticsService.identify(_user, _tenant);
-      unawaited(_registerFcmToken());
-      IntegrityService.checkAndReport(token);
+      _afterSignIn(token);
     }
     _loading = false;
     notifyListeners();
@@ -109,6 +106,17 @@ class AuthProvider extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// Everything a new session sets off that the person does not need to wait
+  /// for. The store login alone can take seconds, and these used to run one by
+  /// one before the app opened. Buying is safe meanwhile: the plan screen makes
+  /// sure the store knows the business before it sells anything.
+  void _afterSignIn(String token, {Future<void> Function()? log}) {
+    unawaited(SubscriptionService.logIn(_tenantId));
+    unawaited(AnalyticsService.identify(_user, _tenant).then((_) => log?.call()));
+    unawaited(_registerFcmToken());
+    unawaited(IntegrityService.checkAndReport(token));
+  }
+
   /// Anything that is not an answer from the server: no signal, a timeout.
   /// Uncaught, it left the button saying "Signing in…" for good.
   static const offlineMessage = 'We could not reach LocalApex. Check your internet and try again.';
@@ -120,11 +128,7 @@ class AuthProvider extends ChangeNotifier {
       _user = r['user'] as Map<String, dynamic>;
       await ApiService.saveUser(_user!);
       _tenant = await ApiService.getTenant();
-      await SubscriptionService.logIn(_tenantId);
-      await AnalyticsService.identify(_user, _tenant);
-      AnalyticsService.logLogin('email');
-      unawaited(_registerFcmToken());
-      IntegrityService.checkAndReport(r['access_token']);
+      _afterSignIn(r['access_token'], log: () => AnalyticsService.logLogin('email'));
       notifyListeners();
       return null; // success
     } on ApiException catch (e) {
@@ -142,11 +146,7 @@ class AuthProvider extends ChangeNotifier {
       _user = r['user'] as Map<String, dynamic>;
       await ApiService.saveUser(_user!);
       _tenant = await ApiService.getTenant();
-      await SubscriptionService.logIn(_tenantId);
-      await AnalyticsService.identify(_user, _tenant);
-      AnalyticsService.logSignUp('email');
-      unawaited(_registerFcmToken());
-      IntegrityService.checkAndReport(r['access_token']);
+      _afterSignIn(r['access_token'], log: () => AnalyticsService.logSignUp('email'));
       notifyListeners();
       return null;
     } on ApiException catch (e) {
@@ -171,13 +171,9 @@ class AuthProvider extends ChangeNotifier {
       // A brand new account may have no tenant details yet; the dashboard
       // loads them again on open.
     }
-    await SubscriptionService.logIn(_tenantId);
-    await AnalyticsService.identify(_user, _tenant);
-    if (method != null) {
-      isNewUser ? AnalyticsService.logSignUp(method) : AnalyticsService.logLogin(method);
-    }
-    unawaited(_registerFcmToken());
-    IntegrityService.checkAndReport(token);
+    _afterSignIn(token, log: method == null
+        ? null
+        : () => isNewUser ? AnalyticsService.logSignUp(method) : AnalyticsService.logLogin(method));
     notifyListeners();
   }
 

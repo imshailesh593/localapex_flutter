@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/busy_overlay.dart';
 import '../widgets/error_dialog.dart';
 import '../widgets/neu_widgets.dart';
 import '../providers/auth_provider.dart';
@@ -42,7 +43,9 @@ class _SignupScreenState extends State<SignupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return NeuScaffold(
+    return BusyOverlay(
+      message: _loading ? 'Creating your account…' : null,
+      child: NeuScaffold(
       body: Padding(
         padding: const EdgeInsets.fromLTRB(24, 6, 24, 30),
         child: Column(
@@ -72,7 +75,7 @@ class _SignupScreenState extends State<SignupScreen> {
               ),
             ),
             const SizedBox(height: 22),
-            NeuButton(label: 'Create account', loading: _loading, onTap: _register),
+            NeuButton(label: 'Create account', onTap: _loading ? null : _register),
             const SizedBox(height: 20),
             Center(
               child: GestureDetector(
@@ -87,6 +90,7 @@ class _SignupScreenState extends State<SignupScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 }

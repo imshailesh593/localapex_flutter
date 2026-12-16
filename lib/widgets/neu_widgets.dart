@@ -209,12 +209,13 @@ class NeuButton extends StatelessWidget {
     final enabled = onTap != null && !loading;
 
     return GestureDetector(
-      onTap: onTap,
+      onTap: enabled ? onTap : null,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 17),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(borderRadius),
-          color: enabled ? AppColors.accent : AppColors.textHint,
+          // Working keeps its colour: grey with a pale spinner read as dead.
+          color: enabled || loading ? AppColors.accent : AppColors.textHint,
         ),
         child: Center(
           child: loading

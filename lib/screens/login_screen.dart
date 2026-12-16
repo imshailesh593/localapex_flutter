@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/busy_overlay.dart';
 import '../widgets/error_dialog.dart';
 import '../widgets/neu_widgets.dart';
 import 'signup_screen.dart';
@@ -34,10 +35,10 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordCtrl = TextEditingController();
 
   String _countryCode = '+91';
-  bool _busy = false;
 
-  /// Which button started the current sign-in, so only that one says Opening.
-  String? _opening;
+  /// What the app is doing right now, shown over the whole page. Null when idle.
+  String? _working;
+  bool get _busy => _working != null;
   int _resendIn = 0;
   Timer? _resendTimer;
 
@@ -80,10 +81,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _google() async {
-    setState(() {
-      _busy = true;
-      _opening = 'google';
-    });
+    setState(() => _working = 'Signing you in…');
     try {
       final r = await AuthService.signInWithGoogle();
       if (!mounted) return;
@@ -91,15 +89,12 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (e) {
       _fail(AuthProvider.offlineMessage);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() => _working = null);
     }
   }
 
   Future<void> _apple() async {
-    setState(() {
-      _busy = true;
-      _opening = 'apple';
-    });
+    setState(() => _working = 'Signing you in…');
     try {
       final r = await AuthService.signInWithApple();
       if (!mounted) return;
@@ -107,7 +102,7 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (e) {
       _fail(AuthProvider.offlineMessage);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() => _working = null);
     }
   }
 
@@ -118,22 +113,32 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    setState(() {
-      _busy = true;
-    });
+    FocusScope.of(context).unfocus();
+    setState(() => _working = 'Sending your code…');
 
-    final err = await AuthService.sendOtp(
+    String? err;
+    try {
+      err = await AuthService.sendOtp(
       _e164,
       resend: resend,
       onAutoVerified: () async {
-        final r = await AuthService.finishAutoVerified();
-        if (mounted) await _finish(r);
+        // Android read the SMS itself, so nobody tapped anything.
+        if (mounted) setState(() => _working = 'Signing you in…');
+        try {
+          final r = await AuthService.finishAutoVerified();
+          if (mounted) await _finish(r);
+        } finally {
+          if (mounted) setState(() => _working = null);
+        }
       },
     );
+    } catch (_) {
+      err = AuthProvider.offlineMessage;
+    }
 
     if (!mounted) return;
     setState(() {
-      _busy = false;
+      _working = null;
       if (err == null) _step = _Step.otp;
     });
     err == null ? _startResendCountdown() : _fail(err);
@@ -141,9 +146,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _verifyOtp() async {
     if (_otpCtrl.text.trim().length < 6) return;
-    setState(() {
-      _busy = true;
-    });
+    FocusScope.of(context).unfocus();
+    setState(() => _working = 'Signing you in…');
     try {
       final r = await AuthService.verifyOtp(_otpCtrl.text.trim());
       if (!mounted) return;
@@ -151,7 +155,7 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (e) {
       _fail(AuthProvider.offlineMessage);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() => _working = null);
     }
   }
 
@@ -162,10 +166,10 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
     FocusScope.of(context).unfocus();
-    setState(() => _busy = true);
+    setState(() => _working = 'Signing you in…');
     final err = await context.read<AuthProvider>().login(email, _passwordCtrl.text);
     if (!mounted) return;
-    setState(() => _busy = false);
+    setState(() => _working = null);
     err == null ? _openApp() : _fail(err);
   }
 
@@ -188,7 +192,9 @@ class _LoginScreenState extends State<LoginScreen> {
     // otherwise wraps the body in a SingleChildScrollView, where a Column has
     // unbounded height and the Expanded cannot resolve. The screen then renders
     // nothing at all rather than failing loudly.
-    return NeuScaffold(
+    return BusyOverlay(
+      message: _working,
+      child: NeuScaffold(
       scrollable: false,
       body: SafeArea(
         child: Column(
@@ -260,6 +266,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 
@@ -297,14 +304,14 @@ class _LoginScreenState extends State<LoginScreen> {
         const SizedBox(height: 12),
         _bigOption(
           icon: Icons.g_mobiledata_rounded,
-          label: _opening == 'google' && _busy ? 'Opening Google…' : 'Continue with Google',
+          label: 'Continue with Google',
           onTap: _busy ? null : _google,
         ),
         if (AuthService.appleAvailable) ...[
           const SizedBox(height: 12),
           _bigOption(
             icon: Icons.apple,
-            label: _opening == 'apple' && _busy ? 'Opening Apple…' : 'Continue with Apple',
+            label: 'Continue with Apple',
             onTap: _busy ? null : _apple,
           ),
         ],
@@ -388,8 +395,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         const SizedBox(height: 20),
         NeuButton(
-          label: _busy ? 'Sending…' : 'Send code',
-          loading: _busy,
+          label: 'Send code',
           onTap: _busy ? null : () => _sendOtp(),
         ),
       ],
@@ -408,8 +414,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         const SizedBox(height: 20),
         NeuButton(
-          label: _busy ? 'Verifying…' : 'Verify and continue',
-          loading: _busy,
+          label: 'Verify and continue',
           onTap: _busy ? null : _verifyOtp,
         ),
         const SizedBox(height: 16),
@@ -444,8 +449,7 @@ class _LoginScreenState extends State<LoginScreen> {
         NeuTextField(hint: '••••••••', controller: _passwordCtrl, obscure: true),
         const SizedBox(height: 20),
         NeuButton(
-          label: _busy ? 'Signing in…' : 'Sign in',
-          loading: _busy,
+          label: 'Sign in',
           onTap: _busy ? null : _emailLogin,
         ),
         const SizedBox(height: 18),
