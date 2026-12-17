@@ -83,11 +83,17 @@ class AuthService {
   /// and this is the only trace of the real reason.
   static String? _autoVerifyError;
 
-  /// Firebase is already signed in as the number the code went to: Android
-  /// read the SMS and used the code before the typed one arrived.
+  /// Set only when Android's own sign-in with the SMS succeeded for the code
+  /// request in progress; cleared by every new request.
+  static bool _autoSignedInThisRequest = false;
+
+  /// Android read the SMS and signed in with it, for this very request, before
+  /// the typed code arrived. A Firebase session alone is not enough: one left
+  /// over from an earlier sign-in would let anyone holding the phone type any
+  /// code for that number.
   static bool get _alreadySignedInByCode {
     final u = _auth.currentUser;
-    return u != null && _otpPhone != null && u.phoneNumber == _otpPhone;
+    return _autoSignedInThisRequest && u != null && _otpPhone != null && u.phoneNumber == _otpPhone;
   }
 
   /// A non-fatal Crashlytics report, so a sign-in failure customers see can be
@@ -112,6 +118,16 @@ class AuthService {
     await _applySettings();
     _otpPhone = e164Phone;
     _autoVerifyError = null;
+    _autoSignedInThisRequest = false;
+    // A new sign-in starts from no Firebase session, so nothing left over
+    // from before can stand in for this code.
+    if (_auth.currentUser != null) {
+      try {
+        await _auth.signOut();
+      } catch (e) {
+        _report(e, 'could not clear a leftover Firebase session before sending a code');
+      }
+    }
 
     // verifyPhoneNumber reports through callbacks rather than returning, so
     // whichever of codeSent or verificationFailed fires first resolves this.
@@ -126,6 +142,7 @@ class AuthService {
         try {
           final cred = await _auth.signInWithCredential(credential);
           _autoVerifiedNewUser = cred.additionalUserInfo?.isNewUser ?? false;
+          _autoSignedInThisRequest = true;
           onAutoVerified();
         } catch (e) {
           // This used the code up, so typing it now fails as "expired".
