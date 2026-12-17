@@ -17,7 +17,11 @@ import '../widgets/error_dialog.dart';
 /// plan buys is how many of them are managed at once, so this is where that
 /// choice is made. Nothing is ever deleted by picking a different set.
 class ManageBusinessesScreen extends StatefulWidget {
-  const ManageBusinessesScreen({super.key});
+  /// A business to tick on arrival, when the plan has room for it: the one
+  /// the owner tapped in the business picker.
+  final String? preselect;
+
+  const ManageBusinessesScreen({super.key, this.preselect});
 
   @override
   State<ManageBusinessesScreen> createState() => _ManageBusinessesScreenState();
@@ -32,6 +36,9 @@ class _ManageBusinessesScreenState extends State<ManageBusinessesScreen> {
     super.initState();
     final app = context.read<AppProvider>();
     _chosen = app.managedLocations.map((l) => l['id'] as String).toSet();
+    final pick = widget.preselect;
+    final room = app.hasUnlimitedLocations || _chosen.length < app.locationLimit;
+    if (pick != null && room && app.locations.any((l) => l['id'] == pick)) _chosen.add(pick);
   }
 
   Future<void> _save() async {

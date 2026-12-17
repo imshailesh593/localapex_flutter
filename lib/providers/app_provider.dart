@@ -37,6 +37,14 @@ class AppProvider extends ChangeNotifier {
   }
 
   List<dynamic> get locations => _locations;
+
+  /// Puts businesses in place without the network, for widget tests.
+  @visibleForTesting
+  void debugSeed(List<dynamic> locations, [Map<String, dynamic>? allowance]) {
+    _locations = locations;
+    _allowance = allowance;
+    notifyListeners();
+  }
   Map<String, dynamic>? get reviewStats => _reviewStats;
   Map<String, dynamic>? get report => _report;
   bool get loadingDashboard => _loadingDashboard;

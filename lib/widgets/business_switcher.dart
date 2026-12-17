@@ -12,11 +12,34 @@ import 'neu_widgets.dart';
 /// reading whichever business happened to be first - so this is the one
 /// place that owns it rather than a second copy drifting from the first.
 ///
-/// Only managed businesses appear: an owner cannot focus a location their
-/// plan does not cover, and offering it then refusing would be worse than not
-/// offering it. The way to change that set is "Manage businesses" below.
+/// Managed businesses come first and can be switched to straight away. The
+/// rest of the connected Google account's businesses follow, marked as not
+/// managed yet: right after connecting, none are managed, and a sheet with
+/// only "Manage businesses" in it hid the very list the owner came to pick
+/// from. Tapping one of those opens Manage businesses with it ticked, so the
+/// plan limit and the one-way choice are still handled in one place.
 void showBusinessSwitcher(BuildContext context, AppProvider app) {
   final managed = app.managedLocations;
+  final others = app.lockedLocations;
+
+  void manage(BuildContext sheetContext, String? id) {
+    Navigator.pop(sheetContext);
+    Navigator.push(context, MaterialPageRoute(builder: (_) => ManageBusinessesScreen(preselect: id)));
+  }
+
+  Widget heading(String text, {String? hint}) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(text, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+            if (hint != null) ...[
+              const SizedBox(height: 3),
+              Text(hint, style: TextStyle(fontSize: 11.5, color: AppColors.textFaint, fontWeight: FontWeight.w500)),
+            ],
+          ]),
+        ),
+      );
 
   showModalBottomSheet(
     context: context,
@@ -36,49 +59,30 @@ void showBusinessSwitcher(BuildContext context, AppProvider app) {
               borderRadius: BorderRadius.circular(3),
             ),
           ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(20, 16, 20, 10),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text('Show data for',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textDark)),
-            ),
-          ),
           Flexible(
-            child: ListView.builder(
+            child: ListView(
               shrinkWrap: true,
-              itemCount: managed.length,
-              itemBuilder: (_, i) {
-                final loc = managed[i];
-                final active = loc['id'] == app.selectedLocation?['id'];
-                return ListTile(
-                  dense: true,
-                  leading: Icon(
-                    active ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                    size: 19,
-                    color: active ? AppColors.accent : AppColors.textHint,
+              children: [
+                if (managed.isNotEmpty) heading('Show data for'),
+                for (final loc in managed)
+                  _row(
+                    loc,
+                    active: loc['id'] == app.selectedLocation?['id'],
+                    onTap: () {
+                      app.selectLocation(loc['id'] as String);
+                      Navigator.pop(sheetContext);
+                    },
                   ),
-                  title: Text(
-                    '${loc['store_name'] ?? 'Business'}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                      color: AppColors.textMid,
-                    ),
+                if (others.isNotEmpty)
+                  heading(
+                    managed.isEmpty ? 'Choose a business' : 'Your other businesses',
+                    hint: managed.isEmpty
+                        ? 'Pick the one LocalApex should look after.'
+                        : 'Not managed yet. Tap one to add it.',
                   ),
-                  subtitle: loc['city'] != null
-                      ? Text('${loc['city']}',
-                          style: TextStyle(
-                              fontSize: 11, color: AppColors.textFaint, fontWeight: FontWeight.w500))
-                      : null,
-                  onTap: () {
-                    app.selectLocation(loc['id'] as String);
-                    Navigator.pop(sheetContext);
-                  },
-                );
-              },
+                for (final loc in others)
+                  _row(loc, managed: false, onTap: () => manage(sheetContext, loc['id'] as String?)),
+              ],
             ),
           ),
           const Divider(height: 20),
@@ -87,16 +91,42 @@ void showBusinessSwitcher(BuildContext context, AppProvider app) {
             leading: Icon(Icons.tune_rounded, size: 19, color: AppColors.textMuted),
             title: Text('Manage businesses',
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textMuted)),
-            onTap: () {
-              Navigator.pop(sheetContext);
-              Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const ManageBusinessesScreen()));
-            },
+            onTap: () => manage(sheetContext, null),
           ),
           const SizedBox(height: 8),
         ],
       ),
     ),
+  );
+}
+
+Widget _row(dynamic loc, {bool active = false, bool managed = true, required VoidCallback onTap}) {
+  final city = loc['city'];
+  return ListTile(
+    dense: true,
+    leading: Icon(
+      managed
+          ? (active ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded)
+          : Icons.add_circle_outline_rounded,
+      size: 19,
+      color: active ? AppColors.accent : AppColors.textHint,
+    ),
+    title: Text(
+      '${loc['store_name'] ?? 'Business'}',
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: 13,
+        fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+        color: managed ? AppColors.textMid : AppColors.textMuted,
+      ),
+    ),
+    subtitle: city != null || !managed
+        ? Text(
+            [if (city != null) '$city', if (!managed) 'Not managed yet'].join(' · '),
+            style: TextStyle(fontSize: 11, color: AppColors.textFaint, fontWeight: FontWeight.w500))
+        : null,
+    onTap: onTap,
   );
 }
 
