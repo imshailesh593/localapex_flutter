@@ -121,43 +121,67 @@ class ApiService {
     return body as Map<String, dynamic>;
   }
 
+  /// Cloudflare answers for the server when it cannot reach it. These codes
+  /// mean the request never got to the server, so sending it again is safe
+  /// for any call, payments included: 521 refused, 522 timed out connecting,
+  /// 523 unreachable, 525 secure handshake failed, 526 bad certificate.
+  static const _neverArrived = {521, 522, 523, 525, 526};
+
+  /// Also retried for reads, which change nothing: here the server may have
+  /// got the request, so a write is not repeated.
+  static const _transientForReads = {502, 503, 504, 520, 524};
+
+  /// Sends once, then up to twice more after 1 s and 3 s while Cloudflare
+  /// reports the server unreachable. A few seconds of retry turns a passing
+  /// blip at the host into nothing the customer ever sees.
+  static Future<http.Response> _send(Future<http.Response> Function() request, {bool read = false}) async {
+    const waits = [Duration(seconds: 1), Duration(seconds: 3)];
+    for (var attempt = 0;; attempt++) {
+      final r = await request();
+      final retryable = _neverArrived.contains(r.statusCode) ||
+          (read && _transientForReads.contains(r.statusCode));
+      if (!retryable || attempt >= waits.length) return r;
+      await Future.delayed(waits[attempt]);
+    }
+  }
+
   static Future<Map<String, dynamic>> get(String path) async {
     await loadToken();
-    final r = await http.get(Uri.parse('$_baseUrl$path'), headers: _headers()).timeout(_timeout);
+    final r = await _send(() => http.get(Uri.parse('$_baseUrl$path'), headers: _headers()).timeout(_timeout), read: true);
     return _decode(r);
   }
 
   static Future<Map<String, dynamic>> post(String path, [Map<String, dynamic>? body, Duration timeout = _timeout]) async {
     await loadToken();
-    final r = await http.post(Uri.parse('$_baseUrl$path'), headers: _headers(), body: body != null ? jsonEncode(body) : null).timeout(timeout);
+    final r = await _send(() => http.post(Uri.parse('$_baseUrl$path'), headers: _headers(), body: body != null ? jsonEncode(body) : null).timeout(timeout));
     return _decode(r);
   }
 
   static Future<Map<String, dynamic>> patch(String path, Map<String, dynamic> body) async {
     await loadToken();
-    final r = await http.patch(Uri.parse('$_baseUrl$path'), headers: _headers(), body: jsonEncode(body)).timeout(_timeout);
+    final r = await _send(() => http.patch(Uri.parse('$_baseUrl$path'), headers: _headers(), body: jsonEncode(body)).timeout(_timeout));
     return _decode(r);
   }
 
   static Future<Map<String, dynamic>> put(String path, Map<String, dynamic> body) async {
     await loadToken();
-    final r = await http.put(Uri.parse('$_baseUrl$path'), headers: _headers(), body: jsonEncode(body)).timeout(_timeout);
+    final r = await _send(() => http.put(Uri.parse('$_baseUrl$path'), headers: _headers(), body: jsonEncode(body)).timeout(_timeout));
     return _decode(r);
   }
 
   static Future<void> delete(String path) async {
     await loadToken();
-    await http.delete(Uri.parse('$_baseUrl$path'), headers: _headers()).timeout(_timeout);
+    await _send(() => http.delete(Uri.parse('$_baseUrl$path'), headers: _headers()).timeout(_timeout));
   }
 
   // ── Auth endpoints ─────────────────────────────────────────────────────────
 
   static Future<Map<String, dynamic>> login(String email, String password) async {
-    final r = await http.post(
+    final r = await _send(() => http.post(
       Uri.parse('$_baseUrl/auth/login'),
       headers: _headers(auth: false),
       body: jsonEncode({'email': email, 'password': password}),
-    ).timeout(_timeout);
+    ).timeout(_timeout));
     return _decode(r, isAuthEndpoint: true);
   }
 
@@ -165,14 +189,14 @@ class ApiService {
     String name, String email, String password, {
     Map<String, dynamic>? installReferrer,
   }) async {
-    final r = await http.post(
+    final r = await _send(() => http.post(
       Uri.parse('$_baseUrl/auth/register'),
       headers: _headers(auth: false),
       body: jsonEncode({
         'name': name, 'email': email, 'password': password,
         ...?installReferrer,
       }),
-    ).timeout(_timeout);
+    ).timeout(_timeout));
     return _decode(r);
   }
 
@@ -187,11 +211,11 @@ class ApiService {
   /// Swaps a Firebase ID token for a LocalApex JWT. The backend creates the
   /// tenant and user on first sight, so this covers signup as well as sign-in.
   static Future<Map<String, dynamic>> firebaseLogin(String idToken) async {
-    final r = await http.post(
+    final r = await _send(() => http.post(
       Uri.parse('$_baseUrl/auth/firebase-login'),
       headers: _headers(auth: false),
       body: jsonEncode({'id_token': idToken}),
-    ).timeout(_timeout);
+    ).timeout(_timeout));
     return _decode(r, isAuthEndpoint: true);
   }
 
