@@ -51,3 +51,4 @@ android/keystore.properties
 # Written by tool/revenuecat_setup.py
 /tool/store_keys.json
 /tool/server.env
+/tool/play_service_account.json

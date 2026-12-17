@@ -18,7 +18,16 @@ need() {
 
 if [ "$what" != ios ]; then
   need REVENUECAT_GOOGLE_KEY goog_
+  # Android sign-in only works on Play installs if Firebase knows Play's signing
+  # key; tool/check_signing.js stops the release if it does not. It asks Google
+  # Play directly when the Play service account's key file is at
+  # tool/play_service_account.json (gitignored) or in PLAY_SERVICE_ACCOUNT_JSON.
+  if [ -z "${PLAY_SERVICE_ACCOUNT_JSON:-}" ] && [ -f tool/play_service_account.json ]; then
+    export PLAY_SERVICE_ACCOUNT_JSON=tool/play_service_account.json
+  fi
+  node tool/check_signing.js
   flutter build appbundle --release --dart-define-from-file="$KEYS"
+  node tool/check_signing.js build/app/outputs/bundle/release/app-release.aab
 fi
 if [ "$what" != android ]; then
   need REVENUECAT_APPLE_KEY appl_
