@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/services.dart' show PlatformException, MissingPluginException;
 import 'package:google_sign_in/google_sign_in.dart';
@@ -74,6 +75,29 @@ class AuthService {
   static String? _verificationId;
   static int? _resendToken;
 
+  /// The number the code was sent to, to recognise an Android auto sign-in.
+  static String? _otpPhone;
+
+  /// Why Android's own sign-in with the SMS it read failed, if it did. That
+  /// attempt uses the code up, so a typed code fails afterwards as "expired",
+  /// and this is the only trace of the real reason.
+  static String? _autoVerifyError;
+
+  /// Firebase is already signed in as the number the code went to: Android
+  /// read the SMS and used the code before the typed one arrived.
+  static bool get _alreadySignedInByCode {
+    final u = _auth.currentUser;
+    return u != null && _otpPhone != null && u.phoneNumber == _otpPhone;
+  }
+
+  /// A non-fatal Crashlytics report, so a sign-in failure customers see can be
+  /// read afterwards. Never throws.
+  static void _report(Object error, String reason) {
+    try {
+      FirebaseCrashlytics.instance.recordError(error, StackTrace.current, reason: reason, fatal: false);
+    } catch (_) {}
+  }
+
   // ── Phone OTP ──────────────────────────────────────────────────────────────
 
   /// Sends the code. Returns null on success, otherwise a message to show.
@@ -86,6 +110,8 @@ class AuthService {
     bool resend = false,
   }) async {
     await _applySettings();
+    _otpPhone = e164Phone;
+    _autoVerifyError = null;
 
     // verifyPhoneNumber reports through callbacks rather than returning, so
     // whichever of codeSent or verificationFailed fires first resolves this.
@@ -101,8 +127,11 @@ class AuthService {
           final cred = await _auth.signInWithCredential(credential);
           _autoVerifiedNewUser = cred.additionalUserInfo?.isNewUser ?? false;
           onAutoVerified();
-        } catch (_) {
-          // The user can still type the code manually.
+        } catch (e) {
+          // This used the code up, so typing it now fails as "expired".
+          // Keep the real reason for verifyOtp and for Crashlytics.
+          _autoVerifyError = e is FirebaseAuthException ? e.code : e.runtimeType.toString();
+          _report(e, 'phone auto-verify sign-in failed');
         }
       },
       verificationFailed: (FirebaseAuthException e) {
@@ -123,8 +152,15 @@ class AuthService {
 
   /// Verifies the typed code and exchanges it for a LocalApex session.
   static Future<AuthResult> verifyOtp(String smsCode) async {
+    // Android may already have signed in with the SMS it read. Its code is
+    // spent, so signing in with the typed copy would fail as "expired".
+    if (_alreadySignedInByCode) {
+      return _exchange(method: 'phone', isNewUser: _autoVerifiedNewUser);
+    }
+
     final id = _verificationId;
     if (id == null) {
+      _report(StateError('no verification id'), 'phone code typed with no code request held');
       return AuthResult.failure('That code has expired. Request a new one.');
     }
 
@@ -133,6 +169,14 @@ class AuthService {
       final cred = await _auth.signInWithCredential(credential);
       return _exchange(method: 'phone', isNewUser: cred.additionalUserInfo?.isNewUser ?? false);
     } on FirebaseAuthException catch (e) {
+      if (e.code == 'session-expired' || e.code == 'invalid-verification-id') {
+        // Raced Android's own sign-in with the same code: if that one got
+        // through, carry on with it.
+        if (_alreadySignedInByCode) {
+          return _exchange(method: 'phone', isNewUser: _autoVerifiedNewUser);
+        }
+        _report(e, 'phone code ${e.code}; auto-verify error: ${_autoVerifyError ?? 'none'}');
+      }
       return AuthResult.failure(_describe(e));
     } on MissingPluginException catch (_) {
       return AuthResult.failure(_pluginMismatchMessage);
