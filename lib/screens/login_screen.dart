@@ -424,7 +424,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   style: TextStyle(
                       fontSize: 12, color: AppColors.textFaint, fontWeight: FontWeight.w600))
               : GestureDetector(
-                  onTap: () => _sendOtp(resend: true),
+                  onTap: _busy ? null : () => _sendOtp(resend: true),
                   child: Text('Resend code',
                       style: TextStyle(
                           fontSize: 12, color: AppColors.accent, fontWeight: FontWeight.w700)),

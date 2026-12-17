@@ -87,6 +87,19 @@ class AuthService {
   /// request in progress; cleared by every new request.
   static bool _autoSignedInThisRequest = false;
 
+  /// Android's own sign-in with the SMS it read, while it is still running.
+  /// A typed code must wait for it: the two race for the same single-use code,
+  /// and whichever loses is told the code has expired.
+  static Future<void>? _autoAttempt;
+
+  /// One line per step of phone sign-in in the device log (logcat tag
+  /// "flutter"), so a failure on a real phone can be read step by step.
+  /// Never the number or the code.
+  static void _trace(String step) {
+    // ignore: avoid_print
+    print('[localapex.otp] ${DateTime.now().toIso8601String()} $step');
+  }
+
   /// Android read the SMS and signed in with it, for this very request, before
   /// the typed code arrived. A Firebase session alone is not enough: one left
   /// over from an earlier sign-in would let anyone holding the phone type any
@@ -119,6 +132,8 @@ class AuthService {
     _otpPhone = e164Phone;
     _autoVerifyError = null;
     _autoSignedInThisRequest = false;
+    _autoAttempt = null;
+    _trace('send: ${resend ? 'resend' : 'first'} ${defaultTargetPlatform.name}');
     // A new sign-in starts from no Firebase session, so nothing left over
     // from before can stand in for this code.
     if (_auth.currentUser != null) {
@@ -139,27 +154,43 @@ class AuthService {
       timeout: const Duration(seconds: 60),
       verificationCompleted: (PhoneAuthCredential credential) async {
         // Android can retrieve the code by itself; take the free win.
+        _trace('auto: Android read the code (sms code ${credential.smsCode == null ? 'absent, instant verification' : 'present'})');
+        // Instant verification can arrive without codeSent; don't leave the
+        // screen waiting on "Sending your code".
+        if (!completer.isCompleted) completer.complete(null);
+        final done = Completer<void>();
+        _autoAttempt = done.future;
         try {
           final cred = await _auth.signInWithCredential(credential);
           _autoVerifiedNewUser = cred.additionalUserInfo?.isNewUser ?? false;
           _autoSignedInThisRequest = true;
+          _trace('auto: signed in');
+          done.complete();
           onAutoVerified();
         } catch (e) {
           // This used the code up, so typing it now fails as "expired".
           // Keep the real reason for verifyOtp and for Crashlytics.
           _autoVerifyError = e is FirebaseAuthException ? e.code : e.runtimeType.toString();
+          _trace('auto: sign-in failed: $_autoVerifyError ${e is FirebaseAuthException ? e.message : ''}');
           _report(e, 'phone auto-verify sign-in failed');
+          done.complete();
         }
       },
       verificationFailed: (FirebaseAuthException e) {
+        _trace('send failed: ${e.code} ${e.message}');
+        // Where Play Integrity, reCAPTCHA, quota and blocked-number failures
+        // land, so every one is worth reading in Crashlytics.
+        _report(e, 'phone code could not be sent: ${e.code}');
         if (!completer.isCompleted) completer.complete(_describe(e));
       },
       codeSent: (String verificationId, int? resendToken) {
+        _trace('code sent');
         _verificationId = verificationId;
         _resendToken = resendToken;
         if (!completer.isCompleted) completer.complete(null);
       },
       codeAutoRetrievalTimeout: (String verificationId) {
+        _trace('auto-read window closed${verificationId == _verificationId ? '' : ' (different session)'}');
         _verificationId = verificationId;
       },
     );
@@ -169,14 +200,25 @@ class AuthService {
 
   /// Verifies the typed code and exchanges it for a LocalApex session.
   static Future<AuthResult> verifyOtp(String smsCode) async {
+    _trace('verify: typed code, auto sign-in ${_autoAttempt == null ? 'not started' : 'started'}');
+    // If Android is signing in with the SMS it read right now, let it finish
+    // first: both use the same code, and the loser is told it has expired.
+    final pending = _autoAttempt;
+    if (pending != null) {
+      await pending.timeout(const Duration(seconds: 20), onTimeout: () {
+        _trace('verify: auto sign-in still running after 20 s');
+      });
+    }
     // Android may already have signed in with the SMS it read. Its code is
     // spent, so signing in with the typed copy would fail as "expired".
     if (_alreadySignedInByCode) {
+      _trace('verify: using the sign-in Android already did');
       return _exchange(method: 'phone', isNewUser: _autoVerifiedNewUser);
     }
 
     final id = _verificationId;
     if (id == null) {
+      _trace('verify: no code request held');
       _report(StateError('no verification id'), 'phone code typed with no code request held');
       return AuthResult.failure('That code has expired. Request a new one.');
     }
@@ -184,8 +226,10 @@ class AuthService {
     try {
       final credential = PhoneAuthProvider.credential(verificationId: id, smsCode: smsCode);
       final cred = await _auth.signInWithCredential(credential);
+      _trace('verify: signed in with typed code');
       return _exchange(method: 'phone', isNewUser: cred.additionalUserInfo?.isNewUser ?? false);
     } on FirebaseAuthException catch (e) {
+      _trace('verify: typed code failed: ${e.code} ${e.message}; auto error ${_autoVerifyError ?? 'none'}');
       if (e.code == 'session-expired' || e.code == 'invalid-verification-id') {
         // Raced Android's own sign-in with the same code: if that one got
         // through, carry on with it.
@@ -193,17 +237,23 @@ class AuthService {
           return _exchange(method: 'phone', isNewUser: _autoVerifiedNewUser);
         }
         _report(e, 'phone code ${e.code}; auto-verify error: ${_autoVerifyError ?? 'none'}');
+      } else if (e.code != 'invalid-verification-code') {
+        // A mistyped code is the user's own slip; anything else is ours to fix.
+        _report(e, 'phone code sign-in failed: ${e.code}');
       }
       return AuthResult.failure(_describe(e));
-    } on MissingPluginException catch (_) {
+    } on MissingPluginException catch (e) {
+      _report(e, 'phone code sign-in: plugin mismatch');
       return AuthResult.failure(_pluginMismatchMessage);
     } on PlatformException catch (e) {
+      _report(e, 'phone code sign-in failed: platform ${e.code}');
       // Some failures never reach FirebaseAuth's own exception type - they
       // surface here instead, as a bare platform-channel error whose message
       // can be an internal pigeon channel identifier, never something meant
       // for a reader. Same code-based translation either way.
       return AuthResult.failure(_describeCode(e.code, e.message));
     } catch (e) {
+      _report(e, 'phone code sign-in failed');
       return AuthResult.failure('Could not verify that code. Please try again.');
     }
   }
@@ -356,6 +406,7 @@ class AuthService {
   static Future<AuthResult> _exchange({required String method, bool isNewUser = false}) async {
     final idToken = await _auth.currentUser?.getIdToken();
     if (idToken == null) {
+      _report(StateError('no Firebase user after sign-in'), '$method sign-in: no ID token');
       return AuthResult.failure('Sign-in did not complete. Please try again.');
     }
 
@@ -364,12 +415,15 @@ class AuthService {
       final token = r['access_token'];
       final user = r['user'];
       if (token is! String || user is! Map<String, dynamic>) {
+        _report(StateError('login response missing token or user'), '$method sign-in: bad server response');
         return AuthResult.failure('Unexpected response from the server.');
       }
       return AuthResult.success(token: token, user: user, method: method, isNewUser: isNewUser);
     } on ApiException catch (e) {
+      _report(e, '$method sign-in: server refused the Firebase token');
       return AuthResult.failure(e.message);
     } catch (e) {
+      _report(e, '$method sign-in: could not reach the server');
       return AuthResult.failure('Could not reach the server: $e');
     }
   }
