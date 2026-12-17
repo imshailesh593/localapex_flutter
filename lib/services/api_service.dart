@@ -264,6 +264,10 @@ class ApiService {
   /// How many locations the plan covers, and how many are in use. Returns null
   /// rather than throwing, so an older API that lacks the route does not take
   /// the whole dashboard down with it.
+  /// The free look at one business for an account with no plan.
+  static Future<Map<String, dynamic>> getPreview({String? locationId}) =>
+      get(locationId == null ? '/preview' : '/preview?location_id=${Uri.encodeQueryComponent(locationId)}');
+
   static Future<Map<String, dynamic>?> getLocationAllowance() async {
     try {
       return await get('/locations/allowance');

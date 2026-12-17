@@ -8,6 +8,7 @@ import '../theme/app_theme.dart';
 import '../utils/wire.dart';
 import '../widgets/apex_widgets.dart';
 import '../widgets/business_switcher.dart';
+import '../widgets/free_preview.dart';
 import '../widgets/rank_route.dart';
 import 'autopilot_screen.dart';
 import 'business_audit_screen.dart';
@@ -39,17 +40,24 @@ class TodayTab extends StatelessWidget {
     final items = <Widget>[
       _Header(app: app, auth: auth),
       if (firstLoad) ...const [LoadingBlock(236), LoadingBlock(150), LoadingBlock(96)] else ...[
-        if (auth.needsPlan)
-          _Banner(
-            icon: Icons.workspace_premium_rounded,
-            title: 'Choose a plan to get started',
-            body: 'Connect Google, reply to reviews and see where you rank.',
-            onTap: () => open(const PlanScreen()),
-          ),
-        _Hero(app: app, locked: auth.needsPlan),
-        _NeedsYou(app: app, open: open),
-        if (app.insights != null) _Numbers(insights: app.insights!, onMore: () => open(const InsightsScreen())),
-        _Tools(app: app, open: open),
+        // No plan but Google connected: a real look at their business, then
+        // what a plan does about it. Before connecting, the banner and the
+        // Connect Google button are the way in.
+        if (auth.needsPlan && app.hasGbpConnected)
+          FreePreview(onUpgrade: () => open(const PlanScreen()))
+        else ...[
+          if (auth.needsPlan)
+            _Banner(
+              icon: Icons.workspace_premium_rounded,
+              title: 'Choose a plan to get started',
+              body: 'Connect Google, reply to reviews and see where you rank.',
+              onTap: () => open(const PlanScreen()),
+            ),
+          _Hero(app: app, locked: auth.needsPlan),
+          _NeedsYou(app: app, open: open),
+          if (app.insights != null) _Numbers(insights: app.insights!, onMore: () => open(const InsightsScreen())),
+        ],
+        _Tools(app: app, open: open, locked: auth.needsPlan),
         if (!auth.needsPlan && auth.planType != 'enterprise')
           _Banner(
             icon: Icons.trending_up_rounded,
@@ -424,7 +432,10 @@ class _Change extends StatelessWidget {
 class _Tools extends StatelessWidget {
   final AppProvider app;
   final void Function(Widget) open;
-  const _Tools({required this.app, required this.open});
+
+  /// No plan: every tool but the business list opens the plans instead.
+  final bool locked;
+  const _Tools({required this.app, required this.open, this.locked = false});
 
   @override
   Widget build(BuildContext context) {
@@ -452,16 +463,28 @@ class _Tools extends StatelessWidget {
               SizedBox(
                 width: box.maxWidth / perRow,
                 child: Pressable(
-                  onTap: () => open(page),
+                  onTap: () => open(locked && page is! ManageBusinessesScreen ? const PlanScreen() : page),
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
                     child: Column(children: [
-                      Container(
-                        width: 46,
-                        height: 46,
-                        decoration: BoxDecoration(color: AppColors.accentWash, borderRadius: BorderRadius.circular(15)),
-                        child: Icon(icon, size: 22, color: AppColors.accent),
-                      ),
+                      Stack(clipBehavior: Clip.none, children: [
+                        Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(color: AppColors.accentWash, borderRadius: BorderRadius.circular(15)),
+                          child: Icon(icon, size: 22, color: AppColors.accent),
+                        ),
+                        if (locked && page is! ManageBusinessesScreen)
+                          Positioned(
+                            right: -4,
+                            top: -4,
+                            child: Container(
+                              padding: const EdgeInsets.all(3),
+                              decoration: BoxDecoration(color: AppColors.shell, shape: BoxShape.circle),
+                              child: const Icon(Icons.lock_rounded, size: 11, color: Colors.white),
+                            ),
+                          ),
+                      ]),
                       const SizedBox(height: 6),
                       Text(label,
                           textAlign: TextAlign.center,
